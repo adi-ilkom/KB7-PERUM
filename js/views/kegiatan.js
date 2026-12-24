@@ -1,10 +1,10 @@
 import { html, ikon, rp, tglHari, tgl, idYoutube } from '../lib/util.js';
 import { kepala, subTab, kosong, formulir, konfirmasi } from '../lib/ui.js';
-import { store, hariIni, adalahPengurus, adalahAdmin } from '../data/store.js';
+import { store, hariIni, adalahAdmin } from '../data/store.js';
 import { kerjakan } from '../lib/app.js';
 
 const tombol = (nama, id, judul) => html`<span class="flex -mr-2 -mt-2"><button class="tombol-ikon" data-act="ubah${nama}" data-id="${id}" aria-label="Ubah ${judul}">${ikon('pencil')}</button><button class="tombol-ikon hapus" data-act="hapus${nama}" data-id="${id}" aria-label="Hapus ${judul}">${ikon('trash-2')}</button></span>`;
-const kartu = (k) => html`<article class="kartu"><div class="flex justify-between gap-2"><h3>${k.judul}</h3>${adalahPengurus() && tombol('Agenda', k.id, k.judul)}</div><p class="text-[15px] text-slate-600 mt-1">${tglHari(k.tanggal)}${k.lokasi && `, ${k.lokasi}`}</p>${k.keterangan && html`<p class="mt-2 whitespace-pre-line break-words">${k.keterangan}</p>`}${k.estimasi || k.realisasi ? html`<div class="flex flex-wrap gap-2 mt-3">${k.estimasi ? html`<span class="cap cap-navy">Estimasi ${rp(k.estimasi)}</span>` : ''}${k.realisasi ? html`<span class="cap cap-hijau">Realisasi ${rp(k.realisasi)}</span>` : ''}</div>` : ''}</article>`;
+const kartu = (k) => html`<article class="kartu"><div class="flex justify-between gap-2"><h3>${k.judul}</h3>${adalahAdmin() && tombol('Agenda', k.id, k.judul)}</div><p class="text-[15px] text-slate-600 mt-1">${tglHari(k.tanggal)}${k.lokasi && `, ${k.lokasi}`}</p>${k.keterangan && html`<p class="mt-2 whitespace-pre-line break-words">${k.keterangan}</p>`}${k.estimasi || k.realisasi ? html`<div class="flex flex-wrap gap-2 mt-3">${k.estimasi ? html`<span class="cap cap-navy">Estimasi ${rp(k.estimasi)}</span>` : ''}${k.realisasi ? html`<span class="cap cap-hijau">Realisasi ${rp(k.realisasi)}</span>` : ''}</div>` : ''}</article>`;
 function agenda() {
   const h = hariIni(), d = [...store.db.kegiatan].sort((a, b) => a.tanggal.localeCompare(b.tanggal)), nanti = d.filter((k) => k.tanggal >= h), lalu = d.filter((k) => k.tanggal < h).reverse();
   if (!d.length) return html`<div class="kartu">${kosong('calendar-days', 'Belum ada agenda', 'Agenda dan pengumuman warga akan tampil di sini.')}</div>`;
@@ -17,6 +17,6 @@ const formVideo = (x) => formulir({ judul: x ? 'Ubah video' : 'Tambah video YouT
 const cari = (t, b) => store.db[t].find((x) => x.id === b.dataset.id);
 const hapus = (t, nama) => async (b) => { const x = cari(t, b); if (await konfirmasi(`Hapus "${x.judul}"?`, 'Data yang dihapus tidak bisa dikembalikan.', { ya: 'Hapus', bahaya: true })) await kerjakan(nama, { p_id: x.id }, 'Berhasil dihapus.'); };
 export default {
-  render(sub) { sub = sub === 'video' ? 'video' : 'agenda'; return html`${kepala('Kegiatan Warga', 'Agenda, pengumuman, dan dokumentasi kegiatan Blok C.', sub === 'video' ? adalahAdmin() && html`<button class="tombol tombol-utama" data-act="tambahVideo">${ikon('plus')}Tambah video</button>` : adalahPengurus() && html`<button class="tombol tombol-utama" data-act="tambahAgenda">${ikon('plus')}Tambah agenda</button>`)}${subTab('kegiatan', sub, [['agenda', 'Agenda & Pengumuman'], ['video', 'Dokumentasi Video']])}${sub === 'video' ? video() : agenda()}`; },
+  render(sub) { sub = sub === 'video' ? 'video' : 'agenda'; return html`${kepala('Kegiatan Warga', 'Agenda, pengumuman, dan dokumentasi kegiatan Blok C.', sub === 'video' ? adalahAdmin() && html`<button class="tombol tombol-utama" data-act="tambahVideo">${ikon('plus')}Tambah video</button>` : adalahAdmin() && html`<button class="tombol tombol-utama" data-act="tambahAgenda">${ikon('plus')}Tambah agenda</button>`)}${subTab('kegiatan', sub, [['agenda', 'Agenda & Pengumuman'], ['video', 'Dokumentasi Video']])}${sub === 'video' ? video() : agenda()}`; },
   aksi: { tambahAgenda: () => formAgenda(), ubahAgenda: (b) => formAgenda(cari('kegiatan', b)), hapusAgenda: hapus('kegiatan', 'hapus_kegiatan'), tambahVideo: () => formVideo(), ubahVideo: (b) => formVideo(cari('video', b)), hapusVideo: hapus('video', 'hapus_video') },
 };

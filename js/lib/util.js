@@ -24,7 +24,7 @@ export const hariKe = (t) => utc(t).getUTCDay();
 export const tambahBulan = (b, n) => { const [y, m] = b.split('-').map(Number); const i = y * 12 + m - 1 + n; return `${Math.floor(i / 12)}-${dua(i % 12 + 1)}`; };
 export const akhirBulan = (b) => tambahHari(tambahBulan(b, 1) + '-01', -1);
 export const bulanDari = (t) => t.slice(0, 7);
-export const hariIniWIB = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+export const hariIniWIB = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 export const namaBulan = (b) => { const [y, m] = b.split('-'); return `${BULAN[m - 1]} ${y}`; };
 export const bulanPendek = (b) => { const [y, m] = b.split('-'); return `${BULAN_PENDEK[m - 1]} ${y}`; };
 export const tgl = (t) => { if (!t) return '-'; const [y, m, d] = t.slice(0, 10).split('-'); return `${+d} ${BULAN[m - 1]} ${y}`; };

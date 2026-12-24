@@ -1,6 +1,6 @@
 import { html, ikon, rp, rangkumBulan, tambahBulan, linkWA, salin, unduhBlob } from '../lib/util.js';
 import { kepala, kosong, toast } from '../lib/ui.js';
-import { store, bolehKelola } from '../data/store.js';
+import { store, adalahAdmin } from '../data/store.js';
 import { app, bulanKini } from '../lib/app.js';
 import { wajibIpl, iplDari } from '../lib/logic.js';
 import { qrisDinamis, periksaQris } from '../lib/qris.js';
@@ -25,7 +25,7 @@ function qrCanvas(teks) {
 export default {
   render() {
     const db = store.db, s = db.settings, terisi = s.bank_rekening || s.qris_statis, w = db.warga.find((x) => x.id === v.rumah);
-    if (!terisi) return html`${kepala('Info Pembayaran')}<div class="kartu">${kosong('credit-card', 'Informasi rekening pembayaran sedang diperbarui oleh pengurus.', 'Sementara itu, pembayaran bisa diserahkan langsung kepada Bendahara.', bolehKelola() && html`<a class="tombol tombol-utama mt-3" href="#/pengaturan">Isi rekening & QRIS</a>`)}</div>`;
+    if (!terisi) return html`${kepala('Info Pembayaran')}<div class="kartu">${kosong('credit-card', 'Informasi rekening pembayaran sedang diperbarui oleh pengurus.', 'Sementara itu, pembayaran bisa diserahkan langsung kepada Bendahara.', adalahAdmin() && html`<a class="tombol tombol-utama mt-3" href="#/pengaturan">Isi rekening & QRIS</a>`)}</div>`;
     const pesan = `Assalamualaikum/Salam, saya ingin mengirim bukti pembayaran.\n\nNama: ${w?.nama || '-'}\nNo. Rumah: ${w?.no_rumah || '-'}\n${v.jenis === 'ipl' ? `Bulan IPL: ${rangkumBulan(bulanBayar())}` : 'Pembayaran: Kompensasi ronda'}\nNominal: ${rp(nominal())}\n\n(Bukti transfer saya lampirkan)`;
     return html`${kepala('Info Pembayaran', `IPL dibayar tanggal ${s.tgl_mulai_bayar}–${s.tgl_jatuh_tempo} setiap bulan.`)}<div class="grid gap-3 lg:grid-cols-2 items-start"><section class="kartu"><h2>1. Hitung pembayaran</h2><div class="grid gap-3 mt-3"><div class="kolom"><label for="by-rumah">Rumah Anda</label><select id="by-rumah" class="isian" data-ubah="rumah"><option value="">Pilih rumah</option>${db.warga.filter((x) => x.status === 'Aktif').map((x) => html`<option value="${x.id}" ${x.id === v.rumah && html`selected`}>${x.no_rumah} ${x.nama}</option>`)}</select></div>
       <div class="kolom"><label for="by-jenis">Pembayaran</label><select id="by-jenis" class="isian" data-ubah="jenis">${[...Array.from({ length: 12 }, (_, i) => [`ipl-${i + 1}`, `IPL ${i + 1} bulan${i ? ' (rapel)' : ''}, ${rp((i + 1) * s.ipl_total)}`]), ['ronda-1', `Kompensasi ronda, ${rp(s.kompensasi_ronda)}`]].map(([k, l]) => html`<option value="${k}" ${k === `${v.jenis}-${v.jenis === 'ipl' ? v.n : 1}` && html`selected`}>${l}</option>`)}</select></div></div>

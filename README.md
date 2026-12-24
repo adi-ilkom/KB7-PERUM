@@ -97,7 +97,15 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 - **Tutup buku** mengunci berdasarkan tanggal uang dicatat. Tunggakan Januari tetap bisa dibayar di Maret dan masuk ke buku Maret.
 - **Setor sampah/Rukem** dihitung dari porsi IPL s/d bulan itu dikurangi yang sudah disetor. IPL telat ikut ke setoran berikutnya; IPL di muka disimpan untuk bulannya.
 - **Saldo awal** terkunci setelah ada buku yang ditutup.
-- **RT** melihat semua menu dan laporan, serta mengelola absensi ronda, anggota ronda, dan pengumuman. RT tidak bisa mengubah keuangan, IPL, data warga, pengaturan, atau akun.
+- **Hak akses** dijaga di database, bukan hanya di tampilan:
+
+  | Peran | Bisa mengubah |
+  |---|---|
+  | Admin | Semuanya, termasuk hapus rumah, pengumuman, video, pengaturan, PIN, dan akun |
+  | Bendahara | Keuangan saja: IPL, transaksi, kewajiban, tutup buku, terima kompensasi ronda |
+  | RT | Ronda (absensi, anggota) dan Data Warga (tambah, ubah, impor; tidak bisa menghapus) |
+  | Warga (PIN) | Tidak ada, hanya melihat dan mengunduh PDF |
+
 - **Ketua Ronda** tidak punya akun. Absensi dicatat oleh RT atau Admin; "Titip di Ketua Ronda" tetap berarti uangnya masih dipegang Ketua Ronda.
 - **QRIS dinamis** dibuat dari QRIS statis. Coba bayar nominal kecil lebih dulu, karena penerimaannya bergantung pada penerbit QRIS dan aplikasi bank.
 - **Ganti PIN** langsung mengeluarkan semua warga yang sedang masuk.

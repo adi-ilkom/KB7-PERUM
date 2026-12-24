@@ -20,9 +20,9 @@ export async function muatData() {
 export const rpc = (nama, args = {}) => store.backend.rpc(nama, args);
 export async function keluar() { await store.backend.keluar(); store.db = null; store.peran = null; }
 
-/** Boleh mengubah keuangan, IPL, dan data warga. */
-export const bolehKelola = () => store.peran === 'master_admin' || store.peran === 'bendahara';
-export const adalahAdmin = () => store.peran === 'master_admin';
-/** Pengurus mana pun: boleh kelola anggota ronda dan pengumuman, serta melihat Pengaturan. */
-export const adalahPengurus = () => bolehKelola() || store.peran === 'rt';
-export const bolehAbsen = () => store.peran === 'master_admin' || store.peran === 'rt';
+// Hak akses tampilan. Batas sebenarnya dijaga RPC di supabase/schema.sql.
+const salahSatu = (...p) => p.includes(store.peran);
+export const adalahAdmin = () => salahSatu('master_admin');
+export const bolehKeuangan = () => salahSatu('master_admin', 'bendahara');
+export const bolehWarga = () => salahSatu('master_admin', 'rt');
+export const bolehRonda = () => salahSatu('master_admin', 'rt');
