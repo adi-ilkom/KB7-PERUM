@@ -14,9 +14,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<script>
+  try { document.documentElement.dataset.tema = localStorage.getItem('kb7c_tema') === 'gelap' ? 'gelap' : 'terang'; } catch { document.documentElement.dataset.tema = 'terang'; }
+</script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>
-  if (window.tailwind) tailwind.config = { theme: { extend: { colors: { navy: '#0D2447', emas: '#C99A2E', hijau: '#145A32' }, fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] } } } };
+  if (window.tailwind) tailwind.config = { theme: { extend: { colors: { navy: '#0D2447', emas: '#C99A2E', hijau: '#145A32' },
+    textColor: { navy: 'var(--judul)', hijau: 'var(--hijau-teks)', slate: { 500: 'var(--redup)', 600: 'var(--redup)', 700: 'var(--teks-2)' }, red: { 700: 'var(--merah-teks)' } },
+    backgroundColor: { white: 'var(--kartu)', navy: 'var(--utama)' }, borderColor: { slate: { 200: 'var(--garis)' } }, fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] } } } };
 </script>
 <link rel="stylesheet" href="css/app.css">
 <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>

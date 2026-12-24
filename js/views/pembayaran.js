@@ -36,7 +36,7 @@ export default {
   },
   async setelah(akar) {
     const el = akar.querySelector('#qr'); if (!el) return;
-    try { await muat('qrcode'); const c = qrCanvas(qrisDinamis(store.db.settings.qris_statis, nominal())); c.style.cssText = 'display:block;width:240px;height:240px'; el.replaceChildren(c); } catch (e) { el.textContent = e.message; }
+    try { await muat('qrcode'); const c = qrCanvas(qrisDinamis(store.db.settings.qris_statis, nominal())); c.style.cssText = 'display:block;width:272px;height:272px'; el.replaceChildren(c); } catch (e) { el.textContent = e.message; }
   },
   ubah: { rumah(x) { v.rumah = x; app.gambar(); }, jenis(x) { const [j, n] = x.split('-'); v.jenis = j; v.n = +n; app.gambar(); } },
   aksi: {

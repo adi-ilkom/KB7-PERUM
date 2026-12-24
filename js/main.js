@@ -1,7 +1,9 @@
 import { html, ikon, tgl } from './lib/util.js';
-import { gambarIkon, dialog, sibuk, toast } from './lib/ui.js';
+import { gambarIkon, dialog, sibuk } from './lib/ui.js';
 import { app } from './lib/app.js';
 import { jam, jalankanJam } from './lib/jam.js';
+import { tombolTema, gantiTema } from './lib/tema.js';
+import { kredit, tautanTentang, bukaTentang } from './lib/kredit.js';
 import { store, ONLINE, mulaiStore, muatData, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js';
 import { LABEL_PERAN, TITIP } from './lib/logic.js';
 import gerbang from './views/gerbang.js';
@@ -37,8 +39,8 @@ function gambar() {
     const { r, sub } = jalur(); tampil = RUTE[r];
     const bawah = MENU.slice(0, 4).map(([a, b, c]) => [a, b === 'IPL Warga' ? 'IPL' : b, c]);
     akar.innerHTML = html`${pita()}<header class="atas"><div class="atas-isi"><img src="assets/logo-blok-c.png" alt="Logo Blok C" width="42" height="42"><div><strong>Kutabumi 7 Astina Blok C</strong><small>RT 002 / RW 016, Sukatani, Rajeg</small></div>
-      ${jam('jam-atas')}<button type="button" class="tombol-ikon" data-act="segarkan" aria-label="Muat ulang data">${ikon('refresh-cw')}</button><button type="button" class="tombol-ikon khusus-hp" data-act="menu" aria-label="Buka menu">${ikon('menu')}</button></div></header>
-      <div class="rangka"><aside class="sisi">${menu(r)}</aside><div><main class="utama" id="utama" tabindex="-1">${tampil.render(sub)}</main><footer class="kaki"><b>Perumahan Kutabumi 7 Astina Blok C</b><br>Dibuat oleh Adi Putra</footer></div></div>
+      ${jam('jam-atas')}${tombolTema()}<button type="button" class="tombol-ikon khusus-hp" data-act="menu" aria-label="Buka menu">${ikon('menu')}</button></div></header>
+      <div class="rangka"><aside class="sisi">${menu(r)}</aside><div><main class="utama" id="utama" tabindex="-1">${tampil.render(sub)}</main><footer class="kaki"><b>Perumahan Kutabumi 7 Astina Blok C</b><br>${kredit()} <span class="whitespace-nowrap">• ${tautanTentang()}</span></footer></div></div>
       <nav class="bawah" aria-label="Navigasi bawah">${bawah.map(([a, l, i]) => html`<a href="#/${a}" ${a === r && html`aria-current="page"`}>${ikon(i, 'w-6 h-6')}${l}</a>`)}<button type="button" data-act="menu">${ikon('menu', 'w-6 h-6')}Menu</button></nav>`;
   }
   gambarIkon(akar); jalankanJam(); tampil.setelah?.(akar);
@@ -48,7 +50,8 @@ function gambar() {
 app.gambar = gambar;
 
 const UMUM = {
-  async segarkan() { await muatData(); gambar(); toast('Data terbaru sudah dimuat.'); },
+  tema: gantiTema,
+  tentang() { bukaTentang(); },
   async keluar() { document.querySelector('dialog[open]')?.close(); await keluar(); history.replaceState(null, '', location.pathname); gambar(); },
   menu() {
     const d = dialog({ judul: 'Menu', lebar: 'laci', isi: html`<div class="flex flex-col min-h-full">${menu(jalur().r)}</div>`, aksi: { keluar: UMUM.keluar } });

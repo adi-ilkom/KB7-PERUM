@@ -4,6 +4,7 @@ import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhir
 import { KANTONG, POS, GRUP, STATUS_RONDA, bukuBesar, ringkasBulan, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, grupPada, rekapRonda, persen, jadwalRonda, anggotaGrup, JANGKAR_RONDA, terkunci, wajibIpl } from './logic.js';
 
 const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
+const KREDIT = 'Dicetak dari kb7.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';
 let logo;
 /** Logo dikecilkan di atas dasar putih supaya file PDF tetap ringan. */
 async function muatLogo() {
@@ -58,7 +59,7 @@ function tandaTangan(c, db, peran, tanggal) {
 }
 function simpan(c, nama) {
   const { doc, W, H, m } = c, n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal').setFontSize(7).setTextColor(130, 138, 150); doc.text('Portal Warga Kutabumi 7 Astina Blok C — Dibuat oleh Adi Putra', m, H - 6); doc.text(`Dicetak ${tglPendek(hariIniWIB())}  |  Halaman ${i} dari ${n}`, W - m, H - 6, { align: 'right' }); }
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal').setFontSize(7).setTextColor(130, 138, 150); doc.text(KREDIT, m, H - 6); doc.text(`${tglPendek(hariIniWIB())}  |  Halaman ${i} dari ${n}`, W - m, H - 6, { align: 'right' }); }
   doc.setProperties({ title: nama, author: 'Pengurus Blok C RT 002/RW 016' }); doc.save(nama + '.pdf'); return doc;
 }
 const kanan = (...i) => Object.fromEntries(i.map((k) => [k, { halign: 'right' }]));
