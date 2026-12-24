@@ -17,10 +17,10 @@ Buka <http://localhost:8080>. `js/config.js` di repositori ini sudah terhubung k
 
 | Masuk sebagai | Akses contoh |
 |---|---|
-| Warga / Ketua RT | PIN `123456` |
-| Master Admin | `admin` / `admin123` |
+| Warga | PIN `123456` |
+| Admin | `admin` / `admin123` |
 | Bendahara | `bendahara` / `bendahara123` |
-| Ketua Ronda | `ronda` / `ronda123` |
+| RT | `rt` / `rt123` |
 
 Akun contoh ini tidak ada di mode online.
 
@@ -28,7 +28,7 @@ Akun contoh ini tidak ada di mode online.
 
 1. Buat proyek di <https://supabase.com>. Pilih region Singapore.
 2. Buka **SQL Editor**, tempel seluruh isi `supabase/schema.sql`, klik **Run**. File ini aman dijalankan ulang.
-3. Di SQL Editor yang sama, buat Master Admin pertama. Ganti password-nya:
+3. Di SQL Editor yang sama, buat Admin pertama. Ganti password-nya:
 
    ```sql
    select public.setup_akun_staff('admin', 'PASSWORD-KUAT-ANDA', 'Nama Anda', 'master_admin');
@@ -43,12 +43,12 @@ Akun contoh ini tidak ada di mode online.
    ```
 
    Kunci ini memang aman terlihat publik. **Jangan pernah** memakai kunci `service_role` / `secret`.
-6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun Bendahara dan Ketua Ronda, isi Saldo Awal, nama pejabat, dan rekening.
+6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun Bendahara dan RT, isi Saldo Awal, nama pejabat, dan rekening.
 7. Di **Data Warga**, klik **Download Template Excel**. Nama 67 anggota ronda sudah terisi di dalamnya; lengkapi nomor rumahnya, lalu **Impor**.
 
-Akun Bendahara dan Ketua Ronda juga bisa dibuat lewat SQL Editor dengan perintah yang sama, peran `'bendahara'` atau `'ketua_ronda'`.
+Akun Bendahara dan RT juga bisa dibuat lewat SQL Editor dengan perintah yang sama, peran `'bendahara'` atau `'rt'`.
 
-Lupa password Master Admin? Jalankan ulang perintah langkah 3 dengan password baru.
+Lupa password Admin? Jalankan ulang perintah langkah 3 dengan password baru.
 
 Bila pembuatan akun lewat SQL ditolak di kemudian hari (Supabase mengubah skema `auth`): buat user di **Authentication > Users > Add user** dengan email `namauser@kb7.adiputra.org` dan centang auto-confirm, lalu daftarkan perannya:
 
@@ -97,7 +97,8 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 - **Tutup buku** mengunci berdasarkan tanggal uang dicatat. Tunggakan Januari tetap bisa dibayar di Maret dan masuk ke buku Maret.
 - **Setor sampah/Rukem** dihitung dari porsi IPL s/d bulan itu dikurangi yang sudah disetor. IPL telat ikut ke setoran berikutnya; IPL di muka disimpan untuk bulannya.
 - **Saldo awal** terkunci setelah ada buku yang ditutup.
-- **Ketua Ronda** hanya melihat modul Ronda. Untuk melihat laporan lain, masuk memakai PIN Warga.
+- **RT** melihat semua menu dan laporan, serta mengelola absensi ronda, anggota ronda, dan pengumuman. RT tidak bisa mengubah keuangan, IPL, data warga, pengaturan, atau akun.
+- **Ketua Ronda** tidak punya akun. Absensi dicatat oleh RT atau Admin; "Titip di Ketua Ronda" tetap berarti uangnya masih dipegang Ketua Ronda.
 - **QRIS dinamis** dibuat dari QRIS statis. Coba bayar nominal kecil lebih dulu, karena penerimaannya bergantung pada penerbit QRIS dan aplikasi bank.
 - **Ganti PIN** langsung mengeluarkan semua warga yang sedang masuk.
 - Unduh **Backup Excel** tiap bulan dan simpan di tempat pribadi.

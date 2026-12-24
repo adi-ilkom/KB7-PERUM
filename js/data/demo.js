@@ -2,7 +2,7 @@
 import { hariIniWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp } from '../lib/util.js';
 import { KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji } from '../lib/logic.js';
 
-const KUNCI = 'kb7c_demo_v2', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
+const KUNCI = 'kb7c_demo_v3', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
 const teks = (v) => String(v ?? '').trim();
 const idBaru = () => crypto.randomUUID?.() ?? 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -19,7 +19,7 @@ export async function buat() {
   let sesi = null; try { sesi = JSON.parse(sessionStorage.getItem(KUNCI_SESI)); } catch { /* abaikan */ }
   const setSesi = (s) => { sesi = s; s ? sessionStorage.setItem(KUNCI_SESI, JSON.stringify(s)) : sessionStorage.removeItem(KUNCI_SESI); };
   const wajib = (...p) => { if (!sesi || !p.includes(sesi.peran)) gagal(`Akun ${LABEL_PERAN[sesi?.peran] || ''} tidak berhak melakukan aksi ini.`); };
-  const KELOLA = ['master_admin', 'bendahara'];
+  const KELOLA = ['master_admin', 'bendahara'], PENGURUS = [...KELOLA, 'rt'];
   const oleh = () => LABEL_PERAN[sesi.peran];
   const catat = (aksi, modul, ringkasan) => db.audit.push({ id: db.audit.length + 1, waktu: new Date().toISOString(), pelaku: oleh(), pelaku_nama: sesi.nama, aksi, modul, ringkasan });
   const beda = (a, b, label) => Object.entries(label).filter(([k]) => String(a[k] ?? '') !== String(b[k] ?? '')).map(([k, l]) => {
@@ -27,7 +27,7 @@ export async function buat() {
   const cekBuku = (t) => {
     if (!t) gagal('Tanggal wajib diisi.'); const b = bulanDari(t);
     if (b < db.settings.periode_mulai) gagal(`Tanggal sebelum periode pembukuan dimulai (${db.settings.periode_mulai}).`);
-    if (db.tutup_buku.some((x) => x.bulan === b)) gagal(`Buku bulan ${b} sudah ditutup. Hanya Master Admin yang bisa membukanya kembali.`);
+    if (db.tutup_buku.some((x) => x.bulan === b)) gagal(`Buku bulan ${b} sudah ditutup. Hanya Admin yang bisa membukanya kembali.`);
   };
   const cari = (t, id, m) => db[t].find((x) => x.id === id) || gagal(m || 'Data tidak ditemukan.');
   const buang = (t, id) => { db[t] = db[t].filter((x) => x.id !== id); };
@@ -129,7 +129,7 @@ export async function buat() {
       db.tutup_buku = db.tutup_buku.filter((t) => t.bulan !== p_bulan); catat('Buka Buku', 'Tutup Buku', `Buku ${p_bulan}: Ditutup → Terbuka. Alasan: ${teks(p_alasan)}`);
     },
     simpan_anggota({ p }) {
-      wajib(...KELOLA); const nama = teks(p.nama), warga_id = p.warga_id || null; if (!nama) gagal('Nama anggota wajib diisi.');
+      wajib(...PENGURUS); const nama = teks(p.nama), warga_id = p.warga_id || null; if (!nama) gagal('Nama anggota wajib diisi.');
       if (warga_id && db.anggota.some((a) => a.warga_id === warga_id && a.id !== p.id)) gagal('Rumah tersebut sudah terhubung ke anggota ronda lain.');
       if (p.is_ketua) for (const a of db.anggota) if (a.grup === p.grup && a.id !== p.id) a.is_ketua = false;
       const isi = { nama, grup: p.grup, is_ketua: !!p.is_ketua, catatan: teks(p.catatan), warga_id, aktif: true }; let a;
@@ -142,12 +142,12 @@ export async function buat() {
       if (warga_id) cari('warga', warga_id).grup_ronda = p.grup; return a.id;
     },
     hapus_anggota({ p_id }) {
-      wajib(...KELOLA); const a = cari('anggota', p_id), w = db.warga.find((x) => x.id === a.warga_id); if (w) w.grup_ronda = null;
+      wajib(...PENGURUS); const a = cari('anggota', p_id), w = db.warga.find((x) => x.id === a.warga_id); if (w) w.grup_ronda = null;
       if (db.absensi.some((x) => x.anggota_id === p_id)) Object.assign(a, { aktif: false, is_ketua: false }); else buang('anggota', p_id);
       catat('Hapus', 'Ronda', `Anggota ronda ${a.nama} dikeluarkan dari Group ${a.grup}`);
     },
     simpan_absensi({ p_tanggal, p_baris }) {
-      wajib('master_admin', 'ketua_ronda'); if (hariKe(p_tanggal) !== 0) gagal('Tanggal ronda harus hari Minggu.'); if (p_tanggal < JANGKAR_RONDA) gagal('Jadwal ronda dimulai 27 Desember 2026.');
+      wajib('master_admin', 'rt'); if (hariKe(p_tanggal) !== 0) gagal('Tanggal ronda harus hari Minggu.'); if (p_tanggal < JANGKAR_RONDA) gagal('Jadwal ronda dimulai 27 Desember 2026.');
       if (p_tanggal > tambahHari(hariIni, 1)) gagal('Absensi baru bisa diisi mulai Sabtu malam sebelum ronda.');
       const g = grupPada(p_tanggal), log = [];
       for (const b of p_baris) {
@@ -175,13 +175,13 @@ export async function buat() {
       Object.assign(s, { status: TITIP, tanggal_terima: null, diterima_oleh: '' }); catat('Batal Konfirmasi', 'Ronda', `Kompensasi ronda ${s.nama} (${s.tanggal_ronda}) ${rp(s.nominal)}: ${DITERIMA} → ${TITIP}`);
     },
     simpan_kegiatan({ p }) {
-      wajib(...KELOLA); if (!teks(p.judul) || !p.tanggal) gagal('Judul dan tanggal wajib diisi.');
+      wajib(...PENGURUS); if (!teks(p.judul) || !p.tanggal) gagal('Judul dan tanggal wajib diisi.');
       const isi = { judul: teks(p.judul), tanggal: p.tanggal, lokasi: teks(p.lokasi), keterangan: teks(p.keterangan), estimasi: p.estimasi || 0, realisasi: p.realisasi || 0 };
       if (!p.id) { db.kegiatan.push({ id: idBaru(), ...isi }); return catat('Tambah', 'Kegiatan', `Kegiatan "${isi.judul}" tanggal ${isi.tanggal}, estimasi ${rp(isi.estimasi)}`); }
       const k = cari('kegiatan', p.id), d = beda(k, isi, { judul: 'Judul', tanggal: 'Tanggal', lokasi: 'Lokasi', keterangan: 'Keterangan', estimasi: '$Estimasi', realisasi: '$Realisasi' });
       if (d) catat('Ubah', 'Kegiatan', `Kegiatan "${k.judul}" — ${d}`); Object.assign(k, isi);
     },
-    hapus_kegiatan({ p_id }) { wajib(...KELOLA); const k = cari('kegiatan', p_id); buang('kegiatan', p_id); catat('Hapus', 'Kegiatan', `Kegiatan "${k.judul}" tanggal ${k.tanggal}`); },
+    hapus_kegiatan({ p_id }) { wajib(...PENGURUS); const k = cari('kegiatan', p_id); buang('kegiatan', p_id); catat('Hapus', 'Kegiatan', `Kegiatan "${k.judul}" tanggal ${k.tanggal}`); },
     simpan_video({ p }) {
       wajib('master_admin'); if (!teks(p.judul) || !p.tanggal) gagal('Judul dan tanggal wajib diisi.'); if (!/^[\w-]{11}$/.test(p.youtube_id || '')) gagal('Link YouTube tidak valid.');
       const isi = { judul: teks(p.judul), tanggal: p.tanggal, deskripsi: teks(p.deskripsi), youtube_id: p.youtube_id };
@@ -191,8 +191,8 @@ export async function buat() {
     hapus_video({ p_id }) { wajib('master_admin'); const v = cari('video', p_id); buang('video', p_id); catat('Hapus', 'Dokumentasi Video', `Video "${v.judul}" (${v.youtube_id})`); },
     simpan_pengaturan({ p }) {
       wajib(...KELOLA); const lama = { ...db.settings }, ubah = Object.keys(p).filter((k) => p[k] !== lama[k]), s = { ...lama, ...p };
-      if (sesi.peran === 'bendahara' && ubah.some((k) => !/^(bank_|saldo_awal_|wa_bendahara|qris_statis)/.test(k))) gagal('Pengaturan ini hanya bisa diubah Master Admin.');
-      if (ubah.some((k) => k.startsWith('saldo_awal_')) && db.tutup_buku.length) gagal('Saldo awal terkunci karena sudah ada buku yang ditutup. Master Admin perlu membuka buku terlebih dahulu.');
+      if (sesi.peran === 'bendahara' && ubah.some((k) => !/^(bank_|saldo_awal_|wa_bendahara|qris_statis)/.test(k))) gagal('Pengaturan ini hanya bisa diubah Admin.');
+      if (ubah.some((k) => k.startsWith('saldo_awal_')) && db.tutup_buku.length) gagal('Saldo awal terkunci karena sudah ada buku yang ditutup. Admin perlu membuka buku terlebih dahulu.');
       if (s.ipl_kas + s.ipl_sampah + s.ipl_rukem !== s.ipl_total) gagal('Jumlah pecahan Kas + Sampah + Rukem harus sama dengan total IPL.');
       if (s.tgl_mulai_bayar < 1 || s.tgl_jatuh_tempo > 28 || s.tgl_mulai_bayar > s.tgl_jatuh_tempo) gagal('Tanggal bayar harus 1–28 dan tanggal mulai tidak melewati jatuh tempo.');
       if (s.jumlah_petugas < 1 || s.jumlah_petugas > 20 || s.gaji_per_orang < 1) gagal('Jumlah petugas harus 1–20 dan gaji lebih dari 0.');
@@ -201,13 +201,13 @@ export async function buat() {
     },
     ganti_pin({ p_pin }) { wajib(...KELOLA); if (!/^\d{6}$/.test(p_pin)) gagal('PIN harus 6 angka.'); if (p_pin === '123456') gagal('Gunakan PIN selain 123456.'); db.pin = p_pin; catat('Ubah', 'Keamanan', 'PIN Warga diganti; semua sesi warga diakhiri'); },
     admin_simpan_staff({ p_username, p_nama, p_peran, p_password }) {
-      wajib('master_admin'); const u = teks(p_username).toLowerCase(); if (!/^[a-z0-9._-]{3,30}$/.test(u)) gagal('Username 3–30 karakter: huruf kecil, angka, titik, strip.'); if ((p_password || '').length < 8) gagal('Password minimal 8 karakter.');
-      const a = db.staff.find((x) => x.username === u); if (a?.peran === 'master_admin' && a.username !== sesi.username) gagal('Akun Master Admin lain tidak bisa diubah dari sini.');
-      if (a?.username === sesi.username && p_peran !== 'master_admin') gagal('Peran akun sendiri tidak bisa diturunkan.'); if (!a && !['bendahara', 'ketua_ronda'].includes(p_peran)) gagal('Hanya akun Bendahara dan Ketua Ronda yang bisa dibuat dari aplikasi.');
+      wajib('master_admin'); const u = teks(p_username).toLowerCase(); if (!/^[a-z0-9._-]{2,30}$/.test(u)) gagal('Username 2–30 karakter: huruf kecil, angka, titik, strip.'); if ((p_password || '').length < 8) gagal('Password minimal 8 karakter.');
+      const a = db.staff.find((x) => x.username === u); if (a?.peran === 'master_admin' && a.username !== sesi.username) gagal('Akun Admin lain tidak bisa diubah dari sini.');
+      if (a?.username === sesi.username && p_peran !== 'master_admin') gagal('Peran akun sendiri tidak bisa diturunkan.'); if (!a && !['bendahara', 'rt'].includes(p_peran)) gagal('Hanya akun Bendahara dan RT yang bisa dibuat dari aplikasi.');
       const isi = { username: u, nama: teks(p_nama), peran: p_peran, password: p_password, aktif: true }; a ? Object.assign(a, isi) : db.staff.push(isi);
       catat(a ? 'Ubah' : 'Tambah', 'Keamanan', `Akun ${u} (${LABEL_PERAN[p_peran]}): ${a ? 'password disetel ulang' : 'dibuat'}`);
     },
-    admin_status_staff({ p_username, p_aktif }) { wajib('master_admin'); const a = db.staff.find((x) => x.username === p_username) || gagal('Akun tidak ditemukan.'); if (a.peran === 'master_admin') gagal('Akun Master Admin tidak bisa dinonaktifkan.'); catat('Ubah', 'Keamanan', `Akun ${a.username}: ${a.aktif ? 'Aktif' : 'Nonaktif'} → ${p_aktif ? 'Aktif' : 'Nonaktif'}`); a.aktif = p_aktif; },
+    admin_status_staff({ p_username, p_aktif }) { wajib('master_admin'); const a = db.staff.find((x) => x.username === p_username) || gagal('Akun tidak ditemukan.'); if (a.peran === 'master_admin') gagal('Akun Admin tidak bisa dinonaktifkan.'); catat('Ubah', 'Keamanan', `Akun ${a.username}: ${a.aktif ? 'Aktif' : 'Nonaktif'} → ${p_aktif ? 'Aktif' : 'Nonaktif'}`); a.aktif = p_aktif; },
   };
 
   return {
@@ -218,14 +218,13 @@ export async function buat() {
     },
     async data() {
       if (!sesi) return { ok: false };
-      const d = structuredClone(db), penuh = sesi.peran !== 'ketua_ronda', pengurus = KELOLA.includes(sesi.peran);
+      const d = structuredClone(db), pengurus = PENGURUS.includes(sesi.peran);
       delete d.pin; delete d.audit;
       if (!pengurus) d.warga.forEach((w) => delete w.no_hp);
-      if (!penuh) for (const k of ['warga', 'ipl', 'transaksi', 'kewajiban', 'tutup_buku', 'kegiatan', 'video']) d[k] = [];
       d.staff = sesi.peran === 'master_admin' ? d.staff.map(({ password, ...s }) => s) : [];
-      return { ...d, ok: true, peran: sesi.peran, nama: sesi.nama, pin_bawaan: pengurus && db.pin === '123456' };
+      return { ...d, ok: true, peran: sesi.peran, nama: sesi.nama, pin_bawaan: KELOLA.includes(sesi.peran) && db.pin === '123456' };
     },
-    async audit(sebelum, batas) { return db.audit.filter((a) => (!sebelum || a.id < sebelum) && (sesi.peran !== 'ketua_ronda' || a.modul === 'Ronda')).reverse().slice(0, batas); },
+    async audit(sebelum, batas) { return db.audit.filter((a) => (!sebelum || a.id < sebelum)).reverse().slice(0, batas); },
     async masukPin(pin) { if (pin !== db.pin) gagal('PIN salah. Tanyakan PIN terbaru kepada pengurus.'); setSesi({ peran: 'warga', nama: '' }); },
     async masukStaff(user, password) { const u = user.trim().toLowerCase().split('@')[0], a = db.staff.find((x) => x.username === u && x.password === password && x.aktif) || gagal('Username atau password salah.'); setSesi({ peran: a.peran, nama: a.nama, username: a.username }); },
     async keluar() { setSesi(null); },

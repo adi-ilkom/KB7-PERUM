@@ -41,7 +41,7 @@ export async function buat() {
       await sb.auth.signOut({ scope: 'local' }); localStorage.setItem(KUNCI, r.token);
     },
     async masukStaff(user, password) {
-      const email = user.includes('@') ? user.trim() : `${user.trim().toLowerCase()}@${DOMAIN_AKUN}`;
+      const nama = user.trim().toLowerCase(), email = nama.includes('@') ? nama : `${nama}@${DOMAIN_AKUN}`;
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw new Error(terjemah(error));
       localStorage.removeItem(KUNCI);

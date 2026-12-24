@@ -1,7 +1,7 @@
 import { html, ikon, tgl } from './lib/util.js';
 import { gambarIkon, dialog, sibuk, toast } from './lib/ui.js';
 import { app } from './lib/app.js';
-import { store, ONLINE, mulaiStore, muatData, keluar, hariIni, bolehKelola } from './data/store.js';
+import { store, ONLINE, mulaiStore, muatData, keluar, hariIni, bolehKelola, adalahPengurus } from './data/store.js';
 import { LABEL_PERAN, TITIP } from './lib/logic.js';
 import gerbang from './views/gerbang.js';
 import beranda from './views/beranda.js';
@@ -17,8 +17,8 @@ import pengaturan from './views/pengaturan.js';
 const RUTE = { beranda, ipl, keuangan, ronda, warga, kegiatan, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['kegiatan', 'Kegiatan', 'megaphone'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
 const akar = document.getElementById('app');
-const boleh = (r) => store.peran === 'ketua_ronda' ? r === 'ronda' : r !== 'pengaturan' || bolehKelola();
-const jalur = () => { const [r, sub] = location.hash.replace(/^#\/?/, '').split('/'); return { r: RUTE[r] && boleh(r) ? r : store.peran === 'ketua_ronda' ? 'ronda' : 'beranda', sub }; };
+const boleh = (r) => r !== 'pengaturan' || adalahPengurus();
+const jalur = () => { const [r, sub] = location.hash.replace(/^#\/?/, '').split('/'); return { r: RUTE[r] && boleh(r) ? r : 'beranda', sub }; };
 let tampil = gerbang;
 
 const menu = (aktif) => {
@@ -34,11 +34,11 @@ function gambar() {
   const gulir = Object.fromEntries([...akar.querySelectorAll('[data-gulir]')].map((e) => [e.dataset.gulir, e.scrollLeft]));
   if (!store.db) { tampil = gerbang; akar.innerHTML = html`${pita()}${gerbang.render()}`; } else {
     const { r, sub } = jalur(); tampil = RUTE[r];
-    const bawah = store.peran === 'ketua_ronda' ? [['ronda/absensi', 'Absensi', 'clipboard-check'], ['ronda/kompensasi', 'Kompensasi', 'banknote'], ['ronda/jadwal', 'Jadwal', 'calendar-days']] : MENU.slice(0, 4).map(([a, b, c]) => [a, b === 'IPL Warga' ? 'IPL' : b, c]);
+    const bawah = MENU.slice(0, 4).map(([a, b, c]) => [a, b === 'IPL Warga' ? 'IPL' : b, c]);
     akar.innerHTML = html`${pita()}<header class="atas"><div class="atas-isi"><img src="assets/logo-blok-c.png" alt="Logo Blok C" width="42" height="42"><div><strong>Kutabumi 7 Astina Blok C</strong><small>RT 002 / RW 016, Sukatani, Rajeg</small></div>
       <button type="button" class="tombol-ikon" data-act="segarkan" aria-label="Muat ulang data">${ikon('refresh-cw')}</button><button type="button" class="tombol-ikon khusus-hp" data-act="menu" aria-label="Buka menu">${ikon('menu')}</button></div></header>
       <div class="rangka"><aside class="sisi">${menu(r)}</aside><div><main class="utama" id="utama" tabindex="-1">${tampil.render(sub)}</main><footer class="kaki"><b>Perumahan Kutabumi 7 Astina Blok C</b><br>Dibuat oleh Adi Putra</footer></div></div>
-      <nav class="bawah" aria-label="Navigasi bawah">${bawah.map(([a, l, i]) => html`<a href="#/${a}" ${(a === r || a === `${r}/${sub || 'absensi'}`) && html`aria-current="page"`}>${ikon(i, 'w-6 h-6')}${l}</a>`)}<button type="button" data-act="menu">${ikon('menu', 'w-6 h-6')}Menu</button></nav>`;
+      <nav class="bawah" aria-label="Navigasi bawah">${bawah.map(([a, l, i]) => html`<a href="#/${a}" ${a === r && html`aria-current="page"`}>${ikon(i, 'w-6 h-6')}${l}</a>`)}<button type="button" data-act="menu">${ikon('menu', 'w-6 h-6')}Menu</button></nav>`;
   }
   gambarIkon(akar); tampil.setelah?.(akar);
   for (const e of akar.querySelectorAll('[data-gulir]')) if (gulir[e.dataset.gulir] != null) e.scrollLeft = gulir[e.dataset.gulir];

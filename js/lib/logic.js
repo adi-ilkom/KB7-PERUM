@@ -13,7 +13,7 @@ export const STATUS_RONDA = ['Hadir', 'Kompensasi', 'Sakit', 'Izin Kerja', 'Alfa
 export const JANGKAR_RONDA = '2026-12-27';
 export const TITIP = 'Titip di Ketua Ronda';
 export const DITERIMA = 'Diterima Bendahara';
-export const LABEL_PERAN = { master_admin: 'Master Admin', bendahara: 'Bendahara', ketua_ronda: 'Ketua Ronda', warga: 'Warga' };
+export const LABEL_PERAN = { master_admin: 'Admin', bendahara: 'Bendahara', rt: 'RT', warga: 'Warga' };
 export const NAMA_KEWAJIBAN = { gaji: 'Gaji Petugas Keamanan', sampah: 'Setor Sampah Bulanan', rukem: 'Setor Rukem Bulanan' };
 
 /** Cutoff warga baru: masuk tgl 1–15 -> bulan berikutnya; 16–31 -> dua bulan berikutnya. */

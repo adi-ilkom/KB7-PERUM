@@ -23,7 +23,7 @@ export function buatSeed(hariIni) {
     staff: [
       { username: 'admin', nama: 'Admin Contoh', peran: 'master_admin', aktif: true, password: 'admin123' },
       { username: 'bendahara', nama: 'Bendahara Blok C', peran: 'bendahara', aktif: true, password: 'bendahara123' },
-      { username: 'ronda', nama: 'Ketua Ronda', peran: 'ketua_ronda', aktif: true, password: 'ronda123' }] };
+      { username: 'rt', nama: 'RT', peran: 'rt', aktif: true, password: 'rt123' }] };
 
   // Rumah + anggota ronda
   const terpakai = new Set(); let blok = 1, no = 1;
@@ -69,7 +69,7 @@ export function buatSeed(hariIni) {
   // Absensi ronda s/d Minggu terakhir; dua malam terakhir masih titip
   for (let t = JANGKAR_RONDA; t <= hariIni; t = tambahHari(t, 7)) for (const a of db.anggota.filter((x) => x.grup === grupPada(t))) {
     const r = acak(), status = STATUS_RONDA[r < .72 ? 0 : r < .87 ? 1 : r < .92 ? 2 : r < .97 ? 3 : 4];
-    const ab = { id: id(), tanggal: t, anggota_id: a.id, nama: a.nama, grup: a.grup, status, catatan: status === 'Izin Kerja' ? 'Masuk shift malam' : '', dicatat_oleh: 'Ketua Ronda' };
+    const ab = { id: id(), tanggal: t, anggota_id: a.id, nama: a.nama, grup: a.grup, status, catatan: status === 'Izin Kerja' ? 'Masuk shift malam' : '', dicatat_oleh: 'RT' };
     db.absensi.push(ab); if (status !== 'Kompensasi') continue;
     const titip = t > tambahHari(hariIni, -14);
     db.setoran.push({ id: id(), absensi_id: ab.id, tanggal_ronda: t, nama: a.nama, grup: a.grup, nominal: 50000, status: titip ? TITIP : DITERIMA, tanggal_terima: titip ? null : tambahHari(t, 7), diterima_oleh: titip ? '' : 'Bendahara' });
@@ -79,7 +79,7 @@ export function buatSeed(hariIni) {
     { id: id(), judul: 'Kerja Bakti Bersih Selokan', tanggal: tambahHari(hariIni, 9), lokasi: 'Sepanjang Blok C1–C4', keterangan: 'Mohon membawa sapu dan cangkul. Konsumsi disediakan.', estimasi: 350000, realisasi: 0 },
     { id: id(), judul: 'Rapat Warga Triwulan', tanggal: tambahHari(hariIni, 16), lokasi: 'Pos Keamanan Blok C', keterangan: 'Pembahasan laporan kas dan rencana perbaikan fasum.', estimasi: 200000, realisasi: 0 },
     { id: id(), judul: 'Perbaikan Portal Blok C', tanggal: '2027-02-19', lokasi: 'Gerbang Blok C', keterangan: 'Pengecatan ulang dan perbaikan engsel portal.', estimasi: 350000, realisasi: 325000 });
-  db.video.push({ id: id(), judul: 'Contoh Dokumentasi Kegiatan', tanggal: '2027-02-19', deskripsi: 'Contoh tampilan video. Master Admin dapat menggantinya dengan link kegiatan warga.', youtube_id: 'aqz-KE-bpKQ' });
+  db.video.push({ id: id(), judul: 'Contoh Dokumentasi Kegiatan', tanggal: '2027-02-19', deskripsi: 'Contoh tampilan video. Admin dapat menggantinya dengan link kegiatan warga.', youtube_id: 'aqz-KE-bpKQ' });
 
   // Tutup buku semua bulan kecuali bulan berjalan & sebulan sebelumnya
   const catat = (waktu, pelaku, aksi, modul, ringkasan) => db.audit.push({ id: db.audit.length + 1, waktu, pelaku, pelaku_nama: '', aksi, modul, ringkasan });
