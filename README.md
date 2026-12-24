@@ -13,7 +13,7 @@ cd C:\Users\adi\Videos\kb7
 python -m http.server 8080
 ```
 
-Buka <http://localhost:8080>. Selama `js/config.js` kosong, data contoh disimpan di browser dan tanggal disimulasikan ke 12 Maret 2027.
+Buka <http://localhost:8080>. `js/config.js` di repositori ini sudah terhubung ke Supabase, jadi yang terbuka adalah data asli. Untuk Mode Preview, kosongkan sementara `SUPABASE_URL` dan jangan di-commit. Dalam mode itu, data contoh disimpan di browser dan tanggal disimulasikan ke 12 Maret 2027.
 
 | Masuk sebagai | Akses contoh |
 |---|---|
@@ -45,6 +45,8 @@ Akun contoh ini tidak ada di mode online.
    Kunci ini memang aman terlihat publik. **Jangan pernah** memakai kunci `service_role` / `secret`.
 6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun Bendahara dan Ketua Ronda, isi Saldo Awal, nama pejabat, dan rekening.
 7. Di **Data Warga**, klik **Download Template Excel**. Nama 67 anggota ronda sudah terisi di dalamnya; lengkapi nomor rumahnya, lalu **Impor**.
+
+Akun Bendahara dan Ketua Ronda juga bisa dibuat lewat SQL Editor dengan perintah yang sama, peran `'bendahara'` atau `'ketua_ronda'`.
 
 Lupa password Master Admin? Jalankan ulang perintah langkah 3 dengan password baru.
 
@@ -86,6 +88,10 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 
 4. Di **Settings > Pages**, pastikan Custom domain berisi `kb7.adiputra.org`, tunggu pemeriksaan DNS, lalu centang **Enforce HTTPS**.
 
+## 5. Penjaga Supabase tetap aktif
+
+`.github/workflows/keep-alive.yml` mengirim satu kueri ringan ke database tiap 4 hari. Uji manual: tab **Actions > Keep Supabase alive > Run workflow**. Bila gagal, GitHub mengirim email; buka dashboard Supabase dan aktifkan lagi proyeknya bila dijeda.
+
 ## Aturan yang perlu diketahui pengurus
 
 - **Tutup buku** mengunci berdasarkan tanggal uang dicatat. Tunggakan Januari tetap bisa dibayar di Maret dan masuk ke buku Maret.
@@ -94,7 +100,7 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 - **Ketua Ronda** hanya melihat modul Ronda. Untuk melihat laporan lain, masuk memakai PIN Warga.
 - **QRIS dinamis** dibuat dari QRIS statis. Coba bayar nominal kecil lebih dulu, karena penerimaannya bergantung pada penerbit QRIS dan aplikasi bank.
 - **Ganti PIN** langsung mengeluarkan semua warga yang sedang masuk.
-- Proyek Supabase gratis bisa dijeda bila lama tidak dipakai. Buka dashboard untuk mengaktifkannya lagi, dan unduh Backup Excel tiap bulan.
+- Unduh **Backup Excel** tiap bulan dan simpan di tempat pribadi.
 
 ## Keamanan
 
@@ -108,7 +114,7 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 index.html  CNAME  manifest.webmanifest
 assets/     logo, favicon (sumber/ = logo asli resolusi penuh)
 css/app.css
-js/config.js          kredensial Supabase
+js/config.js          URL & kunci publik Supabase
 js/main.js            kerangka, navigasi, hak akses menu
 js/data/              store, online (Supabase), demo (localStorage)
 js/demo/seed.js       data contoh fiktif

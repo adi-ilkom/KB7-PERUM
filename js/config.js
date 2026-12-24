@@ -5,8 +5,8 @@
 //  Supabase Dashboard -> Project Settings -> API Keys / Data API.
 //  Pakai kunci "anon" / "publishable". JANGAN PERNAH kunci "service_role".
 // =====================================================================
-export const SUPABASE_URL = '';
-export const SUPABASE_ANON_KEY = '';
+export const SUPABASE_URL = 'https://ubmqdrhqqqvklhioxttr.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_hpz_UwEy3i1hv3b866zZKA_ggBbeJra';
 
 // Username pengurus "admin" dipetakan ke email login "admin@<domain ini>".
 // Harus sama dengan domain di supabase/schema.sql.

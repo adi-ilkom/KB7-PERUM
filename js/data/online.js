@@ -29,6 +29,8 @@ export async function buat() {
     },
     audit: (sebelum, batas) => panggil('get_audit_logs', { p_token: token(), p_sebelum: sebelum, p_batas: batas }),
     async masukPin(pin) {
+      // PIN bawaan tertulis di repositori publik, jadi tidak boleh membuka data asli.
+      if (pin === '123456') throw new Error('PIN bawaan tidak berlaku. Tanyakan PIN terbaru kepada pengurus.');
       const r = await panggil('verify_warga_pin', { p_pin: pin });
       if (!r.ok) throw new Error(r.pesan);
       await sb.auth.signOut({ scope: 'local' }); localStorage.setItem(KUNCI, r.token);
