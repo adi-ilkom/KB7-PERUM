@@ -1,0 +1,130 @@
+// Ekspor PDF resmi di sisi klien: kop surat, tabel, blok tanda tangan.
+import { muat } from './cdn.js';
+import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari } from './util.js';
+import { KANTONG, POS, GRUP, STATUS_RONDA, bukuBesar, ringkasBulan, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, grupPada, rekapRonda, persen, jadwalRonda, anggotaGrup, JANGKAR_RONDA, terkunci, wajibIpl } from './logic.js';
+
+const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
+let logo;
+/** Logo dikecilkan di atas dasar putih supaya file PDF tetap ringan. */
+async function muatLogo() {
+  if (logo) return logo;
+  const img = new Image(); img.src = 'assets/logo-blok-c.png'; await img.decode();
+  const c = document.createElement('canvas'); c.width = c.height = 320; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 320); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, 320, 320);
+  return logo = c.toDataURL('image/jpeg', .92);
+}
+async function dokumen(db, opsi = {}) {
+  await muat('jspdf'); await muat('autotable'); const gambar = await muatLogo();
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true, ...opsi });
+  const W = doc.internal.pageSize.getWidth(), kecil = opsi.format === 'a5', m = kecil ? 10 : 14, s = db.settings, L = kecil ? 18 : 24;
+  doc.addImage(gambar, 'JPEG', m, kecil ? 7 : 9, L, L, 'logo', 'FAST');
+  const tengah = (W + m + L - m) / 2, lebar = W - 2 * m - L - 4; let y = kecil ? 12 : 15;
+  doc.setFont('helvetica', 'bold').setTextColor(...NAVY).setFontSize(kecil ? 13 : 16).text(s.kop_nama, tengah, y, { align: 'center' });
+  doc.setFontSize(kecil ? 10.5 : 12.5).text(s.kop_blok, tengah, y += kecil ? 5 : 6.5, { align: 'center' });
+  doc.setFont('helvetica', 'normal').setTextColor(60, 70, 85).setFontSize(kecil ? 7.5 : 9); const alamat = doc.splitTextToSize(s.kop_alamat, lebar);
+  doc.text(alamat, tengah, y += kecil ? 4.5 : 5.5, { align: 'center' });
+  y = (kecil ? 7 : 9) + L + 3;
+  doc.setDrawColor(...NAVY).setLineWidth(.9).line(m, y, W - m, y); doc.setDrawColor(...EMAS).setLineWidth(.4).line(m, y + 1.3, W - m, y + 1.3);
+  return { doc, W, H: doc.internal.pageSize.getHeight(), m, y: y + (kecil ? 8.5 : 10) };
+}
+function judul(c, teks, sub) {
+  c.doc.setFont('helvetica', 'bold').setFontSize(13).setTextColor(...NAVY).text(teks, c.W / 2, c.y, { align: 'center' });
+  if (sub) c.doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...ABU).text(sub, c.W / 2, c.y += 5.5, { align: 'center' });
+  c.y += 7;
+}
+function tabel(c, judulTabel, head, body, opsi = {}) {
+  const { doc } = c;
+  // Judul kolom mengikuti perataan isinya.
+  head = head.map((content, i) => ({ content, styles: { halign: opsi.columnStyles?.[i]?.halign || opsi.headStyles?.halign || 'left' } }));
+  if (judulTabel) { if (c.y > c.H - 45) { doc.addPage(); c.y = 16; } doc.setFont('helvetica', 'bold').setFontSize(10.5).setTextColor(...NAVY).text(judulTabel, c.m, c.y); c.y += 2.5; }
+  doc.autoTable({ startY: c.y, head: [head], body, theme: 'grid', margin: { left: c.m, right: c.m, top: 16, bottom: 18 }, rowPageBreak: 'avoid', showFoot: 'lastPage',
+    styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.7, lineColor: [205, 212, 222], lineWidth: .15, textColor: [30, 41, 59], fillColor: false },
+    headStyles: { fillColor: NAVY, textColor: 255, fontStyle: 'bold', lineColor: NAVY }, footStyles: { fillColor: [255, 255, 255], textColor: NAVY, fontStyle: 'bold' }, ...opsi });
+  c.y = doc.lastAutoTable.finalY + 8;
+}
+const catatan = (c, teks) => { const { doc } = c; doc.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(...ABU); const b = doc.splitTextToSize(teks, c.W - 2 * c.m); if (c.y + b.length * 4 > c.H - 20) { doc.addPage(); c.y = 16; } doc.text(b, c.m, c.y); c.y += b.length * 4 + 4; };
+function tandaTangan(c, db, peran, tanggal) {
+  const { doc, W, H, m } = c, s = db.settings, kecil = H < 160, tinggi = kecil ? 30 : 42;
+  if (c.y + tinggi > H - (kecil ? 9 : 16)) { doc.addPage(); c.y = 20; }
+  const x1 = m + (W - 2 * m) * .22, x2 = W - m - (W - 2 * m) * .22, f = kecil ? 8.5 : 10, y = c.y, jarak = kecil ? 15 : 22;
+  const nama = peran === 'Ketua Ronda' ? s.nama_ketua_ronda : s.nama_bendahara; doc.setFont('helvetica', 'normal').setFontSize(f).setTextColor(30, 41, 59);
+  const tulis = (x, a, b, n) => {
+    doc.setFont('helvetica', 'normal').text(a, x, y + 5, { align: 'center' }); doc.text(b, x, y + 9.5, { align: 'center' });
+    doc.setFont('helvetica', 'bold').text(n || '....................', x, y + 9.5 + jarak, { align: 'center' });
+    if (n) { const l = doc.getTextWidth(n) / 2; doc.setDrawColor(30, 41, 59).setLineWidth(.25).line(x - l, y + 10.5 + jarak, x + l, y + 10.5 + jarak); }
+  };
+  doc.text(`Tangerang, ${tgl(tanggal)}`, x2, y, { align: 'center' });
+  tulis(x1, 'Mengetahui,', 'Ketua RT 02', s.nama_ketua_rt); tulis(x2, 'Dibuat oleh,', peran, nama); c.y += tinggi;
+}
+function simpan(c, nama) {
+  const { doc, W, H, m } = c, n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal').setFontSize(7).setTextColor(130, 138, 150); doc.text('Portal Warga Kutabumi 7 Astina Blok C — Dibuat oleh Adi Putra', m, H - 6); doc.text(`Dicetak ${tglPendek(hariIniWIB())}  |  Halaman ${i} dari ${n}`, W - m, H - 6, { align: 'right' }); }
+  doc.setProperties({ title: nama, author: 'Pengurus Blok C RT 002/RW 016' }); doc.save(nama + '.pdf'); return doc;
+}
+const kanan = (...i) => Object.fromEntries(i.map((k) => [k, { halign: 'right' }]));
+const warnai = (kolom, peta) => (d) => { if (d.section === 'body' && d.column.index === kolom && peta[d.cell.raw]) { d.cell.styles.textColor = peta[d.cell.raw]; d.cell.styles.fontStyle = 'bold'; } };
+
+// 1. Laporan kas & rekap IPL bulanan
+export async function pdfLaporanBulanan(db, bulan, hariIni) {
+  const c = await dokumen(db), r = ringkasBulan(db, bulan), tanggal = bulan < bulanDari(hariIni) ? akhirBulan(bulan) : hariIni;
+  judul(c, 'LAPORAN KAS & REKAP IPL BULANAN', `Periode ${namaBulan(bulan)} — ${terkunci(db, bulan) ? 'Buku sudah ditutup' : `Buku masih terbuka, posisi per ${tgl(tanggal)}`}`);
+  const jml = (k) => POS.reduce((a, p) => a + r[p][k], 0);
+  tabel(c, 'A. Ringkasan 4 Kantong Dana', ['Kantong Dana', 'Saldo Awal', 'Masuk', 'Keluar', 'Saldo Akhir'], POS.map((k) => [KANTONG[k].nama, rp(r[k].awal), rp(r[k].masuk), rp(r[k].keluar), rp(r[k].akhir)]),
+    { columnStyles: kanan(1, 2, 3, 4), foot: [['Total', ...['awal', 'masuk', 'keluar', 'akhir'].map((k) => ({ content: rp(jml(k)), styles: { halign: 'right' } }))]] });
+  if (bulan === bulanDari(hariIni)) { const a = saldoAman(db, hariIni); if (a.cadangan) { c.y -= 3; catatan(c, `Saldo Aman Kas Murni: ${rp(a.aman)} (Saldo Kotor ${rp(a.kotor)} dikurangi cadangan gaji keamanan ${rp(a.cadangan)} yang belum dibayarkan bulan ini).`); } }
+
+  // IPL diringkas per kantong agar tabel arus kas tetap mudah dibaca; rincian per rumah ada di bagian D.
+  const entri = bukuBesar(db).filter((e) => bulanDari(e.tanggal) === bulan), ipl = entri.filter((e) => e.sumber === 'ipl'), nBulan = ipl.reduce((a, e) => a + e.bulan.length, 0);
+  const masuk = ipl.length ? ['kas', 'sampah', 'rukem'].map((k) => [namaBulan(bulan), `Penerimaan IPL: ${ipl.length} pembayaran, ${nBulan} bulan-rumah`, KANTONG[k].nama, rp(ipl.reduce((a, e) => a + e.pos[k], 0))]) : [];
+  const baris = (e) => [tglPendek(e.tanggal), e.ket, KANTONG[Object.keys(e.pos)[0]].nama, rp(e.jumlah)];
+  masuk.push(...entri.filter((e) => e.jenis === 'masuk' && e.sumber !== 'ipl').map(baris)); const keluar = entri.filter((e) => e.jenis === 'keluar').map(baris);
+  const lebar = { 0: { cellWidth: 28 }, 2: { cellWidth: 38 }, 3: { cellWidth: 30, halign: 'right' } }, nihil = (x) => x.length ? x : [['-', 'Tidak ada transaksi', '-', rp(0)]];
+  tabel(c, 'B. Arus Kas Masuk', ['Tanggal', 'Keterangan', 'Kantong', 'Jumlah'], nihil(masuk), { columnStyles: lebar, foot: [[{ content: 'Total Masuk', colSpan: 3 }, { content: rp(jml('masuk')), styles: { halign: 'right' } }]] });
+  tabel(c, 'C. Arus Kas Keluar', ['Tanggal', 'Keterangan', 'Kantong', 'Jumlah'], nihil(keluar), { columnStyles: lebar, foot: [[{ content: 'Total Keluar', colSpan: 3 }, { content: rp(jml('keluar')), styles: { halign: 'right' } }]] });
+  tabel(c, 'D. Status Kewajiban Rutin', ['Kewajiban', 'Nominal', 'Status', 'Tanggal'], kewajibanBulan(db, bulan).map((k) => [k.nama, rp(k.nominal), k.bayar ? 'Lunas' : 'Belum dibayar', k.bayar ? tglPendek(k.bayar.tanggal) : '-']), { columnStyles: kanan(1), didParseCell: warnai(2, { Lunas: HIJAU, 'Belum dibayar': MERAH }) });
+  const q = rekapIpl(db, bulan, hariIni), label = (w) => iplDari(db, w, bulan) ? 'Lunas' : !wajibIpl(db, w, bulan) ? (w.status === 'Aktif' ? 'Belum wajib' : w.status) : q.menunggak.includes(w) ? 'Menunggak' : 'Belum jatuh tempo';
+  tabel(c, `E. Rekap IPL ${namaBulan(bulan)}: ${q.lunas.length} lunas, ${q.menunggak.length} menunggak, ${q.belum.length} belum jatuh tempo`, ['No', 'Rumah', 'Nama', 'Status', 'Tgl Bayar', 'Nominal', 'No. Kuitansi'],
+    db.warga.map((w, i) => { const p = iplDari(db, w, bulan); return [i + 1, w.no_rumah, p?.nama || w.nama || '-', label(w), p ? tglPendek(p.tanggal_bayar) : '-', p ? rp(p.nominal) : '-', p?.no_kuitansi || '-']; }),
+    { columnStyles: { 0: { halign: 'center', cellWidth: 10 }, ...kanan(5) }, didParseCell: warnai(3, { Lunas: HIJAU, Menunggak: MERAH }) });
+  tandaTangan(c, db, 'Bendahara', tanggal); return simpan(c, `Laporan-Kas-IPL-${bulan}`);
+}
+
+const SATUAN = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+export function terbilang(n) {
+  const f = (x) => x < 12 ? SATUAN[x] : x < 20 ? f(x - 10) + ' belas' : x < 100 ? f(Math.floor(x / 10)) + ' puluh ' + f(x % 10) : x < 200 ? 'seratus ' + f(x - 100) : x < 1000 ? f(Math.floor(x / 100)) + ' ratus ' + f(x % 100)
+    : x < 2000 ? 'seribu ' + f(x - 1000) : x < 1e6 ? f(Math.floor(x / 1000)) + ' ribu ' + f(x % 1000) : x < 1e9 ? f(Math.floor(x / 1e6)) + ' juta ' + f(x % 1e6) : f(Math.floor(x / 1e9)) + ' miliar ' + f(x % 1e9);
+  return n ? f(n).replace(/\s+/g, ' ').trim() : 'nol';
+}
+// 2. Kuitansi lunas IPL (A5 mendatar)
+export async function pdfKuitansi(db, noKuitansi) {
+  const isi = db.ipl.filter((i) => i.no_kuitansi === noKuitansi).sort((a, b) => a.bulan.localeCompare(b.bulan)); if (!isi.length) throw new Error('Kuitansi tidak ditemukan.');
+  const c = await dokumen(db, { format: 'a5', orientation: 'landscape' }), { doc, W, m } = c, p = isi[0], jml = (k) => isi.reduce((a, i) => a + i[k], 0), total = jml('nominal');
+  doc.setFont('helvetica', 'bold').setFontSize(13).setTextColor(...NAVY).text('KUITANSI PEMBAYARAN IPL', m, c.y); doc.setFontSize(9).setTextColor(...ABU).text(`No. ${noKuitansi}`, W - m, c.y, { align: 'right' }); c.y += 7;
+  const kata = terbilang(total) + ' rupiah';
+  for (const [k, v] of [['Diterima dari', `${p.nama} — Rumah ${p.no_rumah}`], ['Untuk bulan', `${rangkumBulan(isi.map((i) => i.bulan))} (${isi.length} bulan)`], ['Tanggal / cara bayar', `${tgl(p.tanggal_bayar)} / ${p.metode}`], ['Terbilang', kata[0].toUpperCase() + kata.slice(1)]]) {
+    doc.setFont('helvetica', 'normal').setFontSize(9.5).setTextColor(...ABU).text(k, m, c.y); doc.setFont('helvetica', 'bold').setTextColor(30, 41, 59); const b = doc.splitTextToSize(v, W - 2 * m - 42); doc.text(b, m + 40, c.y); c.y += 5 * b.length + .8;
+  }
+  c.y += 1;
+  tabel(c, '', ['Kas Murni Blok C', 'Titipan Sampah', 'Titipan Rukem', 'TOTAL DIBAYAR'], [[rp(jml('kas')), rp(jml('sampah')), rp(jml('rukem')), rp(total)]], { styles: { halign: 'center', fontSize: 9.5, cellPadding: 1.9, lineColor: [205, 212, 222], lineWidth: .15, textColor: [30, 41, 59] }, headStyles: { fillColor: NAVY, textColor: 255, halign: 'center' }, columnStyles: { 3: { fontStyle: 'bold', textColor: HIJAU, fontSize: 11 } } });
+  const y = c.y + 9; doc.setDrawColor(...HIJAU).setLineWidth(.8).roundedRect(W / 2 - 16, y, 32, 12, 2, 2); doc.setFont('helvetica', 'bold').setFontSize(15).setTextColor(...HIJAU).text('LUNAS', W / 2, y + 8.2, { align: 'center' });
+  tandaTangan(c, db, 'Bendahara', p.tanggal_bayar); return simpan(c, `Kuitansi-${p.no_rumah.replace(/\W/g, '-')}-${noKuitansi}`);
+}
+// 3. Laporan absensi ronda per malam
+export async function pdfAbsensi(db, tanggal) {
+  const c = await dokumen(db), g = grupPada(tanggal), petugas = petugasMalam(db, tanggal), setoran = petugas.map((p) => p.setoran).filter(Boolean);
+  judul(c, 'LAPORAN ABSENSI RONDA MALAM MINGGU', `${tglHari(tanggal)}, pukul 00.00–04.00 WIB — Group ${g}`);
+  tabel(c, 'A. Daftar Hadir', ['No', 'Nama', 'Status', 'Kompensasi', 'Status Setoran', 'Catatan'], petugas.map((p, i) => [i + 1, p.nama + (p.ketua ? ' (Ketua)' : ''), p.status || 'Belum diisi', p.setoran ? rp(p.setoran.nominal) : '-', p.setoran ? p.setoran.status + (p.setoran.tanggal_terima ? ` (${tglPendek(p.setoran.tanggal_terima)})` : '') : '-', p.catatan || '-']),
+    { columnStyles: { 0: { halign: 'center', cellWidth: 10 }, ...kanan(3) }, didParseCell: warnai(2, { Hadir: HIJAU, Alfa: MERAH }) });
+  tabel(c, 'B. Ringkasan', [...STATUS_RONDA, 'Total Kompensasi', 'Diterima Bendahara'], [[...STATUS_RONDA.map((s) => petugas.filter((p) => p.status === s).length), rp(setoran.reduce((a, s) => a + s.nominal, 0)), rp(setoran.filter((s) => s.tanggal_terima).reduce((a, s) => a + s.nominal, 0))]], { styles: { halign: 'center', fontSize: 9, cellPadding: 2, lineColor: [205, 212, 222], lineWidth: .15, textColor: [30, 41, 59] }, headStyles: { fillColor: NAVY, textColor: 255, halign: 'center' } });
+  tandaTangan(c, db, 'Ketua Ronda', tanggal); return simpan(c, `Absensi-Ronda-${tanggal}-Group-${g}`);
+}
+// 4. Rekap tahunan ronda + jadwal rotasi 8 minggu
+export async function pdfRekapRonda(db, tahun, mulai, hariIni) {
+  const c = await dokumen(db), r = rekapRonda(db, tahun); judul(c, 'REKAP TAHUNAN RONDA & JADWAL ROTASI', `Tahun ${tahun}`);
+  tabel(c, 'A. Jadwal Rotasi 8 Minggu', ['Minggu', 'Tanggal', 'Group', 'Petugas'], jadwalRonda(mulai || JANGKAR_RONDA, 8).map((j) => [`M${j.minggu}`, tglHari(j.tanggal), j.grup, anggotaGrup(db, j.grup).map((a) => a.nama + (a.is_ketua ? ' (Ketua)' : '')).join(', ') || '-']), { columnStyles: { 0: { halign: 'center', cellWidth: 15 }, 1: { cellWidth: 46 }, 2: { halign: 'center', cellWidth: 15, fontStyle: 'bold' } } });
+  const p = (x) => persen(x) == null ? '-' : persen(x) + '%', tengah = Object.fromEntries([2, 3, 4, 5, 6, 7].map((i) => [i, { halign: 'center' }]));
+  tabel(c, 'B. Kepatuhan per Group', ['Group', ...STATUS_RONDA, 'Total', '% Hadir'], GRUP.map((g) => [`Group ${g}`, ...STATUS_RONDA.map((s) => r.grup[g][s]), r.grup[g].total, p(r.grup[g])]), { columnStyles: { 1: { halign: 'center' }, ...tengah } });
+  tabel(c, 'C. Rincian per Warga', ['Group', 'Nama', ...STATUS_RONDA, '% Hadir'], r.orang.map((o) => [o.grup, o.nama + (o.ketua ? ' (Ketua)' : ''), ...STATUS_RONDA.map((s) => o[s]), p(o)]), { columnStyles: { 0: { halign: 'center' }, ...tengah } });
+  catatan(c, `Aturan: ronda setiap malam Minggu 00.00–04.00 WIB. Kompensasi tidak hadir ${rp(db.settings.kompensasi_ronda)}. Sakit parah tidak dikenakan kompensasi. Yang bekerja malam Minggu mohon memberi info kepada ketua group.`);
+  tandaTangan(c, db, 'Ketua Ronda', hariIni); return simpan(c, `Rekap-Ronda-${tahun}`);
+}

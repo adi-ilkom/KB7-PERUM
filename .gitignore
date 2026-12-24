@@ -1,0 +1,25 @@
+# Data pribadi warga: JANGAN diunggah
+supabase/
+js/demo/seed.asli.js
+*.asli.*
+*.xlsx
+*.xls
+*.csv
+*.pdf
+
+# Berkas besar / sumber
+assets/sumber/
+
+# Uji & sementara
+node_modules/
+test/
+tests/
+uji-*
+*.log
+*.tmp
+*.bak
+.env*
+.claude/
+.vscode/
+.DS_Store
+Thumbs.db

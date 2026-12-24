@@ -1,0 +1,2 @@
+{ "name": "Portal Warga Kutabumi 7 Astina Blok C", "short_name": "Blok C KB7", "start_url": "./", "display": "standalone", "background_color": "#F8FAFC", "theme_color": "#0D2447",
+  "icons": [{ "src": "assets/logo-blok-c.png", "sizes": "512x512", "type": "image/png" }, { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }] }

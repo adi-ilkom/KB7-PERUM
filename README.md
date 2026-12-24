@@ -1,0 +1,118 @@
+# Portal Warga — Perumahan Kutabumi 7 Astina Blok C
+
+Portal transparansi kas, IPL, dan ronda untuk Blok C, RT 002/RW 016. Situs statis (tanpa proses build) di GitHub Pages dengan database Supabase.
+
+Dibuat oleh Adi Putra
+
+## 1. Coba di komputer (Mode Preview)
+
+Aplikasi memakai ES Modules, jadi harus dibuka lewat server lokal, bukan klik dua kali `index.html`.
+
+```
+cd C:\Users\adi\Videos\kb7
+python -m http.server 8080
+```
+
+Buka <http://localhost:8080>. Selama `js/config.js` kosong, data contoh disimpan di browser dan tanggal disimulasikan ke 12 Maret 2027.
+
+| Masuk sebagai | Akses contoh |
+|---|---|
+| Warga / Ketua RT | PIN `123456` |
+| Master Admin | `admin` / `admin123` |
+| Bendahara | `bendahara` / `bendahara123` |
+| Ketua Ronda | `ronda` / `ronda123` |
+
+Akun contoh ini tidak ada di mode online.
+
+## 2. Siapkan Supabase
+
+1. Buat proyek di <https://supabase.com>. Pilih region Singapore.
+2. Buka **SQL Editor**, tempel seluruh isi `supabase/schema.sql`, klik **Run**. File ini aman dijalankan ulang.
+3. Di SQL Editor yang sama, buat Master Admin pertama. Ganti password-nya:
+
+   ```sql
+   select public.setup_akun_staff('admin', 'PASSWORD-KUAT-ANDA', 'Nama Anda', 'master_admin');
+   ```
+
+4. Buka **Authentication > Sign In / Providers**, matikan **Allow new users to sign up**. Login email tetap aktif.
+5. Ambil **Project URL** dan kunci **anon / publishable** dari pengaturan API proyek, lalu isi `js/config.js`:
+
+   ```js
+   export const SUPABASE_URL = 'https://xxxx.supabase.co';
+   export const SUPABASE_ANON_KEY = 'kunci anon atau publishable';
+   ```
+
+   Kunci ini memang aman terlihat publik. **Jangan pernah** memakai kunci `service_role` / `secret`.
+6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun Bendahara dan Ketua Ronda, isi Saldo Awal, nama pejabat, dan rekening.
+7. Di **Data Warga**, klik **Download Template Excel**. Nama 67 anggota ronda sudah terisi di dalamnya; lengkapi nomor rumahnya, lalu **Impor**.
+
+Lupa password Master Admin? Jalankan ulang perintah langkah 3 dengan password baru.
+
+Bila pembuatan akun lewat SQL ditolak di kemudian hari (Supabase mengubah skema `auth`): buat user di **Authentication > Users > Add user** dengan email `namauser@kb7.adiputra.org` dan centang auto-confirm, lalu daftarkan perannya:
+
+```sql
+insert into public.profiles (id, username, nama, peran)
+select id, 'bendahara', 'Nama', 'bendahara' from auth.users where email = 'bendahara@kb7.adiputra.org';
+```
+
+## 3. Privasi nama warga
+
+Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File berikut hanya ada di komputer pengurus dan diabaikan `.gitignore`:
+
+- `supabase/schema.sql` — skema database beserta data awal anggota ronda. Jalankan langsung di SQL Editor Supabase dan simpan cadangannya di tempat pribadi.
+- `js/demo/seed.asli.js` — salinan data contoh versi asli, tidak dipakai aplikasi.
+- `assets/sumber/` — logo resolusi penuh.
+
+`js/demo/seed.js` yang ada di repositori hanya berisi nama fiktif untuk Mode Preview. Jangan memakai `git add -f` untuk file di atas, dan jangan menyimpan backup Excel di folder ini.
+
+## 4. Deploy ke GitHub Pages
+
+1. Buat repositori publik di GitHub, lalu unggah:
+
+   ```
+   git init -b main
+   git add .
+   git commit -m "Portal Warga Blok C"
+   git remote add origin https://github.com/USERNAME/NAMA-REPO.git
+   git push -u origin main
+   ```
+
+2. **Settings > Pages**: Source **Deploy from a branch**, Branch **main**, folder **/ (root)**.
+3. Di pengelola DNS `adiputra.org`, tambahkan:
+
+   | Type | Name | Target |
+   |---|---|---|
+   | CNAME | `kb7` | `USERNAME.github.io` |
+
+4. Di **Settings > Pages**, pastikan Custom domain berisi `kb7.adiputra.org`, tunggu pemeriksaan DNS, lalu centang **Enforce HTTPS**.
+
+## Aturan yang perlu diketahui pengurus
+
+- **Tutup buku** mengunci berdasarkan tanggal uang dicatat. Tunggakan Januari tetap bisa dibayar di Maret dan masuk ke buku Maret.
+- **Setor sampah/Rukem** dihitung dari porsi IPL s/d bulan itu dikurangi yang sudah disetor. IPL telat ikut ke setoran berikutnya; IPL di muka disimpan untuk bulannya.
+- **Saldo awal** terkunci setelah ada buku yang ditutup.
+- **Ketua Ronda** hanya melihat modul Ronda. Untuk melihat laporan lain, masuk memakai PIN Warga.
+- **QRIS dinamis** dibuat dari QRIS statis. Coba bayar nominal kecil lebih dulu, karena penerimaannya bergantung pada penerbit QRIS dan aplikasi bank.
+- **Ganti PIN** langsung mengeluarkan semua warga yang sedang masuk.
+- Proyek Supabase gratis bisa dijeda bila lama tidak dipakai. Buka dashboard untuk mengaktifkannya lagi, dan unduh Backup Excel tiap bulan.
+
+## Keamanan
+
+- Peran publik (`anon`) tidak punya akses ke tabel mana pun. Warga membaca lewat `get_portal_data` memakai token dari `verify_warga_pin`, yang membatasi percobaan PIN salah.
+- No. HP tidak pernah dikirim ke sesi warga, bukan sekadar disembunyikan di layar.
+- Semua perubahan lewat fungsi database yang memeriksa peran, kunci buku, dan menulis `audit_logs`. Aplikasi tidak bisa mengubah atau menghapus log. Pemilik proyek Supabase secara teknis tetap punya kendali penuh atas database.
+
+## Struktur
+
+```
+index.html  CNAME  manifest.webmanifest
+assets/     logo, favicon (sumber/ = logo asli resolusi penuh)
+css/app.css
+js/config.js          kredensial Supabase
+js/main.js            kerangka, navigasi, hak akses menu
+js/data/              store, online (Supabase), demo (localStorage)
+js/demo/seed.js       data contoh fiktif
+js/lib/               logic (aturan bisnis), pdf, excel, qris, ui, util, cdn
+js/views/             satu file per halaman
+supabase/schema.sql   tabel, RLS, RPC, data awal (hanya lokal, tidak di repositori)
+```

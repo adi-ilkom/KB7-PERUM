@@ -1,0 +1,47 @@
+// Backend Supabase. Semua baca lewat get_portal_data, semua tulis lewat RPC.
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js';
+import { muat } from '../lib/cdn.js';
+
+const KUNCI = 'kb7c_token_warga';
+const terjemah = (e) => {
+  const m = e?.message || String(e);
+  if (/invalid login credentials/i.test(m)) return 'Username atau password salah.';
+  if (/failed to fetch|networkerror|load failed/i.test(m)) return 'Tidak bisa terhubung ke server. Periksa koneksi internet Anda.';
+  if (/JWT|refresh token/i.test(m)) return 'Sesi berakhir. Silakan masuk kembali.';
+  if (/duplicate key/i.test(m)) return 'Data sudah pernah dicatat.';
+  if (/too many|rate limit/i.test(m)) return 'Terlalu banyak percobaan. Coba lagi beberapa menit.';
+  return m;
+};
+export async function buat() {
+  await muat('supabase');
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const panggil = async (nama, args) => { const { data, error } = await sb.rpc(nama, args); if (error) throw new Error(terjemah(error)); return data; };
+  const token = () => localStorage.getItem(KUNCI);
+  return {
+    online: true,
+    rpc: panggil,
+    async data() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session && !token()) return { ok: false };
+      const d = await panggil('get_portal_data', { p_token: session ? null : token() });
+      if (!d.ok) { if (session) await sb.auth.signOut({ scope: 'local' }); else localStorage.removeItem(KUNCI); }
+      return d;
+    },
+    audit: (sebelum, batas) => panggil('get_audit_logs', { p_token: token(), p_sebelum: sebelum, p_batas: batas }),
+    async masukPin(pin) {
+      const r = await panggil('verify_warga_pin', { p_pin: pin });
+      if (!r.ok) throw new Error(r.pesan);
+      await sb.auth.signOut({ scope: 'local' }); localStorage.setItem(KUNCI, r.token);
+    },
+    async masukStaff(user, password) {
+      const email = user.includes('@') ? user.trim() : `${user.trim().toLowerCase()}@${DOMAIN_AKUN}`;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw new Error(terjemah(error));
+      localStorage.removeItem(KUNCI);
+    },
+    async keluar() {
+      if (token()) { const t = token(); localStorage.removeItem(KUNCI); await panggil('akhiri_sesi_warga', { p_token: t }).catch(() => {}); }
+      await sb.auth.signOut({ scope: 'local' });
+    },
+  };
+}
