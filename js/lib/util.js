@@ -54,7 +54,31 @@ export function idYoutube(link) {
 
 export const nomorWA = (n) => { const d = String(n || '').replace(/\D/g, ''); return d.startsWith('0') ? '62' + d.slice(1) : d.startsWith('8') ? '62' + d : d; };
 export const linkWA = (n, pesan) => `https://wa.me/${nomorWA(n)}?text=${encodeURIComponent(pesan)}`;
-export const urutRumah = (a, b) => a.no_rumah.localeCompare(b.no_rumah, 'id', { numeric: true });
+
+// ---------- Alamat rumah: disimpan 'C1/11', ditampilkan 'Blok C1 No. 11' ----------
+// Aturan yang sama ada di privat.rapi_rumah (supabase/schema.sql); ubah keduanya bersamaan.
+const POLA_RUMAH = /^(?:BLOK[\s.:]*)?([A-Z]{1,3})\s?(\d*)\s*(?:[/\-.,\s]+(?:NO(?:MOR)?[\s.:]*)?|NO(?:MOR)?[\s.:]*)(\d+)\s?([A-Z]?)((?:-\d+[A-Z]?)?)$/;
+const tanpaNol = (s) => s.replace(/(^|-)0+(?=\d)/g, '$1');
+/** Pecah 'BLOKC1NO11', 'C1/11', 'C1-11', dst. menjadi { blok, nomor }; null bila tidak dikenali. */
+export function uraiRumah(v) {
+  const m = String(v ?? '').trim().toUpperCase().match(POLA_RUMAH);
+  return !m || m[1] === 'NO' ? null : { blok: m[1] + tanpaNol(m[2]), nomor: tanpaNol(m[3] + m[4] + m[5]) };
+}
+export const kunciRumah = (v) => { const r = uraiRumah(v); return r ? `${r.blok}/${r.nomor}` : String(v ?? '').trim().toUpperCase(); };
+export const alamat = (v) => { const r = uraiRumah(v); return r ? `Blok ${r.blok} No. ${r.nomor}` : String(v ?? ''); };
+export const rapiBlok = (v) => String(v ?? '').toUpperCase().replace(/BLOK/g, '').replace(/[\s.:/-]/g, '');
+export const rapiNomor = (v) => String(v ?? '').toUpperCase().replace(/NO(MOR)?/g, '').replace(/[\s.:/]/g, '');
+const banding = (a, b) => a.localeCompare(b, 'id', { numeric: true });
+export function urutRumah(a, b) {
+  const x = uraiRumah(a.no_rumah), y = uraiRumah(b.no_rumah);
+  if (!x || !y) return !x - !y || banding(a.no_rumah, b.no_rumah);
+  return banding(x.blok, y.blok) || banding(x.nomor, y.nomor);
+}
+/** Pencarian warga menurut nama atau alamat dalam bentuk apa pun ('c1/11', 'C1 11', 'blok c1 no 11'). */
+export function cocokWarga(w, cari) {
+  const rapat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, ''), q = cari.trim().toLowerCase(); if (!q) return true;
+  return w.nama.toLowerCase().includes(q) || rapat(alamat(w.no_rumah)).includes(rapat(q) || '~') || rapat(kunciRumah(w.no_rumah)).includes(rapat(q) || '~');
+}
 
 export function unduhBlob(blob, nama) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama;

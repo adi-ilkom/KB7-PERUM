@@ -44,7 +44,7 @@ Akun contoh ini tidak ada di mode online.
 
    Kunci ini memang aman terlihat publik. **Jangan pernah** memakai kunci `service_role` / `secret`.
 6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun Bendahara dan RT, isi Saldo Awal, nama pejabat, dan rekening.
-7. Di **Data Warga**, klik **Download Template Excel**. Nama 67 anggota ronda sudah terisi di dalamnya; lengkapi nomor rumahnya, lalu **Impor**.
+7. Di **Data Warga**, klik **Download Template Excel**. Nama 67 anggota ronda sudah terisi di dalamnya; lengkapi kolom **Blok** (mis. `C1`) dan **Nomor Rumah** (mis. `11`), lalu **Impor**. Alamat tampil seragam sebagai `Blok C1 No. 11`. Anggota ronda yang namanya sama tertaut otomatis; group ronda hanya diatur di **Menu Ronda**.
 
 Akun Bendahara dan RT juga bisa dibuat lewat SQL Editor dengan perintah yang sama, peran `'bendahara'` atau `'rt'`.
 

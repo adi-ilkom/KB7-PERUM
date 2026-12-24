@@ -1,5 +1,5 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan } from './util.js';
+import { tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js';
 
 export const KANTONG = {
   kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },
@@ -11,6 +11,8 @@ export const POS = Object.keys(KANTONG);
 export const GRUP = [...'ABCDEFGH'];
 export const STATUS_RONDA = ['Hadir', 'Kompensasi', 'Sakit', 'Izin Kerja', 'Alfa'];
 export const JANGKAR_RONDA = '2026-12-27';
+/** Tagihan dan tunggakan IPL tidak pernah dihitung sebelum bulan ini. */
+export const BATAS_IPL = '2027-01';
 export const TITIP = 'Titip di Ketua Ronda';
 export const DITERIMA = 'Diterima Bendahara';
 export const LABEL_PERAN = { master_admin: 'Admin', bendahara: 'Bendahara', rt: 'RT', warga: 'Warga' };
@@ -18,6 +20,31 @@ export const NAMA_KEWAJIBAN = { gaji: 'Gaji Petugas Keamanan', sampah: 'Setor Sa
 
 /** Cutoff warga baru: masuk tgl 1–15 -> bulan berikutnya; 16–31 -> dua bulan berikutnya. */
 export const hitungMulaiIpl = (tanggal) => tambahBulan(bulanDari(tanggal), Number(tanggal.slice(8, 10)) <= 15 ? 1 : 2);
+
+// ---------- Tautan Data Warga <-> Menu Ronda ----------
+const rapiNama = (s) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+/** Cocok bila namanya sama, atau nama anggota memuat nomor rumahnya ('Contoh C2/16'). */
+function samaOrang(w, a) {
+  if (rapiNama(w.nama) === rapiNama(a.nama)) return true;
+  const m = a.nama.trim().match(/^(.*\S)\s+(\S+)$/);
+  return !!m && !!uraiRumah(m[2]) && kunciRumah(m[2]) === kunciRumah(w.no_rumah) && rapiNama(m[1]) === rapiNama(w.nama);
+}
+/**
+ * Menu Ronda adalah satu-satunya sumber group. Fungsi ini mengisi w.grup_ronda dari regu
+ * dan a.warga dari Data Warga: lewat warga_id, atau lewat nama untuk data lama yang belum
+ * tertaut (hanya bila pasangannya tunggal; aturan sama dengan privat.tautkan_ronda).
+ */
+export function tautkanRonda(db) {
+  const rumah = new Map(db.warga.map((w) => [w.id, w])), tertaut = new Set(db.anggota.map((a) => a.warga_id).filter(Boolean));
+  for (const w of db.warga) w.grup_ronda = null;
+  for (const a of db.anggota) a.warga = rumah.get(a.warga_id) || null;
+  const lepas = db.anggota.filter((a) => a.aktif && !a.warga_id), bebas = db.warga.filter((w) => w.status === 'Aktif' && !tertaut.has(w.id));
+  for (const a of lepas) { const c = bebas.filter((w) => samaOrang(w, a)); if (c.length === 1 && lepas.filter((x) => samaOrang(c[0], x)).length === 1) a.warga = c[0]; }
+  for (const a of db.anggota) if (a.aktif && a.warga) a.warga.grup_ronda = a.grup;
+  return db;
+}
+/** Bulan awal IPL yang berlaku: tidak pernah sebelum BATAS_IPL / awal pembukuan. */
+export const jepitMulai = (bulan, db) => [bulan || BATAS_IPL, BATAS_IPL, db?.settings.periode_mulai || BATAS_IPL].sort().at(-1);
 
 // ---------- IPL ----------
 /** Indeks pembayaran (warga|bulan) dibuat sekali per muatan data. */
@@ -27,7 +54,7 @@ export function siapkan(db) {
   return db;
 }
 export const iplDari = (db, w, bulan) => db.peta.get(w.id + '|' + bulan);
-export const wajibIpl = (db, w, bulan) => w.status === 'Aktif' && bulan >= w.mulai_ipl && bulan >= db.settings.periode_mulai;
+export const wajibIpl = (db, w, bulan) => w.status === 'Aktif' && bulan >= jepitMulai(w.mulai_ipl, db);
 /** lunas | menunggak | belum (belum jatuh tempo) | netral (kosong / belum wajib) */
 export function statusIpl(db, w, bulan, hariIni) {
   if (iplDari(db, w, bulan)) return 'lunas';
@@ -39,7 +66,7 @@ export function statusIpl(db, w, bulan, hariIni) {
 }
 export function tunggakan(db, w, hariIni) {
   const hasil = [];
-  for (let b = db.settings.periode_mulai; b <= bulanDari(hariIni); b = tambahBulan(b, 1)) if (statusIpl(db, w, b, hariIni) === 'menunggak') hasil.push(b);
+  for (let b = jepitMulai(w.mulai_ipl, db); b <= bulanDari(hariIni); b = tambahBulan(b, 1)) if (statusIpl(db, w, b, hariIni) === 'menunggak') hasil.push(b);
   return hasil;
 }
 export function rekapIpl(db, bulan, hariIni) {
@@ -122,13 +149,13 @@ export function petugasMalam(db, tanggal) {
   const urut = new Map(db.anggota.map((a) => [a.id, a]));
   return [...absen.map((a) => ({ anggota_id: a.anggota_id, nama: a.nama, status: a.status, catatan: a.catatan, absensi_id: a.id })),
     ...anggotaGrup(db, grupPada(tanggal)).filter((a) => !ada.has(a.id)).map((a) => ({ anggota_id: a.id, nama: a.nama, status: '', catatan: '' }))]
-    .map((p) => ({ ...p, ketua: !!urut.get(p.anggota_id)?.is_ketua, urutan: urut.get(p.anggota_id)?.urutan ?? 99, setoran: db.setoran.find((s) => s.absensi_id === p.absensi_id) }))
+    .map((p) => ({ ...p, ketua: !!urut.get(p.anggota_id)?.is_ketua, warga: urut.get(p.anggota_id)?.warga || null, urutan: urut.get(p.anggota_id)?.urutan ?? 99, setoran: db.setoran.find((s) => s.absensi_id === p.absensi_id) }))
     .sort((a, b) => b.ketua - a.ketua || a.urutan - b.urutan);
 }
 export function rekapRonda(db, tahun) {
   const kosong = () => ({ total: 0, ...Object.fromEntries(STATUS_RONDA.map((s) => [s, 0])) });
   const grup = Object.fromEntries(GRUP.map((g) => [g, kosong()])); const orang = new Map();
-  for (const a of db.anggota) if (a.aktif) orang.set(a.id, { nama: a.nama, grup: a.grup, ketua: a.is_ketua, urutan: a.urutan, ...kosong() });
+  for (const a of db.anggota) if (a.aktif) orang.set(a.id, { nama: a.nama, grup: a.grup, ketua: a.is_ketua, urutan: a.urutan, warga: a.warga, ...kosong() });
   for (const a of db.absensi) {
     if (!a.tanggal.startsWith(tahun)) continue;
     if (!orang.has(a.anggota_id)) orang.set(a.anggota_id, { nama: a.nama, grup: a.grup, urutan: 99, ...kosong() });
