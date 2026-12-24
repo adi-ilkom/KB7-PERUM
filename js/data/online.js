@@ -7,7 +7,7 @@ const terjemah = (e) => {
   const m = e?.message || String(e);
   if (/invalid login credentials/i.test(m)) return 'Username atau password salah.';
   if (/failed to fetch|networkerror|load failed/i.test(m)) return 'Tidak bisa terhubung ke server. Periksa koneksi internet Anda.';
-  if (/JWT|refresh token/i.test(m)) return 'Sesi berakhir. Silakan masuk kembali.';
+  if (/JWT|refresh token|suitable key|wrong key type/i.test(m)) return 'Sesi berakhir. Silakan masuk kembali.';
   if (/duplicate key/i.test(m)) return 'Data sudah pernah dicatat.';
   if (/too many|rate limit/i.test(m)) return 'Terlalu banyak percobaan. Coba lagi beberapa menit.';
   return m;
@@ -15,7 +15,7 @@ const terjemah = (e) => {
 export async function buat() {
   await muat('supabase');
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const panggil = async (nama, args) => { const { data, error } = await sb.rpc(nama, args); if (error) throw new Error(terjemah(error)); return data; };
+  const panggil = async (nama, args) => { const { data, error, status } = await sb.rpc(nama, args); if (error) throw Object.assign(new Error(terjemah(error)), { status }); return data; };
   const token = () => localStorage.getItem(KUNCI);
   return {
     online: true,
@@ -23,7 +23,12 @@ export async function buat() {
     async data() {
       const { data: { session } } = await sb.auth.getSession();
       if (!session && !token()) return { ok: false };
-      const d = await panggil('get_portal_data', { p_token: session ? null : token() });
+      let d;
+      try { d = await panggil('get_portal_data', { p_token: session ? null : token() }); } catch (e) {
+        // Sesi ditolak server (mis. kunci JWT dirotasi): kembali ke gerbang, jangan buntu di layar galat.
+        if (!session || e.status !== 401) throw e;
+        d = { ok: false };
+      }
       if (!d.ok) { if (session) await sb.auth.signOut({ scope: 'local' }); else localStorage.removeItem(KUNCI); }
       return d;
     },
