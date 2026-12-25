@@ -1,9 +1,9 @@
 // Poster Jadwal Ronda: templat HTML/CSS murni, pratinjau, serta ekspor PNG dan PDF.
 // Poster hidup di Shadow DOM dengan gaya sendiri, jadi warnanya tidak pernah ikut Mode Gelap
 // dan isi yang diekspor sama persis dengan yang tampil di layar.
-import { muat } from './cdn.js?v=20261225-24';
-import { html, tambahHari, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua } from './util.js?v=20261225-24';
-import { HURUF, awalPutaran, daftarGrup, anggotaGrup } from './logic.js?v=20261225-24';
+import { muat } from './cdn.js?v=20261225-25';
+import { html, tambahHari, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua } from './util.js?v=20261225-25';
+import { HURUF, jadwalAktif, daftarGrup, anggotaGrup } from './logic.js?v=20261225-25';
 
 const LEBAR = 1200, LOGO = 'assets/logo-blok-c.png', FONT = 'assets/arimo-latin.woff2';
 const ATURAN = `1. Ronda dilakukan setiap malam minggu
@@ -22,8 +22,8 @@ export function setelanPoster(db, hariIni) {
     rt: { ...rt, nama: rt.nama || s.nama_ketua_rt || '', jabatan: rapiJabatan(rt.jabatan) },
     keamanan: { aktif: false, header: 'Mengetahui', jabatan: '( Keamanan Blok C )', ...p.keamanan, nama: p.keamanan?.nama || s.nama_ketua_ronda || '' } };
 }
-/** Poster jadwal yang sedang berlaku, selalu mengikuti regu di Menu Ronda. */
-export const posterAktif = (db, hariIni) => ({ mulai: awalPutaran(db, hariIni), setelan: setelanPoster(db, hariIni),
+/** Poster jadwal resmi terakhir, selalu mengikuti regu di Menu Ronda. */
+export const posterAktif = (db, hariIni) => ({ mulai: jadwalAktif(db).mulai, setelan: setelanPoster(db, hariIni),
   regu: daftarGrup(db).map((g) => anggotaGrup(db, g).map((a) => ({ nama: a.nama, rumah: a.warga?.no_rumah, ketua: a.is_ketua }))) });
 export const namaBerkas = (m) => `Jadwal-Ronda-Blok-C-${m.mulai}`;
 

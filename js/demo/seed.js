@@ -1,7 +1,7 @@
 // DATA CONTOH untuk Mode Preview Lokal. Tidak dimuat saat Supabase aktif.
 // Semua nama, nomor rumah, status bayar, dan absensi di file ini fiktif.
-import { tambahHari, tambahBulan, bulanDari } from '../lib/util.js?v=20261225-24';
-import { grupPada, hitungSetoran, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261225-24';
+import { tambahHari, tambahBulan, bulanDari } from '../lib/util.js?v=20261225-25';
+import { grupPada, hitungSetoran, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261225-25';
 
 export const ANGGOTA = Object.fromEntries(Object.entries({ A: 9, B: 8, C: 8, D: 8, E: 8, F: 9, G: 9, H: 8 })
   .map(([g, n]) => [g, Array.from({ length: n }, (_, i) => `Warga ${g}${i + 1}`)]));
@@ -67,6 +67,8 @@ export function buatSeed(hariIni) {
   }
 
   // Absensi ronda s/d Minggu terakhir; dua malam terakhir masih titip
+  // Tiap jadwal hanya berlaku satu putaran, jadi data contoh menerapkan jadwal baru setiap 8 minggu.
+  while (tambahHari(db.jadwal.at(-1).mulai, 56) <= hariIni) { const j = db.jadwal.at(-1); j.susunan = db.anggota.map((a) => ({ id: a.id, grup: a.grup, ketua: a.is_ketua, urutan: a.urutan })); db.jadwal.push({ mulai: tambahHari(j.mulai, 56), jumlah_regu: 8, susunan: null }); }
   for (let t = JANGKAR_RONDA; t <= hariIni; t = tambahHari(t, 7)) for (const a of db.anggota.filter((x) => x.grup === grupPada(db, t))) {
     const r = acak(), status = STATUS_RONDA[r < .72 ? 0 : r < .87 ? 1 : r < .92 ? 2 : r < .97 ? 3 : 4];
     const ab = { id: id(), tanggal: t, anggota_id: a.id, nama: a.nama, grup: a.grup, status, catatan: status === 'Izin Kerja' ? 'Masuk shift malam' : '', dicatat_oleh: 'RT' };

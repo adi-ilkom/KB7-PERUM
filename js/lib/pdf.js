@@ -1,8 +1,8 @@
 // Ekspor PDF resmi di sisi klien: kop surat, tabel, blok tanda tangan.
-import { muat } from './cdn.js?v=20261225-24';
-import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah } from './util.js?v=20261225-24';
-import { KANTONG, POS, STATUS_RONDA, bukuBesar, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, jadwalRonda, jadwalPada, anggotaPada, JANGKAR_RONDA, terkunci, wajibIpl } from './logic.js?v=20261225-24';
-import { pencatat } from './laporan-ronda.js?v=20261225-24';
+import { muat } from './cdn.js?v=20261225-25';
+import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah } from './util.js?v=20261225-25';
+import { KANTONG, POS, STATUS_RONDA, bukuBesar, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, jadwalRonda, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl } from './logic.js?v=20261225-25';
+import { pencatat } from './laporan-ronda.js?v=20261225-25';
 
 const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
 const KREDIT = 'Dicetak dari blokc.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';
@@ -167,10 +167,10 @@ async function susunAbsensi(db, tanggal, k, ttd) {
   if (ttd) { c.y += 3; tandaTangan(c, db, 'Keamanan', tanggal); }
   return c;
 }
-// 4. Rekap tahunan ronda + satu putaran jadwal rotasi
+// 4. Rekap tahunan ronda + jadwal resmi yang sedang berlaku (atau yang terakhir)
 export async function pdfRekapRonda(db, tahun, mulai, hariIni) {
-  const c = await dokumen(db), r = rekapRonda(db, tahun), awal = mulai || JANGKAR_RONDA, n = jadwalPada(db, awal).jumlah_regu; judul(c, 'REKAP TAHUNAN RONDA & JADWAL ROTASI', `Tahun ${tahun}`);
-  tabel(c, `A. Jadwal Rotasi ${n} Minggu`, ['Minggu', 'Tanggal', 'Group', 'Petugas'], jadwalRonda(db, awal, n).map((j) => [`M${j.minggu}`, tglHari(j.tanggal), j.grup, anggotaPada(db, j.tanggal).map((a) => a.nama + (a.is_ketua ? ' (Ketua)' : '')).join(', ') || '-']), { columnStyles: { 0: { halign: 'center', cellWidth: 15 }, 1: { cellWidth: 46 }, 2: { halign: 'center', cellWidth: 15, fontStyle: 'bold' } } });
+  const c = await dokumen(db), r = rekapRonda(db, tahun), periode = jadwalPada(db, mulai) || jadwalAktif(db), daftar = jadwalRonda(db, periode.mulai, periode.jumlah_regu).filter((j) => jadwalPada(db, j.tanggal) === periode); judul(c, 'REKAP TAHUNAN RONDA & JADWAL ROTASI', `Tahun ${tahun}`);
+  tabel(c, `A. Jadwal Resmi ${tgl(periode.mulai)} s/d ${tgl(daftar.at(-1).tanggal)}`, ['Minggu', 'Tanggal', 'Group', 'Petugas'], daftar.map((j, i) => [`M${i + 1}`, tglHari(j.tanggal), j.grup, anggotaPada(db, j.tanggal).map((a) => a.nama + (a.is_ketua ? ' (Ketua)' : '')).join(', ') || '-']), { columnStyles: { 0: { halign: 'center', cellWidth: 15 }, 1: { cellWidth: 46 }, 2: { halign: 'center', cellWidth: 15, fontStyle: 'bold' } } });
   const p = (x) => persen(x) == null ? '-' : persen(x) + '%', tengah = Object.fromEntries([2, 3, 4, 5, 6, 7].map((i) => [i, { halign: 'center' }]));
   tabel(c, 'B. Kepatuhan per Group', ['Group', ...STATUS_RONDA, 'Total', '% Hadir'], Object.keys(r.grup).map((g) => [`Group ${g}`, ...STATUS_RONDA.map((s) => r.grup[g][s]), r.grup[g].total, p(r.grup[g])]), { columnStyles: { 1: { halign: 'center' }, ...tengah } });
   tabel(c, 'C. Rincian per Warga', ['Group', 'Nama', 'Alamat', ...STATUS_RONDA, '% Hadir'], r.orang.map((o) => [o.grup, o.nama + (o.ketua ? ' (Ketua)' : ''), o.warga?.no_rumah ? alamat(o.warga.no_rumah) : '-', ...STATUS_RONDA.map((s) => o[s]), p(o)]), { columnStyles: { 0: { halign: 'center' }, 3: { halign: 'center' }, ...tengah, 2: {}, 8: { halign: 'center' } } });

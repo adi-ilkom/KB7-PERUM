@@ -116,6 +116,7 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 - **Jam portal mengikuti server (WIB)**, bukan jam HP: dari `waktu` di setiap muatan data, dan dari kepala `Date` situs di halaman masuk atau saat jam HP berubah. Tahun yang tidak tersedia jatuh ke tahun terdekat (`tahunAda` di `js/lib/app.js`).
 - **Saldo Awal Tahun** dihitung server dari seluruh catatan sebelum 1 Januari ditambah Saldo Awal di Pengaturan (sekali saja). Angkanya tidak disimpan, jadi koreksi di tahun lama langsung mengubah saldo tahun-tahun sesudahnya. Aturan yang sama ada di `privat.ringkasan_kas` (database) dan `js/lib/tahun.js` (mesin lokal); ubah keduanya bersamaan.
 - **Kapasitas Server** (Pengaturan, khusus Admin) menampilkan pemakaian Database dan Storage Supabase. Perlu `supabase/migrasi-monitor-kapasitas-db.sql`.
+- **Periode jadwal ronda**: satu jadwal yang diterapkan berlaku satu putaran (8 regu = 8 malam Minggu), sama dengan periode di poster. Setelah itu portal menampilkan "Jadwal Belum Tersedia" sampai Admin menerapkan jadwal berikutnya. Penjagaan di server: `supabase/migrasi-periode-ronda.sql`.
 - **Pasang Aplikasi**: portal bisa dipasang di layar utama HP. Tombolnya ada di halaman masuk dan menu, lalu hilang sendiri setelah terpasang. Aturan dan panduan per HP ada di `js/lib/pwa.js`; ikonnya `assets/ikon-*.png`.
 - **QRIS dinamis** dibuat dari QRIS statis. Coba bayar nominal kecil lebih dulu, karena penerimaannya bergantung pada penerbit QRIS dan aplikasi bank.
 - **Ganti PIN** langsung mengeluarkan semua warga yang sedang masuk.

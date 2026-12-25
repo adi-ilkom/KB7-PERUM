@@ -2,11 +2,11 @@
 // Salinannya memuat semua tahun sekaligus, jadi pindah tahun dan saldo pindahan dihitung di memori.
 // Koneksi Supabase dikunci selama mode ini, dan tidak ada yang ditulis ke penyimpanan browser,
 // jadi memuat ulang halaman selalu mengembalikan data asli.
-import { html, ikon, hariIniWIB, aturSelisih, selisihJam, tglHari } from '../lib/util.js?v=20261225-24';
-import { toast } from '../lib/ui.js?v=20261225-24';
-import { store, hariIni, muatData, adalahAdmin } from '../data/store.js?v=20261225-24';
-import { app } from '../lib/app.js?v=20261225-24';
-import { mingguTerdekat } from '../lib/logic.js?v=20261225-24';
+import { html, ikon, hariIniWIB, aturSelisih, selisihJam, tglHari } from '../lib/util.js?v=20261225-25';
+import { toast } from '../lib/ui.js?v=20261225-25';
+import { store, hariIni, muatData, adalahAdmin } from '../data/store.js?v=20261225-25';
+import { app } from '../lib/app.js?v=20261225-25';
+import { mingguTerdekat } from '../lib/logic.js?v=20261225-25';
 
 const uji = { sudut: 'admin', jam: 'asli', buka: true, admin: null, selisih: 0, minggu: '' };
 const SUDUT = [['admin', 'Sebagai Master Admin'], ['warga', 'Simulasi Warga (Tanpa Login)']];
@@ -20,7 +20,7 @@ async function mulaiUji() {
   const { ok, peran, nama, jabatan, izin, waktu, pin_bawaan, ...isi } = structuredClone(d), hariAsli = asli.hariIni?.() ?? hariIniWIB();
   uji.admin = { peran, nama, username: isi.staff.find((a) => a.peran === peran)?.username }; uji.selisih = selisihJam(); uji.minggu = mingguTerdekat(hariAsli);
   const db = { ...isi, audit: audit.reverse(), pin: '', noKuitansi: Math.max(0, ...isi.ipl.map((i) => +i.no_kuitansi.split('-').at(-1) || 0)) };
-  const backend = await (await import('../data/demo.js?v=20261225-24')).buat({ db, sesi: uji.admin, hariIni: () => uji.jam === 'asli' ? asli.hariIni?.() ?? hariIniWIB() : hariIniWIB() });
+  const backend = await (await import('../data/demo.js?v=20261225-25')).buat({ db, sesi: uji.admin, hariIni: () => uji.jam === 'asli' ? asli.hariIni?.() ?? hariIniWIB() : hariIniWIB() });
   asli.kunci?.(); store.uji = true; store.backend = backend; uji.sudut = 'admin'; uji.jam = 'asli'; uji.buka = true;
   await muatData(); document.querySelector('dialog[open]')?.close(); app.gambar(); toast('Mode Uji Coba aktif. Data asli tidak akan berubah.');
 }

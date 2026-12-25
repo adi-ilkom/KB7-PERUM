@@ -1,5 +1,5 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261225-24';
+import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261225-25';
 
 export const KANTONG = {
   kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },
@@ -235,22 +235,23 @@ export const terkunci = (db, bulan) => db.lintas ? db.lintas.bulan_tutup.include
 // ---------- Ronda ----------
 // Tiap jadwal yang diterapkan tersimpan di db.jadwal (urut tanggal mulai). Jadwal yang sudah
 // diganti menyimpan `susunan` regunya, jadi malam ronda sebelum jadwal baru tidak ikut berubah.
-// Aturan yang sama ada di public.grup_ronda_pada (supabase/schema.sql).
+// Satu jadwal berlaku satu putaran saja (jumlah_regu malam Minggu), atau sampai jadwal penggantinya mulai.
+// Di luar itu tidak ada regu: jadwalPada dan grupPada mengembalikan null, tidak pernah diputar ulang.
+// Aturan yang sama ada di privat.jadwal_pada dan public.grup_ronda_pada (supabase/schema.sql).
 export const jadwalAktif = (db) => db.jadwal.at(-1);
-export const jadwalPada = (db, tanggal) => db.jadwal.findLast((j) => j.mulai <= tanggal) || db.jadwal[0];
-const giliran = (db, tanggal) => { const j = jadwalPada(db, tanggal), n = j.jumlah_regu; return ((Math.floor(selisihHari(tanggal, j.mulai) / 7) % n) + n) % n; };
-export const grupPada = (db, tanggal) => HURUF[giliran(db, tanggal)];
-export const daftarGrup = (db) => HURUF.slice(0, jadwalAktif(db).jumlah_regu);
-/** Awal putaran jadwal aktif yang sedang atau akan berjalan. */
-export function awalPutaran(db, hariIni) {
-  const { mulai, jumlah_regu: n } = jadwalAktif(db), minggu = Math.floor(selisihHari(mingguTerdekat(hariIni), mulai) / 7);
-  return tambahHari(mulai, Math.max(0, Math.floor(minggu / n)) * n * 7);
+/** Malam Minggu terakhir dari satu jadwal. */
+export function akhirJadwal(db, j) {
+  const akhir = tambahHari(j.mulai, (j.jumlah_regu - 1) * 7), ganti = db.jadwal.find((x) => x.mulai > j.mulai);
+  return ganti && ganti.mulai <= akhir ? tambahHari(ganti.mulai, -7) : akhir;
 }
+export function jadwalPada(db, tanggal) { const j = db.jadwal.findLast((x) => x.mulai <= tanggal); return j && tanggal <= akhirJadwal(db, j) ? j : null; }
+export const grupPada = (db, tanggal) => { const j = jadwalPada(db, tanggal); return j && HURUF[Math.floor(selisihHari(tanggal, j.mulai) / 7)]; };
+export const daftarGrup = (db) => HURUF.slice(0, jadwalAktif(db).jumlah_regu);
 export function mingguTerdekat(hariIni) {
   const t = tambahHari(hariIni, (7 - hariKe(hariIni)) % 7);
   return t < JANGKAR_RONDA ? JANGKAR_RONDA : t;
 }
-export const jadwalRonda = (db, mulai, n) => Array.from({ length: n }, (_, i) => { const tanggal = tambahHari(mulai, i * 7); return { tanggal, grup: grupPada(db, tanggal), minggu: giliran(db, tanggal) + 1 }; });
+export const jadwalRonda = (db, mulai, n) => Array.from({ length: n }, (_, i) => { const tanggal = tambahHari(mulai, i * 7); return { tanggal, grup: grupPada(db, tanggal) }; });
 const urutRegu = (a, b) => b.is_ketua - a.is_ketua || a.urutan - b.urutan || a.nama.localeCompare(b.nama);
 /** Semua yang tercatat di satu regu, termasuk yang sedang Bebas Ronda atau rumahnya Kosong/Pindah. */
 export const catatanGrup = (db, grup) => db.anggota.filter((a) => a.grup === grup && a.aktif).sort(urutRegu);
@@ -259,7 +260,8 @@ export const ikutRonda = (a) => !a.warga || pesertaRonda(a.warga);
 export const anggotaGrup = (db, grup) => catatanGrup(db, grup).filter(ikutRonda);
 /** Regu yang bertugas pada satu malam, menurut jadwal yang berlaku saat itu. */
 export function anggotaPada(db, tanggal) {
-  const { susunan } = jadwalPada(db, tanggal), grup = grupPada(db, tanggal);
+  const jadwal = jadwalPada(db, tanggal), grup = grupPada(db, tanggal); if (!jadwal) return [];
+  const { susunan } = jadwal;
   if (!susunan) return anggotaGrup(db, grup);
   const punya = new Map(db.anggota.map((a) => [a.id, a]));
   return susunan.filter((s) => s.grup === grup && punya.has(s.id)).map((s) => ({ ...punya.get(s.id), grup, is_ketua: s.ketua, urutan: s.urutan })).sort(urutRegu);
@@ -268,7 +270,7 @@ export function anggotaPada(db, tanggal) {
 export function petugasMalam(db, tanggal) {
   const absen = db.absensi.filter((a) => a.tanggal === tanggal), regu = anggotaPada(db, tanggal);
   const ada = new Set(absen.map((a) => a.anggota_id));
-  const urut = new Map([...db.anggota.map((a) => [a.id, jadwalPada(db, tanggal).susunan ? { ...a, is_ketua: false } : a]), ...regu.map((a) => [a.id, a])]);
+  const urut = new Map([...db.anggota.map((a) => [a.id, jadwalPada(db, tanggal)?.susunan ? { ...a, is_ketua: false } : a]), ...regu.map((a) => [a.id, a])]);
   return [...absen.map((a) => ({ anggota_id: a.anggota_id, nama: a.nama, status: a.status, catatan: a.catatan, nominal: a.nominal_kompensasi, absensi_id: a.id })),
     ...regu.filter((a) => !ada.has(a.id)).map((a) => ({ anggota_id: a.id, nama: a.nama, status: '', catatan: '' }))]
     .map((p) => ({ ...p, ketua: !!urut.get(p.anggota_id)?.is_ketua, warga: urut.get(p.anggota_id)?.warga || null, urutan: urut.get(p.anggota_id)?.urutan ?? 99, setoran: db.setoran.find((s) => s.absensi_id === p.absensi_id) }))
