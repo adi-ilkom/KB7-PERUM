@@ -1,22 +1,22 @@
-import { html, ikon, tgl } from './lib/util.js?v=20261225-30';
-import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261225-30';
-import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261225-30';
-import { jam, jalankanJam } from './lib/jam.js?v=20261225-30';
-import { tombolTema, gantiTema, warnaStatus } from './lib/tema.js?v=20261225-30';
-import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261225-30';
-import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-30';
-import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-30';
-import { pitaUji, tombolUji, aksiUji } from './views/uji.js?v=20261225-30';
-import gerbang from './views/gerbang.js?v=20261225-30';
-import beranda from './views/beranda.js?v=20261225-30';
-import keuangan from './views/keuangan.js?v=20261225-30';
-import ipl from './views/ipl.js?v=20261225-30';
-import warga from './views/warga.js?v=20261225-30';
-import ronda from './views/ronda.js?v=20261225-30';
-import kegiatan from './views/kegiatan.js?v=20261225-30';
-import pembayaran from './views/pembayaran.js?v=20261225-30';
-import riwayat from './views/riwayat.js?v=20261225-30';
-import pengaturan from './views/pengaturan.js?v=20261225-30';
+import { html, ikon, tgl } from './lib/util.js?v=20261225-31';
+import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261225-31';
+import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261225-31';
+import { jam, jalankanJam } from './lib/jam.js?v=20261225-31';
+import { tombolTema, gantiTema, warnaStatus } from './lib/tema.js?v=20261225-31';
+import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261225-31';
+import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-31';
+import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-31';
+import { pitaUji, tombolUji, aksiUji, adaUji, pulihkanUji, baruKeluarUji } from './views/uji.js?v=20261225-31';
+import gerbang from './views/gerbang.js?v=20261225-31';
+import beranda from './views/beranda.js?v=20261225-31';
+import keuangan from './views/keuangan.js?v=20261225-31';
+import ipl from './views/ipl.js?v=20261225-31';
+import warga from './views/warga.js?v=20261225-31';
+import ronda from './views/ronda.js?v=20261225-31';
+import kegiatan from './views/kegiatan.js?v=20261225-31';
+import pembayaran from './views/pembayaran.js?v=20261225-31';
+import riwayat from './views/riwayat.js?v=20261225-31';
+import pengaturan from './views/pengaturan.js?v=20261225-31';
 
 const RUTE = { beranda, ipl, keuangan, ronda, warga, kegiatan, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['kegiatan', 'Kegiatan', 'megaphone'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
@@ -109,10 +109,13 @@ document.addEventListener('visibilitychange', async () => {
 });
 
 async function mulai() {
-  const jam = sinkronJam();   // tidak ditunggu: jam halaman masuk membetulkan diri begitu jawabannya tiba
-  try { await mulaiStore(); if (await muatData() && !store.db.waktu) await jam; if (document.readyState === 'loading') await new Promise((ok) => document.addEventListener('DOMContentLoaded', ok)); gambar(); window.PORTAL?.siap?.(toast); } catch (e) {
+  const lanjutUji = adaUji(), jam = lanjutUji ? null : sinkronJam();   // tidak ditunggu: jam halaman masuk membetulkan diri begitu jawabannya tiba
+  try {
+    if (lanjutUji) await pulihkanUji(); else { await mulaiStore(); if (baruKeluarUji()) await store.backend.keluar(); }
+    if (await muatData() && !store.db.waktu) await jam; if (document.readyState === 'loading') await new Promise((ok) => document.addEventListener('DOMContentLoaded', ok)); gambar(); window.PORTAL?.siap?.(toast); } catch (e) {
     console.error(e);
-    akar.innerHTML = html`<div class="memuat"><img src="assets/logo-blok-c.png" width="96" height="96" alt=""><p class="text-center px-6">${e.message}</p><button class="tombol tombol-utama" id="ulang">Coba lagi</button></div>`;
+    akar.innerHTML = html`<div class="memuat"><img src="assets/logo-blok-c.png" width="96" height="96" alt=""><p class="text-center px-6">${e.message}</p><button class="tombol tombol-utama" id="ulang">Coba lagi</button>${lanjutUji && html`<button class="tombol tombol-garis" id="lepas-uji">Keluar &amp; Reset Uji Coba</button>`}</div>`;
+    document.getElementById('lepas-uji')?.addEventListener('click', aksiUji.ujiKeluar);
     document.getElementById('ulang').onclick = () => location.reload();
   }
 }

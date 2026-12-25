@@ -1,16 +1,18 @@
 // Backend Supabase. Semua tulis lewat RPC. Baca: get_portal_ringkas (tahun berjalan) dan get_data_tahun (tahun yang
 // dipilih). get_portal_data mengirim semua tahun, jadi hanya untuk Backup Excel dan salinan Mode Uji Coba.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261225-30';
-import { muat } from '../lib/cdn.js?v=20261225-30';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261225-30';
-import { hariIniWIB } from '../lib/util.js?v=20261225-30';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261225-31';
+import { muat } from '../lib/cdn.js?v=20261225-31';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261225-31';
+import { hariIniWIB } from '../lib/util.js?v=20261225-31';
 
 const KUNCI = 'kb7c_token_warga';
+let dikunci = false;   // Mode Uji Coba aktif di halaman ini
 /** Batas menunggu jawaban server: singkat untuk menyimpan dan masuk, lebih longgar untuk membaca. */
 const BATAS_TULIS = 20000, BATAS_BACA = 45000, BATAS_SEMUA = 90000;
 const batas = (url) => /\/rpc\/get_portal_data/.test(url) ? BATAS_SEMUA : /\/rpc\/get_/.test(url) ? BATAS_BACA : BATAS_TULIS;
 /** fetch dengan batas waktu, dipakai semua permintaan Supabase termasuk penyegaran sesi. */
 async function ambil(url, opsi = {}) {
+  if (dikunci) throw new TypeError('Failed to fetch');   // Mode Uji Coba: penyegaran sesi otomatis pun tidak boleh keluar
   const c = new AbortController(); let habis = false;
   // Pewaktu sengaja tidak dihentikan setelah kepala jawaban tiba, supaya isi yang macet juga terputus.
   setTimeout(() => { habis = true; c.abort(); }, batas(String(url?.url || url)));
@@ -40,7 +42,7 @@ const terjemah = (e) => {
 export async function buat() {
   await muat('supabase');
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: ambil } });
-  let dikunci = false, penuh = null;   // penuh: seluruh data dari database yang belum menjalankan migrasi-filter-tahun-saldo-awal.sql
+  let penuh = null;   // penuh: seluruh data dari database yang belum menjalankan migrasi-filter-tahun-saldo-awal.sql
   const panggil = async (nama, args) => {
     if (dikunci) throw new Error('Mode Uji Coba aktif: tidak ada yang dikirim ke Supabase.');
     const tulis = !/^(get_|verify_|akhiri_)/.test(nama);
@@ -54,7 +56,7 @@ export async function buat() {
     online: true,
     rpc: panggil,
     /** Dipakai Mode Uji Coba: menolak semua panggilan database sampai halaman dimuat ulang. */
-    kunci() { dikunci = true; },
+    kunci() { dikunci = true; sb.auth.stopAutoRefresh(); },
     token,
     async data() {
       const { data: { session } } = await sb.auth.getSession();
