@@ -1,7 +1,7 @@
 // DATA CONTOH untuk Mode Preview Lokal. Tidak dimuat saat Supabase aktif.
 // Semua nama, nomor rumah, status bayar, dan absensi di file ini fiktif.
-import { tambahHari, tambahBulan, bulanDari } from '../lib/util.js?v=20261225-33';
-import { grupPada, hitungSetoran, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261225-33';
+import { tambahHari, tambahBulan, bulanDari } from '../lib/util.js?v=20261225-35';
+import { grupPada, hitungSetoran, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261225-35';
 
 export const ANGGOTA = Object.fromEntries(Object.entries({ A: 9, B: 8, C: 8, D: 8, E: 8, F: 9, G: 9, H: 8 })
   .map(([g, n]) => [g, Array.from({ length: n }, (_, i) => `Warga ${g}${i + 1}`)]));
@@ -14,6 +14,14 @@ export const PENGATURAN = {
   bank_nama: '', bank_rekening: '', bank_atas_nama: '', wa_bendahara: '', qris_statis: '',
   saldo_awal_kas: 3250000, saldo_awal_sampah: 0, saldo_awal_rukem: 0, saldo_awal_ronda: 350000,
 };
+
+/** Contoh Struktur Pengurus. Dipakai Mode Preview, dan Mode Uji Coba selama data aslinya masih kosong. */
+export const contohStruktur = () => [
+  ['Pengurus Inti', 'Ketua RW', 'Pengurus Contoh 1', '', '081200000001', 'Koordinasi antar-RT'], ['Pengurus Inti', 'Ketua RT', 'Pengurus Contoh 2', 'Blok C1 No. 1', '081200000002', ''],
+  ['Pengurus Inti', 'Sekretaris', 'Pengurus Contoh 3', 'Blok C2 No. 5', '', 'Surat-menyurat dan data warga'], ['Pengurus Inti', 'Bendahara', 'Pengurus Contoh 4', 'Blok C3 No. 7', '081200000004', ''],
+  ['Penasehat', 'Tokoh Masyarakat', 'Pengurus Contoh 5', '', '', ''], ['Seksi-Seksi', 'Seksi Keamanan & Ketertiban', 'Pengurus Contoh 6', 'Blok C4 No. 2', '081200000006', 'Koordinator ronda malam'],
+  ['Seksi-Seksi', 'Seksi Kebersihan & Lingkungan', 'Pengurus Contoh 7', 'Blok C5 No. 3', '', ''],
+].map(([kelompok, jabatan, nama, alamat, no_hp, keterangan], i, d) => ({ id: `contoh-${i + 1}`, kelompok, jabatan, nama, alamat, no_hp, keterangan, urutan: d.slice(0, i + 1).filter((x) => x[0] === kelompok).length }));
 
 export function buatSeed(hariIni) {
   let benih = 7016; const acak = () => { benih = (benih * 1103515245 + 12345) % 2147483648; return benih / 2147483648; };

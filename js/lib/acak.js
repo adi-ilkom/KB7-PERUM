@@ -1,5 +1,5 @@
 // Aturan murni pembuat jadwal ronda (tanpa DOM). Regu: { ketua: id|null, anggota: [id] }.
-import { HURUF } from './logic.js?v=20261225-33';
+import { HURUF } from './logic.js?v=20261225-35';
 
 export const MAKS_REGU = HURUF.length;
 /** Bilangan acak 0..n-1 tanpa bias (nilai di luar kelipatan n dibuang). */

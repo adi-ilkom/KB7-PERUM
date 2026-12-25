@@ -110,6 +110,7 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
   | Warga (PIN) | Hanya absensi ronda, setiap Minggu pukul 00.00–09.00 WIB dengan menulis nama pencatat. Selebihnya melihat dan mengunduh PDF |
 
 - **Akun pengurus** dibuat di **Pengaturan > Akun Pengurus**. Klik sebuah akun untuk memeriksa wewenangnya atau mengubah izinnya. Jabatan hanya nama: akun tambahan berjabatan "RT" tetap tidak bisa mengubah tarif IPL.
+- **Struktur Pengurus** (Menu) terlihat oleh semua yang sudah masuk; hanya Admin yang bisa mengubah dan mengurutkannya. Datanya terpisah dari penanda tangan PDF di Pengaturan. Perlu `supabase/migrasi-struktur-pengurus.sql`.
 - **Jadwal ronda** dibuat Admin lewat **Ronda > Buat / Acak Jadwal Baru**. Semua berjalan di draf sampai ditekan "Terapkan sebagai Jadwal Aktif". Peserta diambil dari Data Warga: rumah Aktif yang tidak ditandai Bebas Ronda. Malam ronda sebelum tanggal mulai tetap memakai susunan lama.
 - **Poster Jadwal** selalu mengikuti jadwal aktif dan bisa diunduh sebagai PNG atau PDF oleh semua peran.
 - **Absensi ronda** boleh diisi siapa pun yang sudah masuk portal, hanya pada Minggu jadwal itu pukul 00.00–09.00 WIB menurut jam server. Warga hanya mengisi yang masih kosong; setelah tersimpan, perubahan hanya oleh pengurus. Di luar jam itu hanya Admin, RT, atau akun berizin Absensi Ronda yang bisa mengisi dan mengoreksi. Tarif kompensasi hanya diubah Admin di Pengaturan, dan nominalnya disalin ke tiap absensi sehingga laporan lama tidak berubah; "Titip di Ketua Ronda" tetap berarti uangnya masih dipegang Ketua Ronda.
@@ -129,7 +130,7 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 - Peran publik (`anon`) tidak punya akses ke tabel mana pun. Warga membaca lewat fungsi baca (`get_portal_ringkas`, `get_data_tahun`) memakai token dari `verify_warga_pin`, yang membatasi percobaan PIN salah per jaringan. Serangan dari banyak jaringan memperketat batas itu dan mencatat peringatan di Riwayat Perubahan, tanpa mengunci warga lain.
 - `index.html` memasang Content-Security-Policy. Menambah pustaka, gambar, atau alamat Supabase baru harus disertai perubahan di sana.
 - Catatan modul Keamanan (akun, izin, PIN) di Riwayat Perubahan hanya dikirim ke pengurus.
-- No. HP tidak pernah dikirim ke sesi warga, bukan sekadar disembunyikan di layar.
+- No. HP di Data Warga tidak pernah dikirim ke sesi warga, bukan sekadar disembunyikan di layar. Yang terlihat warga hanya nomor yang sengaja diisi Admin di Struktur Pengurus.
 - Semua perubahan lewat fungsi database yang memeriksa peran, kunci buku, dan menulis `audit_logs`. Aplikasi tidak bisa mengubah atau menghapus log. Pemilik proyek Supabase secara teknis tetap punya kendali penuh atas database.
 
 ## Struktur

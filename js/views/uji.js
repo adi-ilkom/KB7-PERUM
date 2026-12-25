@@ -2,11 +2,11 @@
 // Salinannya memuat semua tahun sekaligus, jadi pindah tahun dan saldo pindahan dihitung di memori.
 // Koneksi Supabase dikunci selama mode ini. Status dan data percobaan disimpan di sessionStorage tab ini saja:
 // bertahan saat halaman dimuat ulang, hilang saat tab ditutup atau tombol "Keluar & Reset Uji Coba" ditekan.
-import { html, ikon, hariIniWIB, aturSelisih, selisihJam, tglHari } from '../lib/util.js?v=20261225-33';
-import { toast } from '../lib/ui.js?v=20261225-33';
-import { ONLINE, store, hariIni, muatData, adalahAdmin } from '../data/store.js?v=20261225-33';
-import { app } from '../lib/app.js?v=20261225-33';
-import { mingguTerdekat } from '../lib/logic.js?v=20261225-33';
+import { html, ikon, hariIniWIB, aturSelisih, selisihJam, tglHari } from '../lib/util.js?v=20261225-35';
+import { toast } from '../lib/ui.js?v=20261225-35';
+import { ONLINE, store, hariIni, muatData, adalahAdmin } from '../data/store.js?v=20261225-35';
+import { app } from '../lib/app.js?v=20261225-35';
+import { mingguTerdekat } from '../lib/logic.js?v=20261225-35';
 
 const uji = { sudut: 'admin', jam: 'asli', buka: true, admin: null, selisih: 0, minggu: '' };
 // Status dan data dipisah supaya ganti sudut pandang atau jam tidak menulis ulang seluruh data.
@@ -25,7 +25,7 @@ const simpanData = (db) => tulis(KUNCI_DATA, JSON.stringify(db, (k, x) => ['peta
 const sesiUji = () => uji.sudut === 'warga' ? { peran: 'warga', nama: '' } : uji.admin;
 const pasangJam = () => aturSelisih(uji.jam === 'asli' ? uji.selisih : Date.parse(`${uji.minggu}T${uji.jam}:00+07:00`) - Date.now());
 /** Mesin lokal di atas salinan data. asli hanya dipakai untuk tanggal (Mode Preview punya tanggal simulasi sendiri). */
-const mesin = async (db, asli) => (await import('../data/demo.js?v=20261225-33')).buat({ db, sesi: sesiUji(), simpan: simpanData, hariIni: () => uji.jam === 'asli' ? asli.hariIni?.() ?? hariIniWIB() : hariIniWIB() });
+const mesin = async (db, asli) => (await import('../data/demo.js?v=20261225-35')).buat({ db, sesi: sesiUji(), simpan: simpanData, hariIni: () => uji.jam === 'asli' ? asli.hariIni?.() ?? hariIniWIB() : hariIniWIB() });
 
 /** Dipanggil main.js sebelum backend asli dibuat, jadi klien Supabase tidak pernah dimuat selama uji coba berlanjut. */
 export async function pulihkanUji() {
@@ -33,7 +33,7 @@ export async function pulihkanUji() {
   if (!s?.admin || !db?.settings) throw new Error('Data uji coba di tab ini rusak.');
   Object.assign(uji, { sudut: s.sudut, jam: s.jam, admin: s.admin, selisih: s.selisih, minggu: s.minggu, buka: innerWidth >= 900 });
   store.uji = true; pasangJam();
-  store.backend = await mesin({ ...db, pin: '' }, ONLINE ? {} : await (await import('../data/demo.js?v=20261225-33')).buat());
+  store.backend = await mesin({ ...db, pin: '' }, ONLINE ? {} : await (await import('../data/demo.js?v=20261225-35')).buat());
 }
 /** Menghapus semua percobaan, lalu memuat ulang ke portal asli. Sesi pengurus yang sedang masuk tidak disentuh. */
 export function keluarUji() {
@@ -52,6 +52,7 @@ async function mulaiUji() {
   const { ok, peran, nama, jabatan, izin, waktu, pin_bawaan, ...isi } = structuredClone(d), hariAsli = asli.hariIni?.() ?? hariIniWIB();
   uji.admin = { peran, nama, username: isi.staff.find((a) => a.peran === peran)?.username }; uji.selisih = selisihJam(); uji.minggu = mingguTerdekat(hariAsli);
   const db = { ...isi, audit: audit.reverse(), pin: '', noKuitansi: Math.max(0, ...isi.ipl.map((i) => +i.no_kuitansi.split('-').at(-1) || 0)) };
+  if (!db.struktur?.length) delete db.struktur;   // masih kosong: mesin lokal mengisinya dengan contoh
   uji.sudut = 'admin'; uji.jam = 'asli';
   const backend = await mesin(db, asli);
   asli.kunci?.(); store.uji = true; store.backend = backend; uji.buka = innerWidth >= 900;
