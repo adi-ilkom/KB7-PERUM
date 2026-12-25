@@ -1,8 +1,8 @@
 // Ekspor PDF resmi di sisi klien: kop surat, tabel, blok tanda tangan.
-import { muat } from './cdn.js?v=20261225-15';
-import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah } from './util.js?v=20261225-15';
-import { KANTONG, POS, STATUS_RONDA, bukuBesar, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, jadwalRonda, jadwalPada, anggotaPada, JANGKAR_RONDA, terkunci, wajibIpl } from './logic.js?v=20261225-15';
-import { pencatat } from './laporan-ronda.js?v=20261225-15';
+import { muat } from './cdn.js?v=20261225-17';
+import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah } from './util.js?v=20261225-17';
+import { KANTONG, POS, STATUS_RONDA, bukuBesar, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, jadwalRonda, jadwalPada, anggotaPada, JANGKAR_RONDA, terkunci, wajibIpl } from './logic.js?v=20261225-17';
+import { pencatat } from './laporan-ronda.js?v=20261225-17';
 
 const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
 const KREDIT = 'Dicetak dari blokc.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';

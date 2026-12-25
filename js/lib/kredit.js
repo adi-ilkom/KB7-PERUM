@@ -1,6 +1,6 @@
 // Kredit pengembang dan jendela "Tentang Sistem".
-import { html, ikon } from './util.js?v=20261225-15';
-import { dialog } from './ui.js?v=20261225-15';
+import { html, ikon } from './util.js?v=20261225-17';
+import { dialog } from './ui.js?v=20261225-17';
 
 const SITUS = 'https://adiputra.org';
 const WA = 'https://wa.me/6285200000054?text=Halo%20Adiputra%20Digital%20Studio%2C%20saya%20melihat%20portal%20Blok%20C%20dan%20ingin%20bertanya%20tentang%20pembuatan%20website%2Faplikasi.';

@@ -1,8 +1,8 @@
 // Backend lokal dengan aturan yang sama seperti RPC di supabase/schema.sql. Dipakai dua kali:
 // Mode Preview (tersimpan di localStorage) dan Mode Uji Coba (hanya di memori, lihat views/uji.js).
-import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261225-15';
-import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai } from '../lib/logic.js?v=20261225-15';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261225-15';
+import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261225-17';
+import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai } from '../lib/logic.js?v=20261225-17';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261225-17';
 
 const KUNCI = 'kb7c_demo_v4', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
@@ -16,7 +16,7 @@ export async function buat(uji) {
   let db = uji?.db || null;
   if (!uji) try { db = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* data rusak: buat ulang */ }
   const simpan = () => uji || localStorage.setItem(KUNCI, JSON.stringify(db));
-  const seed = async () => { db = (await import('../demo/seed.js?v=20261225-15')).buatSeed(hariIni()); simpan(); };
+  const seed = async () => { db = (await import('../demo/seed.js?v=20261225-17')).buatSeed(hariIni()); simpan(); };
   if (!db?.settings) await seed(); lengkapiIpl(lengkapiRonda(db));
 
   let sesi = uji?.sesi || null; if (!uji) try { sesi = JSON.parse(sessionStorage.getItem(KUNCI_SESI)); } catch { /* abaikan */ }
