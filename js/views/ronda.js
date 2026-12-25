@@ -1,16 +1,22 @@
-import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, alamat, labelAlamat, namaRumah } from '../lib/util.js?v=20261225-2';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-2';
-import { store, hariIni, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota } from '../data/store.js?v=20261225-2';
-import { app, kerjakan } from '../lib/app.js?v=20261225-2';
-import { STATUS_RONDA, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-2';
-import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-2';
-import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-2';
-import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-2';
-import acak from './acak-ronda.js?v=20261225-2';
+import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, alamat, labelAlamat, namaRumah, salin } from '../lib/util.js?v=20261225-6';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-6';
+import { store, hariIni, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261225-6';
+import { app, kerjakan } from '../lib/app.js?v=20261225-6';
+import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-6';
+import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-6';
+import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261225-6';
+import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-6';
+import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-6';
+import acak from './acak-ronda.js?v=20261225-6';
 
-const v = { tinggi: 0, malam: null, tahun: null, draf: {}, geser: 0 };
+const v = { tinggi: 0, malam: null, tahun: null, draf: {}, umum: {}, nama: '', hari: '', geser: 0 };
+/** Pengurus berizin bisa mengisi kapan saja; warga hanya selama jendela Minggu 00.00–09.00 WIB. */
+const bisaEdit = (t) => bolehAbsensi() || absensiBuka(t);
+const umumBerubah = (t) => v.umum[t] != null && v.umum[t].trim() !== malamRonda(store.db, t).catatan_umum;
+const adaDraf = (t) => bisaEdit(t) && (Object.keys(v.draf[t] || {}).length > 0 || umumBerubah(t));
 const tglTahun = () => [...new Set([hariIni().slice(0, 4), '2027', ...store.db.absensi.map((a) => a.tanggal.slice(0, 4))])].sort();
 const pilihMalam = () => { const h = hariIni(), akhir = mingguTerdekat(h), daftar = []; for (let t = akhir; t >= JANGKAR_RONDA; t = tambahHari(t, -7)) daftar.push(t);
+  if (v.hari !== h && !(v.malam && adaDraf(v.malam))) { v.hari = h; v.malam = null; }
   v.malam ??= akhir <= tambahHari(h, 1) || daftar.length < 2 ? akhir : daftar[1];
   return pilih('malam', 'malam', v.malam, daftar.map((t) => [t, `${tgl(t)}, Group ${grupPada(store.db, t)}`]), 'Pilih malam ronda'); };
 const aturan = () => store.db.poster?.aturan?.trim() ? html`<section class="kartu"><h2>Aturan Ronda</h2><div class="mt-2 grid gap-1.5">${store.db.poster.aturan.split('\n').filter((b) => b.trim()).map((b) => html`<p>${b}</p>`)}</div></section>` : html`<section class="kartu"><h2>Aturan Ronda</h2><ol class="list-decimal pl-5 mt-2 grid gap-1.5"><li>Ronda dilakukan setiap malam Minggu (00.00 s/d 04.00 WIB).</li><li>Uang kompensasi tidak hadir ${rp(store.db.settings.kompensasi_ronda)} (diserahkan langsung atau transfer ke Ketua Ronda).</li><li>Kondisi sakit parah tidak dikenakan kompensasi.</li><li>Bagi yang bekerja di malam Minggu mohon info kepada ketua group.</li></ol></section>`;
@@ -18,19 +24,38 @@ const aturan = () => store.db.poster?.aturan?.trim() ? html`<section class="kart
 /** Tanda untuk anggota yang tidak dijadwalkan: rumahnya tidak dihuni atau dibebaskan. */
 const tandaRumah = (w) => w && !pesertaRonda(w) && (w.status === 'Aktif' ? html`<span class="cap cap-emas">Bebas Ronda</span>` : html`<span class="cap cap-merah">Rumah ${w.status}</span>`);
 
+const tombolLapor = (t, kelas = '') => html`<button class="tombol tombol-garis ${kelas}" data-act="pdfAbsen" data-t="${t}">${ikon('file-down')}Unduh PDF Laporan</button><button class="tombol tombol-garis ${kelas}" data-act="waAbsen" data-t="${t}">${ikon('copy')}Salin Teks WA</button>`;
+/** Ajakan mengisi, tampil hanya selama jendela warga terbuka. */
+const undangan = () => absensiBuka(hariIni()) ? html`<section class="absen-buka mb-3"><p>${ikon('clipboard-check', 'w-6 h-6')}<span><b>Absensi Group ${grupPada(store.db, hariIni())} sedang dibuka sampai pukul 09.00 WIB.</b> Semua warga boleh mengisi, cukup tulis nama pencatat.</span></p><button class="tombol tombol-hijau" data-act="bukaAbsen" data-t="${hariIni()}">Isi absensi</button></section>` : '';
+
 function jadwal() {
   const dekat = mingguTerdekat(hariIni()), mulai = tambahHari(dekat, v.geser * 56);
-  return html`<div class="grid gap-3 lg:grid-cols-[1fr_340px] items-start"><section class="kartu kartu-rapat"><div class="flex items-center justify-between gap-2 p-3 pl-4 border-b border-slate-200"><h2>${tglPendek(mulai)} – ${tglPendek(tambahHari(mulai, 49))}</h2><span class="flex"><button class="tombol-ikon" data-act="geser" data-n="-1" aria-label="8 minggu sebelumnya" ${tambahHari(mulai, -56) < tambahHari(JANGKAR_RONDA, -49) && html`disabled style="opacity:.35"`}>${ikon('chevron-left')}</button><button class="tombol-ikon" data-act="geser" data-n="1" aria-label="8 minggu berikutnya">${ikon('chevron-right')}</button></span></div>
-    <div class="daftar">${jadwalRonda(store.db, mulai, 8).filter((j) => j.tanggal >= JANGKAR_RONDA).map((j) => html`<div class="!items-start ${j.tanggal === dekat && 'bg-[var(--kini)]'}"><span class="w-11 h-11 rounded-xl bg-navy text-white font-extrabold text-lg grid place-items-center flex-none">${j.grup}</span><div class="min-w-0"><p class="font-bold text-navy">${tglHari(j.tanggal)} ${j.tanggal === dekat && html`<span class="cap cap-emas">Terdekat</span>`}</p><p class="text-[15px] text-slate-600">${anggotaPada(store.db, j.tanggal).map((a, i) => html`${i ? ', ' : ''}${namaRumah(a.nama, a.warga?.no_rumah)}${a.is_ketua && html` <span class="cap cap-navy !py-0">Ketua</span>`}`)}</p></div></div>`)}</div></section>${aturan()}</div>`;
+  return html`${undangan()}<div class="grid gap-3 lg:grid-cols-[1fr_340px] items-start"><section class="kartu kartu-rapat"><div class="flex items-center justify-between gap-2 p-3 pl-4 border-b border-slate-200"><h2>${tglPendek(mulai)} – ${tglPendek(tambahHari(mulai, 49))}</h2><span class="flex"><button class="tombol-ikon" data-act="geser" data-n="-1" aria-label="8 minggu sebelumnya" ${tambahHari(mulai, -56) < tambahHari(JANGKAR_RONDA, -49) && html`disabled style="opacity:.35"`}>${ikon('chevron-left')}</button><button class="tombol-ikon" data-act="geser" data-n="1" aria-label="8 minggu berikutnya">${ikon('chevron-right')}</button></span></div>
+    <div class="daftar">${jadwalRonda(store.db, mulai, 8).filter((j) => j.tanggal >= JANGKAR_RONDA).map((j) => html`<div class="!items-start ${j.tanggal === dekat && 'bg-[var(--kini)]'}"><span class="w-11 h-11 rounded-xl bg-navy text-white font-extrabold text-lg grid place-items-center flex-none">${j.grup}</span><div class="min-w-0"><p class="font-bold text-navy">${tglHari(j.tanggal)} ${j.tanggal === dekat && html`<span class="cap cap-emas">Terdekat</span>`}</p><p class="text-[15px] text-slate-600">${anggotaPada(store.db, j.tanggal).map((a, i) => html`${i ? ', ' : ''}${namaRumah(a.nama, a.warga?.no_rumah)}${a.is_ketua && html` <span class="cap cap-navy !py-0">Ketua</span>`}`)}</p>${j.tanggal <= tambahHari(hariIni(), 1) && html`<div class="flex flex-wrap gap-2 mt-2"><button class="tombol tombol-garis tombol-kecil" data-act="bukaAbsen" data-t="${j.tanggal}">${ikon('clipboard-check')}${bisaEdit(j.tanggal) ? 'Isi absensi' : 'Lihat absensi'}</button>${tombolLapor(j.tanggal, 'tombol-kecil')}</div>`}</div></div>`)}</div></section>${aturan()}</div>`;
+}
+/** Petugas satu malam dengan perubahan yang belum disimpan. */
+const isiMalam = (t) => { const draf = bisaEdit(t) ? v.draf[t] || {} : {}; return petugasMalam(store.db, t).map((p) => { const status = draf[p.anggota_id]?.status ?? p.status; return { ...p, status, catatan: draf[p.anggota_id]?.catatan ?? p.catatan, nominal: status === 'Kompensasi' && p.status === status ? p.nominal : 0 }; }); };
+const infoDraf = (t) => { const n = Object.keys(v.draf[t] || {}).length + umumBerubah(t); return n ? `${n} perubahan belum disimpan` : 'Semua perubahan tersimpan'; };
+function kartuRekap(isi, m) {
+  const r = rekapMalam(store.db, isi);
+  return html`<section class="kartu mt-3" aria-label="Rekapitulasi Ronda"><h2>Rekapitulasi Ronda</h2><div class="rekap-ronda">${[...STATUS_RONDA.map((s) => [s, r.jumlah[s], { Hadir: 'cap-hijau', Alfa: 'cap-merah', Kompensasi: 'cap-emas' }[s] || 'cap-navy']), ['Belum diisi', r.belum, '']].map(([l, n, c]) => html`<div class="cap ${c}"><b class="angka">${n}</b>${l}</div>`)}</div>
+    <div class="rekap-uang"><div><p class="text-sm font-semibold text-slate-600">Total Uang Kompensasi</p><p class="angka">${r.rumus} = <b>${rp(r.total)}</b></p></div>${adalahAdmin() && html`<a class="tautan text-sm" href="#/pengaturan">Ubah tarif</a>`}</div>
+    ${r.kompensasi.length ? html`<p class="mt-2 text-[15px]"><b>Warga kompensasi:</b> ${r.kompensasi.map((p) => namaRumah(p.nama, p.warga?.no_rumah)).join(', ')}</p>` : ''}
+    ${m.catatan_umum && html`<p class="catatan mt-3 whitespace-pre-line break-words"><b>Catatan umum:</b> ${m.catatan_umum}</p>`}${pencatat(m).map((b) => html`<p class="mt-2 text-sm text-slate-600">${b}</p>`)}</section>`;
 }
 function absensi() {
-  const pil = pilihMalam(), db = store.db, petugas = petugasMalam(db, v.malam), draf = v.draf[v.malam] || {}, edit = bolehAbsensi(), nDraf = Object.keys(draf).length, isi = petugas.map((p) => ({ ...p, status: draf[p.anggota_id]?.status ?? p.status, catatan: draf[p.anggota_id]?.catatan ?? p.catatan }));
-  return html`<div class="flex flex-wrap gap-2 mb-3">${pil}<button class="tombol tombol-garis" data-act="pdfAbsen">${ikon('file-down')}Laporan PDF</button>${edit && html`<button class="tombol tombol-garis" data-act="semuaHadir">${ikon('check-check')}Isi sisanya Hadir</button>`}</div>
-    <div class="kartu kartu-rapat"><div class="p-4 border-b border-slate-200"><h2>Group ${grupPada(db, v.malam)}, ${tglHari(v.malam)}</h2><p class="text-[15px] text-slate-600">${STATUS_RONDA.map((s) => `${s} ${isi.filter((p) => p.status === s).length}`).join(', ')}${isi.some((p) => !p.status) ? `, belum diisi ${isi.filter((p) => !p.status).length}` : ''}</p></div>
-    ${isi.length ? html`<div class="daftar">${isi.map((p) => { const kunci = p.setoran?.status === DITERIMA; return html`<div class="flex-wrap"><div class="flex-1 min-w-[150px]"><p class="font-semibold">${p.nama} ${p.ketua && html`<span class="cap cap-navy">Ketua</span>`} ${tandaRumah(p.warga)}</p>${p.warga?.no_rumah && html`<p class="text-sm text-slate-600">${alamat(p.warga.no_rumah)}</p>`}${p.setoran && html`<p class="text-sm text-slate-600">${rp(p.setoran.nominal)}: ${p.setoran.status}</p>`}${!edit && p.catatan && html`<p class="text-sm text-slate-600">${p.catatan}</p>`}</div>
-      ${edit ? html`<div class="grid gap-2 w-full lg:w-auto"><div class="pil-status" role="radiogroup" aria-label="Status ${p.nama}">${STATUS_RONDA.map((s) => html`<label class="s-${s.replace(' ', '')}"><input type="radio" id="st-${p.anggota_id}-${s.replace(' ', '')}" name="st-${p.anggota_id}" value="${s}" data-ubah="status" data-id="${p.anggota_id}" ${p.status === s && html`checked`} ${kunci && html`disabled`}><span>${s}</span></label>`)}</div>${p.status && p.status !== 'Hadir' && html`<input class="isian !min-h-[40px]" id="ct-${p.anggota_id}" placeholder="Catatan (opsional)" aria-label="Catatan ${p.nama}" value="${p.catatan}" data-ketik="catatan" data-id="${p.anggota_id}">`}</div>` : html`<span class="cap ${{ Hadir: 'cap-hijau', Alfa: 'cap-merah', Kompensasi: 'cap-emas' }[p.status] || ''}">${p.status || 'Belum diisi'}</span>`}</div>`; })}</div>` : kosong('users', 'Belum ada anggota di group ini')}
-    ${edit && html`<div class="p-4 border-t border-slate-200 flex flex-wrap items-center gap-3 sticky bottom-[70px] lg:bottom-0 bg-white"><button class="tombol tombol-utama" data-act="simpanAbsen" ${!nDraf && html`disabled`}>${ikon('save')}Simpan absensi</button><span class="text-sm text-slate-600" id="info-draf">${nDraf ? `${nDraf} perubahan belum disimpan` : 'Semua perubahan tersimpan'}</span></div>`}</div>
-    ${edit && html`<p class="catatan mt-3">Memilih Kompensasi otomatis membuat catatan setoran ${rp(db.settings.kompensasi_ronda)} berstatus "${TITIP}" sampai Bendahara mengonfirmasi penerimaannya.</p>`}`;
+  const pil = pilihMalam(), t = v.malam, db = store.db, pengurus = bolehAbsensi(), warga = !pengurus && absensiBuka(t), edit = pengurus || warga, isi = isiMalam(t), m = malamRonda(db, t);
+  return html`<div class="flex flex-wrap gap-2 mb-3">${pil}${tombolLapor(t)}${edit && html`<button class="tombol tombol-garis" data-act="semuaHadir">${ikon('check-check')}Isi sisanya Hadir</button>`}</div>
+    ${!db.absen_siap && adalahAdmin() ? html`<div class="siaga mb-3"><b>Database belum diperbarui.</b> Jalankan migrasi-absensi-ronda-warga.sql di SQL Editor Supabase agar warga bisa mengisi absensi.</div>` : ''}
+    ${warga ? html`<div class="absen-buka mb-3"><p>${ikon('lock-open', 'w-5 h-5')}<span><b>Pengisian warga sedang dibuka sampai pukul 09.00 WIB.</b> Isi atau lengkapi kehadiran seluruh anggota, lalu tulis nama pencatat.</span></p></div>` : !edit && html`<div class="absen-kunci mb-3">${ikon('lock', 'w-5 h-5')}<span><b>Absensi terkunci.</b> ${INFO_WARGA}.</span></div>`}
+    <div class="kartu kartu-rapat"><div class="p-4 border-b border-slate-200"><h2>Group ${grupPada(db, t)}, ${tglHari(t)}</h2></div>
+    ${isi.length ? html`<div class="daftar">${isi.map((p) => { const kunci = p.setoran?.status === DITERIMA; return html`<div class="flex-wrap"><div class="flex-1 min-w-[150px]"><p class="font-semibold">${p.nama} ${p.ketua && html`<span class="cap cap-navy">Ketua</span>`} ${tandaRumah(p.warga)}</p>${p.warga?.no_rumah && html`<p class="text-sm text-slate-600">${alamat(p.warga.no_rumah)}</p>`}${p.status === 'Kompensasi' && html`<p class="text-sm text-slate-600">${rp(p.nominal || db.settings.kompensasi_ronda)}${p.setoran && `: ${p.setoran.status}`}</p>`}${!edit && p.catatan && html`<p class="text-sm text-slate-600 break-words">${p.catatan}</p>`}</div>
+      ${edit ? html`<div class="grid gap-2 w-full lg:w-auto"><div class="pil-status" role="radiogroup" aria-label="Status ${p.nama}">${STATUS_RONDA.map((s) => html`<label class="s-${s.replace(' ', '')}"><input type="radio" id="st-${p.anggota_id}-${s.replace(' ', '')}" name="st-${p.anggota_id}" value="${s}" data-ubah="status" data-id="${p.anggota_id}" ${p.status === s && html`checked`} ${kunci && html`disabled`}><span>${s}</span></label>`)}</div>${p.status && html`<input class="isian !min-h-[40px]" id="ct-${p.anggota_id}" maxlength="200" placeholder="Keterangan (opsional)" aria-label="Keterangan ${p.nama}" value="${p.catatan}" data-ketik="catatan" data-id="${p.anggota_id}">`}</div>` : html`<span class="cap ${{ Hadir: 'cap-hijau', Alfa: 'cap-merah', Kompensasi: 'cap-emas' }[p.status] || ''}">${p.status || 'Belum diisi'}</span>`}</div>`; })}</div>` : kosong('users', 'Belum ada anggota di group ini')}
+    ${edit && html`${db.absen_siap && html`<div class="p-4 border-t border-slate-200 grid gap-3"><div class="kolom"><label for="catatan-umum">Catatan Umum Ronda (opsional)</label><textarea id="catatan-umum" class="isian" rows="2" maxlength="1000" placeholder="mis. kondisi keamanan malam itu, titipan uang kompensasi" data-ketik="umum">${v.umum[t] ?? m.catatan_umum}</textarea></div>
+      ${warga && html`<div class="kolom"><label for="nama-pencatat">Nama Pengisi / Pencatat <span class="text-red-700" aria-hidden="true">*</span></label><input id="nama-pencatat" class="isian" maxlength="60" autocomplete="name" required placeholder="mis. Hengki" value="${v.nama}" data-ketik="nama"><p class="bantuan">Nama ini tampil di halaman dan laporan PDF.</p></div>`}</div>`}
+    <div class="p-4 border-t border-slate-200 flex flex-wrap items-center gap-3 sticky bottom-[70px] lg:bottom-0 bg-white"><button class="tombol tombol-utama" id="simpan-absen" data-act="simpanAbsen" ${!adaDraf(t) && html`disabled`}>${ikon('save')}Simpan absensi</button><span class="text-sm text-slate-600" id="info-draf">${infoDraf(t)}</span></div>`}</div>
+    ${kartuRekap(isi, m)}
+    ${edit && html`<p class="catatan mt-3">Memilih Kompensasi otomatis mencatat ${rp(db.settings.kompensasi_ronda)} berstatus "${TITIP}" sampai Bendahara mengonfirmasi penerimaannya. Nominalnya tidak bisa diubah di sini.</p>`}`;
 }
 function kompensasi() {
   const db = store.db, daftar = [...db.setoran].reverse(), titip = daftar.filter((s) => s.status === TITIP), jml = (d) => rp(d.reduce((a, s) => a + s.nominal, 0));
@@ -68,7 +93,13 @@ function poster() {
     ${lama && html`<div class="catatan mb-3">Poster ini berlaku mulai ${tglHari(jadwalAktif(db).mulai)}. Sebelum tanggal itu, ronda masih memakai susunan lama di tab Jadwal.</div>`}
     <div id="poster-aktif" class="bingkai-poster mx-auto max-w-[760px]" role="img" aria-label="Poster jadwal ronda. Isi yang sama ada di Daftar & Jadwal." style="height:${v.tinggi}px"></div>`;
 }
-const absensiBerubah = () => Object.values(v.draf).some((d) => Object.keys(d).length);
+const siapLapor = (t) => { if (adaDraf(t)) throw new Error('Simpan absensi dulu agar laporannya sesuai.'); return t; };
+const absensiBerubah = () => [...Object.keys(v.draf), ...Object.keys(v.umum)].some(adaDraf);
+/** Mengetik tidak menggambar ulang layar; hanya keterangan tombol simpan yang disegarkan. */
+const segarkanInfo = () => { const b = document.getElementById('simpan-absen'); if (b) { b.disabled = !adaDraf(v.malam); document.getElementById('info-draf').textContent = infoDraf(v.malam); } };
+// Buka/kunci tepat waktu saat halaman dibiarkan terbuka melewati pukul 00.00 atau 09.00 WIB.
+let buka = null;
+setInterval(() => { if (!store.db || !/^#\/ronda/.test(location.hash) || membuat() || document.querySelector('dialog[open]')) return; const kini = hariIni() + absensiBuka(hariIni()); if (buka !== kini) { const awal = buka === null; buka = kini; if (!awal) app.gambar(); } }, 5000);
 const tabUtama = (aktif) => html`<nav class="tab-utama" aria-label="Tampilan ronda">${[['jadwal', 'Daftar & Jadwal', 'list'], ['poster', 'Poster Jadwal', 'image']].map(([k, l, i]) => html`<a href="#/ronda/${k}" ${(k === 'poster') === (aktif === 'poster') && html`aria-current="page"`}>${ikon(i)}${l}</a>`)}</nav>`;
 const membuat = () => adalahAdmin() && location.hash.endsWith('/acak');
 const TAB = { jadwal, absensi, kompensasi, anggota, rekap };
@@ -85,13 +116,20 @@ export default {
     const el = akar.querySelector('#poster-aktif');
     if (el) pasangPoster(el, posterAktif(store.db, hariIni())).then(() => { if (el.isConnected) v.tinggi = el.offsetHeight; }).catch((e) => toast(e.message, 'galat'));
   },
-  ubah: { ...acak.ubah, malam(x) { v.malam = x; app.gambar(); }, tahun(x) { v.tahun = x; app.gambar(); }, status(x, el) { setDraf(el.dataset.id, { status: x }); app.gambar(); }, catatan(x, el) { setDraf(el.dataset.id, { catatan: x }); app.gambar(); } },
+  ubah: { ...acak.ubah, malam(x) { v.malam = x; app.gambar(); }, tahun(x) { v.tahun = x; app.gambar(); }, status(x, el) { setDraf(el.dataset.id, { status: x }); app.gambar(); }, catatan(x, el) { setDraf(el.dataset.id, { catatan: x }); segarkanInfo(); }, umum(x) { v.umum[v.malam] = x; segarkanInfo(); }, nama(x) { v.nama = x; } },
   aksi: { ...acak.aksi,
     posterPng: () => unduhPng(posterAktif(store.db, hariIni())), posterPdf: () => unduhPdf(posterAktif(store.db, hariIni())),
     geser(b) { v.geser += +b.dataset.n; app.gambar(); }, terima: terimaSetoran,
     semuaHadir() { for (const p of petugasMalam(store.db, v.malam)) if (!p.status && !v.draf[v.malam]?.[p.anggota_id]) setDraf(p.anggota_id, { status: 'Hadir' }); app.gambar(); },
-    async simpanAbsen() { const m = v.malam, d = v.draf[m]; await kerjakan('simpan_absensi', { p_tanggal: m, p_baris: Object.entries(d).filter(([, x]) => x.status).map(([anggota_id, x]) => ({ anggota_id, ...x })) }, 'Absensi ronda tersimpan.'); delete v.draf[m]; app.gambar(); },
-    async pdfAbsen() { if (Object.keys(v.draf[v.malam] || {}).length) throw new Error('Simpan absensi dulu agar laporannya sesuai.'); await pdfAbsensi(store.db, v.malam); },
+    async simpanAbsen() {
+      const m = v.malam, warga = !bolehAbsensi(), args = { p_tanggal: m, p_baris: Object.entries(v.draf[m] || {}).filter(([, x]) => x.status).map(([anggota_id, x]) => ({ anggota_id, ...x })) };
+      if (umumBerubah(m)) args.p_catatan_umum = v.umum[m].trim();
+      if (warga) { args.p_nama = v.nama.trim(); args.p_token = store.backend.token?.() ?? null; if (!/\p{L}.*\p{L}/u.test(args.p_nama)) { document.getElementById('nama-pencatat')?.focus(); throw new Error('Isi dulu Nama Pengisi / Pencatat, minimal 2 huruf.'); } }
+      await kerjakan(warga ? 'simpan_absensi_ronda_warga' : 'simpan_absensi', args, 'Absensi ronda tersimpan.'); delete v.draf[m]; delete v.umum[m]; app.gambar();
+    },
+    bukaAbsen(b) { v.malam = b.dataset.t; v.hari = hariIni(); app.pergi('ronda/absensi'); },
+    async pdfAbsen(b) { await pdfAbsensi(store.db, siapLapor(b.dataset.t)); },
+    async waAbsen(b) { await salin(teksWA(store.db, siapLapor(b.dataset.t))); toast('Teks laporan disalin. Tempel di grup WhatsApp.'); },
     pdfRekap: () => pdfRekapRonda(store.db, v.tahun, mingguTerdekat(hariIni()), hariIni()),
     async batalTerima(b) { const s = store.db.setoran.find((x) => x.id === b.dataset.id); if (await konfirmasi('Batalkan konfirmasi?', `${rp(s.nominal)} dari ${s.nama} dikeluarkan dari Kas Khusus Ronda dan kembali berstatus "${TITIP}".`, { ya: 'Batalkan konfirmasi', bahaya: true })) await kerjakan('batal_konfirmasi_setoran', { p_id: s.id }, 'Konfirmasi dibatalkan.'); },
     tambahAnggota: () => formAnggota(), ubahAnggota: (b) => formAnggota(cari(b)),

@@ -1,11 +1,9 @@
 // Jam WIB berjalan dan sapaan menurut waktu, dipakai halaman masuk & dashboard.
-import { html, tglHari, hariIniWIB } from './util.js?v=20261225-2';
+import { html, tglHari, hariIniWIB, kini, pukulWIB as pukul } from './util.js?v=20261225-6';
 
 const PUTARAN = 40; // detik untuk satu putaran teks berjalan
-const FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
-const pukul = (d) => FORMAT.format(d);
-export const teksJam = (d = new Date()) => `${tglHari(hariIniWIB(d))} • ${pukul(d)} WIB`;
-export function teksSapaan(d = new Date()) {
+export const teksJam = (d = kini()) => `${tglHari(hariIniWIB(d))} • ${pukul(d)} WIB`;
+export function teksSapaan(d = kini()) {
   const j = Number(pukul(d).slice(0, 2));
   return `Selamat ${j >= 4 && j < 11 ? 'pagi' : j >= 11 && j < 15 ? 'siang' : j >= 15 && j < 18 ? 'sore' : 'malam'}, Warga Blok C 😊`;
 }
@@ -18,7 +16,7 @@ export function sapaan() {
 }
 const isi = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 function detak() {
-  const d = new Date(), j = teksJam(d), s = teksSapaan(d);
+  const d = kini(), j = teksJam(d), s = teksSapaan(d);
   document.querySelectorAll('[data-jam]').forEach((e) => isi(e, j)); document.querySelectorAll('[data-sapaan]').forEach((e) => isi(e, s));
 }
 let berjalan = false;

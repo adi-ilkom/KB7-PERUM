@@ -1,9 +1,9 @@
-import { html, ikon, namaBulan, bulanPendek, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261225-2';
-import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk } from '../lib/ui.js?v=20261225-2';
-import { store, hariIni, bolehWarga, bolehStatusRonda, adalahAdmin } from '../data/store.js?v=20261225-2';
-import { app, kerjakan } from '../lib/app.js?v=20261225-2';
-import { daftarGrup, pesertaRonda, hitungMulaiIpl, jepitMulai } from '../lib/logic.js?v=20261225-2';
-import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261225-2';
+import { html, ikon, namaBulan, bulanPendek, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261225-6';
+import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk } from '../lib/ui.js?v=20261225-6';
+import { store, hariIni, bolehWarga, bolehStatusRonda, adalahAdmin } from '../data/store.js?v=20261225-6';
+import { app, kerjakan } from '../lib/app.js?v=20261225-6';
+import { daftarGrup, pesertaRonda, hitungMulaiIpl, jepitMulai } from '../lib/logic.js?v=20261225-6';
+import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261225-6';
 
 const v = { cari: '', status: '', grup: '' }, CAP = { Aktif: 'cap-hijau', Kosong: '', Pindah: 'cap-emas' };
 const regu = (w) => w.grup_ronda ? html`<span class="cap cap-navy">${ikon('shield', 'w-3.5 h-3.5')}Group ${w.grup_ronda}</span>` : pesertaRonda(w) ? html`<span class="cap">Belum masuk regu</span>` : w.status === 'Aktif' && html`<span class="cap cap-emas">Bebas Ronda</span>`;

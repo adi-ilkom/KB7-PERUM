@@ -1,21 +1,27 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-2';
-import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, LABEL_PERAN } from '../lib/logic.js?v=20261225-2';
-import { hariIniWIB, urutRumah } from '../lib/util.js?v=20261225-2';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-6';
+import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, LABEL_PERAN } from '../lib/logic.js?v=20261225-6';
+import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261225-6';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
-export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null };
+export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null, uji: false };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js?v=20261225-2')).buat() : await (await import('./demo.js?v=20261225-2')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261225-6')).buat() : await (await import('./demo.js?v=20261225-6')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 
+/** Benar bila warga sedang boleh mengisi absensi malam itu. Server memeriksa ulang saat menyimpan. */
+export const absensiBuka = (tanggal) => !!store.db?.absen_siap && jendelaWarga(tanggal, hariIni(), pukulWIB());
+
 export async function muatData() {
-  const d = await store.backend.data();
+  const mulai = Date.now(), d = await store.backend.data();
   if (!d?.ok) { store.db = null; store.peran = null; return false; }
+  // Jam portal mengikuti jam server, bukan jam HP.
+  if (d.waktu) { const s = Date.parse(d.waktu) - (mulai + Date.now()) / 2; aturSelisih(Math.abs(s) > 3000 ? s : 0); }
   // Database yang belum menjalankan migrasi-jadwal-ronda.sql belum mengirim `jadwal`.
-  d.ronda_siap = !!d.jadwal; lengkapiRonda(d);
+  // `ronda_malam` berasal dari migrasi-absensi-ronda-warga.sql.
+  d.absen_siap = !!d.ronda_malam; d.ronda_siap = !!d.jadwal; lengkapiRonda(d);
   // Begitu pula `rincian_ipl` dari migrasi-rincian-ipl.sql.
   d.rincian_siap = !!d.rincian_ipl; lengkapiIpl(d);
   // Dan `izin` dari migrasi-akun-pengurus.sql; tanpa itu izin mengikuti tipe akunnya.

@@ -1,9 +1,9 @@
-import { alamatNama, html, ikon, rp, tglPendek, namaBulan, rangkumBulan, waktuWIB, bulanDari } from '../lib/util.js?v=20261225-2';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi } from '../lib/ui.js?v=20261225-2';
-import { store, hariIni, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261225-2';
-import { app, kerjakan, tanggalInput, bulanKini, daftarBulan } from '../lib/app.js?v=20261225-2';
-import { KANTONG, POS, bukuBesar, ringkasBulan, kewajibanBulan, saldo, terkunci, totalGaji } from '../lib/logic.js?v=20261225-2';
-import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261225-2';
+import { alamatNama, html, ikon, rp, tglPendek, namaBulan, rangkumBulan, waktuWIB, bulanDari } from '../lib/util.js?v=20261225-6';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi } from '../lib/ui.js?v=20261225-6';
+import { store, hariIni, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261225-6';
+import { app, kerjakan, tanggalInput, bulanKini, daftarBulan } from '../lib/app.js?v=20261225-6';
+import { KANTONG, POS, bukuBesar, ringkasBulan, kewajibanBulan, saldo, terkunci, totalGaji } from '../lib/logic.js?v=20261225-6';
+import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261225-6';
 
 const v = { bulan: null, kantong: '', semua: false };
 const KATEGORI = ['Gaji Keamanan', 'Lampu Jalan', 'Fasum', 'Kebersihan', 'Acara Warga', 'Sosial', 'Donasi', 'Operasional Ronda', 'Administrasi', 'Lainnya'];

@@ -1,16 +1,16 @@
 // Pembuat & pengacak jadwal ronda (khusus Admin). Semua berjalan di draf; jadwal yang dilihat
 // warga baru berubah setelah "Terapkan sebagai Jadwal Aktif". Haknya dijaga lagi di database.
-import { html, ikon, tgl, tglHari, tambahHari, hariKe, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js?v=20261225-2';
-import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js?v=20261225-2';
-import { store, hariIni } from '../data/store.js?v=20261225-2';
-import { app, kerjakan } from '../lib/app.js?v=20261225-2';
-import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, mingguTerdekat, pesertaRonda } from '../lib/logic.js?v=20261225-2';
-import { MAKS_REGU, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js?v=20261225-2';
-import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js?v=20261225-2';
+import { html, ikon, tgl, tglHari, tambahHari, hariKe, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js?v=20261225-6';
+import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js?v=20261225-6';
+import { store, hariIni } from '../data/store.js?v=20261225-6';
+import { app, kerjakan } from '../lib/app.js?v=20261225-6';
+import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, mingguTerdekat, pesertaRonda } from '../lib/logic.js?v=20261225-6';
+import { MAKS_REGU, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js?v=20261225-6';
+import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js?v=20261225-6';
 
 const KUNCI = 'kb7c_draf_ronda', v = { draf: null, pilih: null, cari: '', buka: false, tinggi: 0, gagalSimpan: false };
-const simpanDraf = () => { try { localStorage.setItem(KUNCI, JSON.stringify(v.draf)); v.gagalSimpan = false; } catch { v.gagalSimpan = true; /* penyimpanan penuh atau diblokir: draf tetap ada selama halaman terbuka */ } };
-const buangDraf = () => { v.draf = v.pilih = null; try { localStorage.removeItem(KUNCI); } catch { /* abaikan */ } };
+const simpanDraf = () => { if (store.uji) return; try { localStorage.setItem(KUNCI, JSON.stringify(v.draf)); v.gagalSimpan = false; } catch { v.gagalSimpan = true; /* penyimpanan penuh atau diblokir: draf tetap ada selama halaman terbuka */ } };
+const buangDraf = () => { v.draf = v.pilih = null; if (store.uji) return; try { localStorage.removeItem(KUNCI); } catch { /* abaikan */ } };
 
 /** Minggu ronda terdekat yang belum punya absensi. */
 function mulaiAwal() { let t = mingguTerdekat(hariIni()); while (store.db.absensi.some((a) => a.tanggal >= t)) t = tambahHari(t, 7); return t; }

@@ -105,12 +105,13 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
   | `bendahara` | Bawaan: Keuangan & IPL. Ditambah tutup buku |
   | `rt` | Bawaan: Data Warga dan Absensi Ronda. Ditambah anggota regu, status Wajib/Bebas Ronda, dan rincian tarif IPL |
   | Akun tambahan (jabatan bebas) | Hanya izin yang dicentang: Data Warga, Keuangan & IPL, Absensi Ronda, Pengumuman & Dokumentasi |
-  | Warga (PIN) | Tidak ada, hanya melihat dan mengunduh PDF |
+  | Warga (PIN) | Hanya absensi ronda, setiap Minggu pukul 00.00–09.00 WIB dengan menulis nama pencatat. Selebihnya melihat dan mengunduh PDF |
 
 - **Akun pengurus** dibuat di **Pengaturan > Akun Pengurus**. Klik sebuah akun untuk memeriksa wewenangnya atau mengubah izinnya. Jabatan hanya nama: akun tambahan berjabatan "RT" tetap tidak bisa mengubah tarif IPL.
 - **Jadwal ronda** dibuat Admin lewat **Ronda > Buat / Acak Jadwal Baru**. Semua berjalan di draf sampai ditekan "Terapkan sebagai Jadwal Aktif". Peserta diambil dari Data Warga: rumah Aktif yang tidak ditandai Bebas Ronda. Malam ronda sebelum tanggal mulai tetap memakai susunan lama.
 - **Poster Jadwal** selalu mengikuti jadwal aktif dan bisa diunduh sebagai PNG atau PDF oleh semua peran.
-- Absensi ronda dicatat oleh Admin, RT, atau akun berizin Absensi Ronda; "Titip di Ketua Ronda" tetap berarti uangnya masih dipegang Ketua Ronda.
+- **Absensi ronda** boleh diisi siapa pun yang sudah masuk portal, hanya pada Minggu jadwal itu pukul 00.00–09.00 WIB menurut jam server. Di luar jam itu hanya Admin, RT, atau akun berizin Absensi Ronda yang bisa mengisi dan mengoreksi. Tarif kompensasi hanya diubah Admin di Pengaturan, dan nominalnya disalin ke tiap absensi sehingga laporan lama tidak berubah; "Titip di Ketua Ronda" tetap berarti uangnya masih dipegang Ketua Ronda.
+- **Mode Uji Coba** (Pengaturan atau Menu, khusus Admin) menyalin data ke memori browser dan mengunci koneksi Supabase. Admin bisa mencoba semua fitur, termasuk sebagai warga pada jam simulasi. Keluar atau muat ulang halaman menghapus semua percobaan.
 - **QRIS dinamis** dibuat dari QRIS statis. Coba bayar nominal kecil lebih dulu, karena penerimaannya bergantung pada penerbit QRIS dan aplikasi bank.
 - **Ganti PIN** langsung mengeluarkan semua warga yang sedang masuk.
 - Unduh **Backup Excel** tiap bulan dan simpan di tempat pribadi.

@@ -24,7 +24,17 @@ export const hariKe = (t) => utc(t).getUTCDay();
 export const tambahBulan = (b, n) => { const [y, m] = b.split('-').map(Number); const i = y * 12 + m - 1 + n; return `${Math.floor(i / 12)}-${dua(i % 12 + 1)}`; };
 export const akhirBulan = (b) => tambahHari(tambahBulan(b, 1) + '-01', -1);
 export const bulanDari = (t) => t.slice(0, 7);
-export const hariIniWIB = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+// Jam portal: jam perangkat + selisih ke jam server (diatur store.js), atau jam simulasi Mode Uji Coba.
+let selisih = 0;
+export const aturSelisih = (ms) => { selisih = ms; };
+export const selisihJam = () => selisih;
+export const kini = () => new Date(Date.now() + selisih);
+const JAM = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+/** Jam WIB 'HH:MM:SS'. */
+export const pukulWIB = (d = kini()) => JAM.format(d);
+/** 'Minggu, 27 Des 2026 pukul 01:35 WIB' */
+export const waktuCatat = (w) => { const d = new Date(w), t = hariIniWIB(d); return `${HARI[hariKe(t)]}, ${tglPendek(t)} pukul ${pukulWIB(d).slice(0, 5)} WIB`; };
+export const hariIniWIB = (d = kini()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 export const namaBulan = (b) => { const [y, m] = b.split('-'); return `${BULAN[m - 1]} ${y}`; };
 export const bulanPendek = (b) => { const [y, m] = b.split('-'); return `${BULAN_PENDEK[m - 1]} ${y}`; };
 export const tgl = (t) => { if (!t) return '-'; const [y, m, d] = t.slice(0, 10).split('-'); return `${+d} ${BULAN[m - 1]} ${y}`; };

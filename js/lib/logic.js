@@ -1,5 +1,5 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261225-2';
+import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261225-6';
 
 export const KANTONG = {
   kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },
@@ -12,6 +12,9 @@ export const POS = Object.keys(KANTONG);
 export const HURUF = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 export const STATUS_RONDA = ['Hadir', 'Kompensasi', 'Sakit', 'Izin Kerja', 'Alfa'];
 export const JANGKAR_RONDA = '2026-12-27';
+/** Batas pengisian absensi oleh warga: Minggu jadwal itu, 00.00.00 s/d jam ini (padanan privat.jendela_absensi_warga). */
+export const BATAS_WARGA = '09:00:00', INFO_WARGA = 'Pengisian warga dibuka setiap Minggu pukul 00.00–09.00 WIB';
+export const jendelaWarga = (tanggal, hari, jam) => tanggal === hari && tanggal >= JANGKAR_RONDA && hariKe(tanggal) === 0 && jam <= BATAS_WARGA;
 /** Tagihan dan tunggakan IPL tidak pernah dihitung sebelum bulan ini. */
 export const BATAS_IPL = '2027-01';
 export const TITIP = 'Titip di Ketua Ronda';
@@ -37,7 +40,7 @@ export const HAK = {
   warga: { label: 'Kelola data warga', ket: 'Tambah, ubah, status rumah, dan impor Excel', izin: ['warga'] },
   hp: { label: 'Melihat No. HP warga', izin: ['warga', 'keuangan_ipl'], kunci: 'Perlu izin Data Warga atau Keuangan & IPL' },
   keuangan: { label: 'Kelola keuangan dan IPL', ket: 'Pembayaran IPL, kas masuk, kas keluar, kewajiban rutin, dan penerimaan kompensasi ronda', izin: ['keuangan_ipl'] },
-  absensi: { label: 'Mencatat absensi ronda', ket: 'Kehadiran dan catatan jaga malam Minggu', izin: ['ronda_absen'] },
+  absensi: { label: 'Mencatat absensi ronda', ket: 'Mengisi dan mengoreksi kehadiran kapan saja', izin: ['ronda_absen'] },
   pengumuman: { label: 'Kelola pengumuman dan dokumentasi', ket: 'Agenda, pengumuman, dan video kegiatan', izin: ['pengumuman_dok'] },
   tutupBuku: { label: 'Tutup buku bulanan', izin: ['keuangan_ipl'], tipe: ['bendahara'], kunci: 'Hanya Master Admin dan akun bendahara utama' },
   anggota: { label: 'Mengubah anggota regu ronda', izin: ['ronda_absen'], tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
@@ -63,6 +66,7 @@ export const pesertaRonda = (w) => w.status === 'Aktif' && w.wajib_ronda !== fal
 export function lengkapiRonda(db) {
   if (!db.jadwal?.length) db.jadwal = [{ mulai: JANGKAR_RONDA, jumlah_regu: 8, susunan: null }];
   for (const w of db.warga) w.wajib_ronda ??= true;
+  db.ronda_malam ||= [];
   return db;
 }
 const rapiNama = (s) => s.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -241,10 +245,18 @@ export function petugasMalam(db, tanggal) {
   const absen = db.absensi.filter((a) => a.tanggal === tanggal), regu = anggotaPada(db, tanggal);
   const ada = new Set(absen.map((a) => a.anggota_id));
   const urut = new Map([...db.anggota.map((a) => [a.id, jadwalPada(db, tanggal).susunan ? { ...a, is_ketua: false } : a]), ...regu.map((a) => [a.id, a])]);
-  return [...absen.map((a) => ({ anggota_id: a.anggota_id, nama: a.nama, status: a.status, catatan: a.catatan, absensi_id: a.id })),
+  return [...absen.map((a) => ({ anggota_id: a.anggota_id, nama: a.nama, status: a.status, catatan: a.catatan, nominal: a.nominal_kompensasi, absensi_id: a.id })),
     ...regu.filter((a) => !ada.has(a.id)).map((a) => ({ anggota_id: a.id, nama: a.nama, status: '', catatan: '' }))]
     .map((p) => ({ ...p, ketua: !!urut.get(p.anggota_id)?.is_ketua, warga: urut.get(p.anggota_id)?.warga || null, urutan: urut.get(p.anggota_id)?.urutan ?? 99, setoran: db.setoran.find((s) => s.absensi_id === p.absensi_id) }))
+    .map((p) => ({ ...p, nominal: p.nominal || p.setoran?.nominal || 0 }))
     .sort((a, b) => b.ketua - a.ketua || a.urutan - b.urutan);
+}
+export const malamRonda = (db, tanggal) => db.ronda_malam.find((m) => m.tanggal === tanggal) || { tanggal, catatan_umum: '', diisi_oleh: '', diisi_pada: null };
+/** Rekap satu malam. Nominal memakai salinan yang tersimpan; tarif terbaru hanya untuk yang belum tersimpan. */
+export function rekapMalam(db, petugas) {
+  const jumlah = Object.fromEntries(STATUS_RONDA.map((s) => [s, petugas.filter((p) => p.status === s).length])), kompensasi = petugas.filter((p) => p.status === 'Kompensasi').map((p) => ({ ...p, nominal: p.nominal || db.settings.kompensasi_ronda }));
+  const total = kompensasi.reduce((a, p) => a + p.nominal, 0), sama = new Set(kompensasi.map((p) => p.nominal)).size < 2, tarif = kompensasi[0]?.nominal ?? db.settings.kompensasi_ronda;
+  return { jumlah, belum: petugas.filter((p) => !p.status).length, kompensasi, total, rumus: sama ? `${kompensasi.length} × ${rp(tarif)}` : `${kompensasi.length} warga`, diterima: kompensasi.reduce((a, p) => a + (p.setoran?.status === DITERIMA ? p.nominal : 0), 0) };
 }
 export function rekapRonda(db, tahun) {
   const kosong = () => ({ total: 0, ...Object.fromEntries(STATUS_RONDA.map((s) => [s, 0])) }), absen = db.absensi.filter((a) => a.tanggal.startsWith(tahun));

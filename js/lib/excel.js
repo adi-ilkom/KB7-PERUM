@@ -1,7 +1,7 @@
 // Impor data warga dan backup .xlsx (SheetJS).
-import { muat } from './cdn.js?v=20261225-2';
-import { dua, alamat, alamatNama, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261225-2';
-import { KANTONG, POS, bukuBesar, hitungMulaiIpl, jepitMulai, statusIpl } from './logic.js?v=20261225-2';
+import { muat } from './cdn.js?v=20261225-6';
+import { dua, waktuWIB, alamat, alamatNama, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261225-6';
+import { KANTONG, POS, bukuBesar, hitungMulaiIpl, jepitMulai, statusIpl } from './logic.js?v=20261225-6';
 
 const KOLOM = [['nama', 'Nama Kepala Keluarga', /^nama/], ['blok', 'Blok', /^blok$/], ['nomor', 'Nomor Rumah', /^((nomor|no\.?) ?rumah|nomor)$/], ['no_hp', 'No HP', /hp|telp|telepon|\bwa\b|whatsapp/], ['status', 'Status Hunian', /^status/],
   ['tanggal_masuk', 'Tanggal Masuk', /tanggal masuk|tgl masuk/], ['mulai_ipl', 'Mulai Wajib IPL', /mulai/]];
@@ -62,7 +62,8 @@ export async function backupExcel(db, hariIni) {
   const tahun = [...new Set([hariIni.slice(0, 4), ...db.ipl.map((i) => i.bulan.slice(0, 4))])].sort(), nama = { lunas: 'Lunas', menunggak: 'Menunggak', belum: 'Belum jatuh tempo', netral: '-' };
   for (const t of tahun) lembar(`Matriks IPL ${t}`, ['Alamat', 'Nama', ...Array.from({ length: 12 }, (_, i) => `${t}-${dua(i + 1)}`)], db.warga.map((w) => [w.no_rumah ? alamat(w.no_rumah) : '', w.nama, ...Array.from({ length: 12 }, (_, i) => nama[statusIpl(db, w, `${t}-${dua(i + 1)}`, hariIni)])]));
   const setoran = new Map(db.setoran.map((s) => [s.absensi_id, s]));
-  lembar('Ronda', ['Tanggal', 'Group', 'Nama', 'Status', 'Catatan', 'Kompensasi', 'Status Setoran', 'Tanggal Terima'], db.absensi.map((a) => { const s = setoran.get(a.id); return [a.tanggal, a.grup, a.nama, a.status, a.catatan, s?.nominal ?? '', s?.status ?? '', s?.tanggal_terima ?? '']; }));
+  lembar('Ronda', ['Tanggal', 'Group', 'Nama', 'Status', 'Catatan', 'Kompensasi', 'Status Setoran', 'Tanggal Terima', 'Dicatat Oleh'], db.absensi.map((a) => { const s = setoran.get(a.id); return [a.tanggal, a.grup, a.nama, a.status, a.catatan, s?.nominal ?? '', s?.status ?? '', s?.tanggal_terima ?? '', a.dicatat_oleh ?? '']; }));
+  lembar('Catatan Ronda', ['Tanggal', 'Catatan Umum', 'Dicatat Oleh', 'Waktu', 'Dikoreksi Oleh'], db.ronda_malam.map((m) => [m.tanggal, m.catatan_umum, m.diisi_oleh, m.diisi_pada ? waktuWIB(m.diisi_pada) : '', m.dikoreksi_oleh || '']));
   lembar('Anggota Ronda', ['Group', 'Nama', 'Alamat', 'Ketua', 'Catatan', 'Aktif'], db.anggota.map((a) => [a.grup, a.nama, a.warga?.no_rumah ? alamat(a.warga.no_rumah) : '', a.is_ketua ? 'Ya' : '', a.catatan, a.aktif ? 'Ya' : 'Tidak']));
   lembar('Kegiatan', ['Tanggal', 'Judul', 'Lokasi', 'Keterangan', 'Estimasi', 'Realisasi'], db.kegiatan.map((k) => [k.tanggal, k.judul, k.lokasi, k.keterangan, k.estimasi, k.realisasi]));
   lembar('Video', ['Tanggal', 'Judul', 'Deskripsi', 'Link'], db.video.map((v) => [v.tanggal, v.judul, v.deskripsi, `https://youtu.be/${v.youtube_id}`]));

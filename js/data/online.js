@@ -1,6 +1,6 @@
 // Backend Supabase. Semua baca lewat get_portal_data, semua tulis lewat RPC.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261225-2';
-import { muat } from '../lib/cdn.js?v=20261225-2';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261225-6';
+import { muat } from '../lib/cdn.js?v=20261225-6';
 
 const KUNCI = 'kb7c_token_warga';
 const terjemah = (e) => {
@@ -16,11 +16,17 @@ const terjemah = (e) => {
 export async function buat() {
   await muat('supabase');
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const panggil = async (nama, args) => { const { data, error, status } = await sb.rpc(nama, args); if (error) throw Object.assign(new Error(terjemah(error)), { status }); return data; };
+  let dikunci = false;
+  const panggil = async (nama, args) => {
+    if (dikunci) throw new Error('Mode Uji Coba aktif: tidak ada yang dikirim ke Supabase.');
+    const { data, error, status } = await sb.rpc(nama, args); if (error) throw Object.assign(new Error(terjemah(error)), { status }); return data; };
   const token = () => localStorage.getItem(KUNCI);
   return {
     online: true,
     rpc: panggil,
+    /** Dipakai Mode Uji Coba: menolak semua panggilan database sampai halaman dimuat ulang. */
+    kunci() { dikunci = true; },
+    token,
     async data() {
       const { data: { session } } = await sb.auth.getSession();
       if (!session && !token()) return { ok: false };

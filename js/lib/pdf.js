@@ -1,7 +1,8 @@
 // Ekspor PDF resmi di sisi klien: kop surat, tabel, blok tanda tangan.
-import { muat } from './cdn.js?v=20261225-2';
-import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah } from './util.js?v=20261225-2';
-import { KANTONG, POS, STATUS_RONDA, bukuBesar, ringkasBulan, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, grupPada, rekapRonda, persen, jadwalRonda, jadwalPada, anggotaPada, JANGKAR_RONDA, terkunci, wajibIpl } from './logic.js?v=20261225-2';
+import { muat } from './cdn.js?v=20261225-6';
+import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah } from './util.js?v=20261225-6';
+import { KANTONG, POS, STATUS_RONDA, bukuBesar, ringkasBulan, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, jadwalRonda, jadwalPada, anggotaPada, JANGKAR_RONDA, terkunci, wajibIpl } from './logic.js?v=20261225-6';
+import { pencatat } from './laporan-ronda.js?v=20261225-6';
 
 const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
 const KREDIT = 'Dicetak dari blokc.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';
@@ -113,13 +114,34 @@ export async function pdfKuitansi(db, noKuitansi) {
   tandaTangan(c, db, 'Bendahara', p.tanggal_bayar); return simpan(c, `Kuitansi-${(kunciRumah(p.no_rumah) || p.nama).replace(/\W/g, '-')}-${noKuitansi}`);
 }
 // 3. Laporan absensi ronda per malam
+/** Font bawaan PDF hanya mengenal huruf Latin; emoji dan simbol lain dibuang agar tidak menjadi karakter acak. */
+const latin = (t) => String(t ?? '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[^\n\x20-\x7E\xA0-\xFF–—•…]/gu, '').replace(/ {2,}/g, ' ').replace(/ +(?=[.,;:!?])/g, '').trim();
+/** Satu halaman: bila isinya panjang, disusun ulang lebih rapat (k), lalu tanpa kolom tanda tangan. Regu yang luar biasa besar (di atas 35 orang) tetap dibuat terbaca walau lebih dari satu halaman. */
 export async function pdfAbsensi(db, tanggal) {
-  const c = await dokumen(db), g = grupPada(db, tanggal), petugas = petugasMalam(db, tanggal), setoran = petugas.map((p) => p.setoran).filter(Boolean);
-  judul(c, 'LAPORAN ABSENSI RONDA MALAM MINGGU', `${tglHari(tanggal)}, pukul 00.00–04.00 WIB — Group ${g}`);
-  tabel(c, 'A. Daftar Hadir', ['No', 'Nama', 'Alamat', 'Status', 'Kompensasi', 'Status Setoran', 'Catatan'], petugas.map((p, i) => [i + 1, p.nama + (p.ketua ? ' (Ketua)' : ''), p.warga?.no_rumah ? alamat(p.warga.no_rumah) : '-', p.status || 'Belum diisi', p.setoran ? rp(p.setoran.nominal) : '-', p.setoran ? (p.setoran.tanggal_terima ? `${p.setoran.status} (${tglPendek(p.setoran.tanggal_terima)})` : 'Belum diterima Bendahara') : '-', p.catatan || '-']),
-    { columnStyles: { 0: { halign: 'center', cellWidth: 10 }, ...kanan(4) }, didParseCell: warnai(3, { Hadir: HIJAU, Alfa: MERAH }) });
-  tabel(c, 'B. Ringkasan', [...STATUS_RONDA, 'Total Kompensasi', 'Diterima Bendahara'], [[...STATUS_RONDA.map((s) => petugas.filter((p) => p.status === s).length), rp(setoran.reduce((a, s) => a + s.nominal, 0)), rp(setoran.filter((s) => s.tanggal_terima).reduce((a, s) => a + s.nominal, 0))]], { styles: { halign: 'center', fontSize: 9, cellPadding: 2, lineColor: [205, 212, 222], lineWidth: .15, textColor: [30, 41, 59] }, headStyles: { fillColor: NAVY, textColor: 255, halign: 'center' } });
-  tandaTangan(c, db, 'Keamanan', tanggal); return simpan(c, `Absensi-Ronda-${tanggal}-Group-${g}`);
+  let c; for (const [k, ttd] of [[1, 1], [.88, 1], [.76, 1], [.76, 0], [.64, 0], [.54, 0], [.76, 1]]) { c = await susunAbsensi(db, tanggal, k, ttd); if (c.doc.getNumberOfPages() === 1) break; }
+  return simpan(c, `Absensi-Ronda-Group-${grupPada(db, tanggal)}-${tanggal}`);
+}
+async function susunAbsensi(db, tanggal, k, ttd) {
+  const c = await dokumen(db), { doc, W, H, m } = c, L = W - 2 * m, petugas = petugasMalam(db, tanggal), r = rekapMalam(db, petugas), malam = malamRonda(db, tanggal);
+  const ruang = (tinggi) => { if (c.y + tinggi > H - 14) { doc.addPage(); c.y = 16; } };
+  judul(c, 'LAPORAN ABSENSI RONDA MALAM MINGGU', `Group ${grupPada(db, tanggal)} — ${tglHari(tanggal)}, pukul 00.00–04.00 WIB`);
+  tabel(c, '', ['No', 'Nama', 'Status', 'Kompensasi', 'Keterangan'], petugas.map((p, i) => [i + 1, latin(namaRumah(p.nama, p.warga?.no_rumah)) + (p.ketua ? ' - Ketua' : ''), p.status || 'Belum diisi', p.status === 'Kompensasi' ? rp(p.nominal) : '-', latin(p.catatan) || '-']),
+    { margin: { left: m, right: m, top: 16, bottom: 14 }, styles: { font: 'helvetica', fontSize: 9.5 * k, cellPadding: 2 * k, lineColor: [205, 212, 222], lineWidth: .15, textColor: [30, 41, 59], fillColor: false }, columnStyles: { 0: { halign: 'center', cellWidth: 11 }, 1: { cellWidth: 58 }, 2: { cellWidth: 26 }, ...kanan(3), 3: { halign: 'right', cellWidth: 27 } }, didParseCell: warnai(2, { Hadir: HIJAU, Alfa: MERAH, Kompensasi: [122, 88, 10] }) });
+  // Kotak rekapitulasi
+  c.y -= 2; const f = 9 * k, sel = [...STATUS_RONDA.map((s) => [s, r.jumlah[s]]), ['Belum diisi', r.belum]];
+  doc.setFont('helvetica', 'normal').setFontSize(f); const nama = r.kompensasi.length ? doc.splitTextToSize(`Warga kompensasi: ${r.kompensasi.map((p) => latin(namaRumah(p.nama, p.warga?.no_rumah))).join(', ')}.${r.diterima ? ` Sudah diterima Bendahara ${rp(r.diterima)}.` : ''}`, L - 10) : [], tinggi = 36 * k + nama.length * 4.2 * k + (nama.length ? 2 : 0);
+  ruang(tinggi); let y = c.y; doc.setFillColor(238, 243, 251).setDrawColor(...NAVY).setLineWidth(.6).roundedRect(m, y, L, tinggi, 2, 2, 'FD');
+  doc.setFont('helvetica', 'bold').setFontSize(10.5 * k).setTextColor(...NAVY).text('REKAPITULASI KEHADIRAN & TOTAL KOMPENSASI', m + 5, y += 6.5 * k);
+  sel.forEach(([l, n], i) => { const x = m + L / 6 * (i + .5); doc.setFont('helvetica', 'bold').setFontSize(14 * k).setTextColor(...NAVY).text(String(n), x, y + 8.5 * k, { align: 'center' }); doc.setFont('helvetica', 'normal').setFontSize(8.5 * k).setTextColor(60, 70, 85).text(l, x, y + 12.8 * k, { align: 'center' }); });
+  y += 17 * k; doc.setDrawColor(...EMAS).setLineWidth(.4).line(m + 5, y, W - m - 5, y); y += 7.5 * k;
+  doc.setFont('helvetica', 'bold').setFontSize(10.5 * k).setTextColor(30, 41, 59).text('Total Uang Kompensasi', m + 5, y); doc.setFontSize(13 * k).setTextColor(...NAVY).text(`${latin(r.rumus.replace('×', 'x'))} = ${rp(r.total)}`, W - m - 5, y, { align: 'right' });
+  if (nama.length) doc.setFont('helvetica', 'normal').setFontSize(f).setTextColor(60, 70, 85).text(nama, m + 5, y + 6 * k, { lineHeightFactor: 1.3 });
+  c.y += tinggi + 7 * k;
+  const umum = latin(malam.catatan_umum);
+  if (umum) { doc.setFont('helvetica', 'normal').setFontSize(9.5 * k); const b = doc.splitTextToSize(umum, L); ruang(6 + b.length * 4.6 * k); doc.setFont('helvetica', 'bold').setTextColor(...NAVY).text('Catatan Umum Ronda', m, c.y); doc.setFont('helvetica', 'normal').setTextColor(30, 41, 59).text(b, m, c.y + 5 * k, { lineHeightFactor: 1.35 }); c.y += (8 + b.length * 4.6) * k; }
+  const oleh = pencatat(malam); if (oleh.length) { ruang(oleh.length * 5); doc.setFont('helvetica', 'italic').setFontSize(9 * k).setTextColor(...ABU).text(oleh.map(latin), m, c.y + 1, { lineHeightFactor: 1.4 }); c.y += oleh.length * 5 * k + 5; }
+  if (ttd) { c.y += 3; tandaTangan(c, db, 'Keamanan', tanggal); }
+  return c;
 }
 // 4. Rekap tahunan ronda + satu putaran jadwal rotasi
 export async function pdfRekapRonda(db, tahun, mulai, hariIni) {
