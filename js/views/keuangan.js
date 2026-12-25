@@ -1,9 +1,9 @@
-import { alamatNama, html, ikon, rp, tglPendek, namaBulan, rangkumBulan, waktuWIB, bulanDari } from '../lib/util.js?v=20261225-22';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi } from '../lib/ui.js?v=20261225-22';
-import { store, hariIni, muatTahun, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261225-22';
-import { app, kerjakan, tanggalInput, tahunKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261225-22';
-import { KANTONG, POS, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, kewajibanBulan, saldo, terkunci, totalGaji } from '../lib/logic.js?v=20261225-22';
-import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261225-22';
+import { alamatNama, html, ikon, rp, tglPendek, namaBulan, rangkumBulan, waktuWIB, bulanDari } from '../lib/util.js?v=20261225-23';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi } from '../lib/ui.js?v=20261225-23';
+import { store, hariIni, muatTahun, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261225-23';
+import { app, kerjakan, tanggalInput, tahunKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261225-23';
+import { KANTONG, POS, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, kewajibanBulan, saldo, terkunci, totalGaji } from '../lib/logic.js?v=20261225-23';
+import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261225-23';
 
 const v = { tahun: null, bulan: '', kantong: '', urut: '', tampil: 50 };
 const KATEGORI = ['Gaji Keamanan', 'Lampu Jalan', 'Fasum', 'Kebersihan', 'Acara Warga', 'Sosial', 'Donasi', 'Operasional Ronda', 'Administrasi', 'Lainnya'];
@@ -17,7 +17,7 @@ const barisSaldo = (judul, ket, n) => html`<div class="baris-saldo"><div class="
 /** Seperti rekening koran: saldo pindahan, tiap mutasi dengan saldo berjalannya, lalu saldo akhir. */
 function arus() {
   const db = store.db, th = tahun(), tunggu = perluTahun(th), b = v.bulan, kunci = b && terkunci(db, b);
-  const saring = html`<div class="flex flex-wrap gap-2 mb-3">${pilihTahun()}${pilihBulan(true)}${pilih('pilih-kantong', 'kantong', v.kantong, [['', 'Semua kantong'], ...POS.map((k) => [k, KANTONG[k].nama])], 'Pilih kantong dana')}${pilih('pilih-urut', 'urut', v.urut, [['', 'Terlama dulu'], ['baru', 'Terbaru dulu']], 'Urutan')}${kunci && html`<span class="cap cap-navy">${ikon('lock', 'w-4 h-4')}Buku ditutup</span>`}</div>`;
+  const saring = html`<div class="saring-kas">${pilihTahun()}${pilihBulan(true)}${pilih('pilih-kantong', 'kantong', v.kantong, [['', 'Semua kantong'], ...POS.map((k) => [k, KANTONG[k].nama])], 'Pilih kantong dana')}${pilih('pilih-urut', 'urut', v.urut, [['', 'Terlama dulu'], ['baru', 'Terbaru dulu']], 'Urutan')}${kunci && html`<span class="cap cap-navy">${ikon('lock', 'w-4 h-4')}Buku ditutup</span>`}</div>`;
   if (tunggu) return html`${saring}${tunggu}`;
   const setahun = ringkasTahun(db, th).kantong, t = jumlahKas(setahun, v.kantong), r = b ? ringkasBulan(db, b) : setahun, j = jumlahKas(r), p = b ? jumlahKas(r, v.kantong) : t;
   const semua = mutasiTahun(db, th, v.kantong).filter((e) => !b || bulanDari(e.tanggal) === b); if (v.urut === 'baru') semua.reverse();
@@ -31,7 +31,7 @@ function arus() {
       ${sisa > 0 && html`<div class="justify-center"><button class="tombol tombol-garis" data-act="lagi">${ikon('chevron-down')}Tampilkan ${Math.min(sisa, 100)} mutasi berikutnya (sisa ${sisa})</button></div>`}${v.urut === 'baru' ? awal : akhir}</div></div>`;
 }
 function kewajiban() {
-  const db = store.db, saring = html`<div class="flex flex-wrap gap-2 mb-3">${pilihTahun()}${pilihBulan()}</div>`, tunggu = perluTahun(tahun()); if (tunggu) return html`${saring}${tunggu}`;
+  const db = store.db, saring = html`<div class="saring-kas">${pilihTahun()}${pilihBulan()}</div>`, tunggu = perluTahun(tahun()); if (tunggu) return html`${saring}${tunggu}`;
   const b = bulan();
   return html`${saring}<div class="grid gap-3 lg:grid-cols-3">${kewajibanBulan(db, b).map((k) => html`<div class="kartu dana w-${KANTONG[k.kantong].warna} flex flex-col"><div class="flex items-center gap-3"><span class="dana-ikon">${ikon({ gaji: 'shield-check', sampah: 'trash-2', rukem: 'heart-handshake' }[k.jenis])}</span><h2>${k.nama}</h2></div><p class="nilai angka mt-3">${rp(k.nominal)}</p>
     <p class="text-[15px] text-slate-600 mt-1 mb-4">${k.jenis === 'gaji' ? `${db.settings.jumlah_petugas} orang × ${rp(db.settings.gaji_per_orang)}, utuh tanpa potongan.` : k.bayar ? 'Jumlah yang sudah disetor.' : `Porsi IPL ${namaBulan(b)} ${rp(k.hitung.bulanIni)}${k.hitung.susulan > 0 ? ` ditambah susulan bulan sebelumnya ${rp(k.hitung.susulan)}` : ''}.`} Memotong ${KANTONG[k.kantong].nama}.</p>
@@ -40,7 +40,7 @@ function kewajiban() {
     <p class="catatan mt-3">IPL yang dibayar di muka tetap disimpan untuk bulannya, dan IPL yang telat dibayar ikut masuk ke setoran berikutnya.</p>`;
 }
 const tutup = () => {
-  const db = store.db, saring = html`<div class="mb-3">${pilihTahun()}</div>`, tunggu = perluTahun(tahun()); if (tunggu) return html`${saring}${tunggu}`;
+  const db = store.db, saring = html`<div class="saring-kas">${pilihTahun()}</div>`, tunggu = perluTahun(tahun()); if (tunggu) return html`${saring}${tunggu}`;
   return html`${saring}<p class="catatan mb-3">Menutup buku mengunci semua transaksi dan pembayaran IPL yang dicatat pada bulan itu. Tunggakan bulan tertutup tetap bisa dibayar dan masuk ke bulan yang masih terbuka. Hanya Admin yang bisa membuka kembali.</p>
   <div class="kartu kartu-rapat daftar">${daftarBulan(tahun()).map((b) => { const t = db.tutup_buku.find((x) => x.bulan === b); return html`<div class="flex-wrap"><div class="flex-1 min-w-[180px]"><p class="font-bold text-navy">${namaBulan(b)}</p><p class="text-sm text-slate-600">${t ? `Ditutup oleh ${t.ditutup_oleh}, ${waktuWIB(t.ditutup_pada)}` : 'Masih terbuka'}</p></div><button class="tombol tombol-garis tombol-kecil" data-act="laporan" data-bulan="${b}">${ikon('file-down')}PDF</button>
     ${t ? adalahAdmin() ? html`<button class="tombol tombol-garis tombol-kecil" data-act="bukaBuku" data-bulan="${b}">${ikon('lock-open')}Buka kembali</button>` : html`<span class="cap cap-navy">${ikon('lock', 'w-4 h-4')}Terkunci</span>` : bolehTutupBuku() && html`<button class="tombol tombol-utama tombol-kecil" data-act="tutupBuku" data-bulan="${b}">${ikon('lock')}Tutup Buku</button>`}</div>`; })}</div>`;

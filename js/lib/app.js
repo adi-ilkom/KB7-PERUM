@@ -1,7 +1,7 @@
 // Penghubung tampilan <-> data, dipasang oleh main.js.
-import { store, rpc, muatData, muatTahun, tahunSiap, hariIni } from '../data/store.js?v=20261225-22';
-import { toast, kosong } from './ui.js?v=20261225-22';
-import { html, bulanDari, tambahBulan } from './util.js?v=20261225-22';
+import { store, rpc, muatData, muatTahun, tahunSiap, hariIni } from '../data/store.js?v=20261225-23';
+import { toast, kosong } from './ui.js?v=20261225-23';
+import { html, bulanDari, tambahBulan } from './util.js?v=20261225-23';
 export const app = { gambar() {}, pergi: (h) => { location.hash = '#/' + h; } };
 /** Jalankan RPC lalu muat ulang data & layar. Galat dilempar ke pemanggil. */
 export async function kerjakan(nama, args, pesan, aksi) {
