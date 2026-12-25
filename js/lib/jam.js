@@ -1,5 +1,5 @@
 // Jam WIB berjalan dan sapaan menurut waktu, dipakai halaman masuk & dashboard.
-import { html, tglHari, hariIniWIB } from './util.js';
+import { html, tglHari, hariIniWIB } from './util.js?v=20261225-1';
 
 const PUTARAN = 40; // detik untuk satu putaran teks berjalan
 const FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });

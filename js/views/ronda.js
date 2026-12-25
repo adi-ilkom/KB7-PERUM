@@ -1,12 +1,12 @@
-import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, alamat, labelAlamat, namaRumah } from '../lib/util.js';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js';
-import { store, hariIni, adalahAdmin, bolehKeuangan, bolehRonda } from '../data/store.js';
-import { app, kerjakan } from '../lib/app.js';
-import { STATUS_RONDA, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js';
-import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js';
-import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js';
-import { kotakSetoran, terimaSetoran } from './beranda.js';
-import acak from './acak-ronda.js';
+import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, alamat, labelAlamat, namaRumah } from '../lib/util.js?v=20261225-1';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-1';
+import { store, hariIni, adalahAdmin, bolehKeuangan, bolehRonda } from '../data/store.js?v=20261225-1';
+import { app, kerjakan } from '../lib/app.js?v=20261225-1';
+import { STATUS_RONDA, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-1';
+import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-1';
+import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-1';
+import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-1';
+import acak from './acak-ronda.js?v=20261225-1';
 
 const v = { tinggi: 0, malam: null, tahun: null, draf: {}, geser: 0 };
 const tglTahun = () => [...new Set([hariIni().slice(0, 4), '2027', ...store.db.absensi.map((a) => a.tanggal.slice(0, 4))])].sort();
@@ -68,11 +68,13 @@ function poster() {
     ${lama && html`<div class="catatan mb-3">Poster ini berlaku mulai ${tglHari(jadwalAktif(db).mulai)}. Sebelum tanggal itu, ronda masih memakai susunan lama di tab Jadwal.</div>`}
     <div id="poster-aktif" class="bingkai-poster mx-auto max-w-[760px]" role="img" aria-label="Poster jadwal ronda. Isi yang sama ada di Daftar & Jadwal." style="height:${v.tinggi}px"></div>`;
 }
+const absensiBerubah = () => Object.values(v.draf).some((d) => Object.keys(d).length);
 const tabUtama = (aktif) => html`<nav class="tab-utama" aria-label="Tampilan ronda">${[['jadwal', 'Daftar & Jadwal', 'list'], ['poster', 'Poster Jadwal', 'image']].map(([k, l, i]) => html`<a href="#/ronda/${k}" ${(k === 'poster') === (aktif === 'poster') && html`aria-current="page"`}>${ikon(i)}${l}</a>`)}</nav>`;
 const membuat = () => adalahAdmin() && location.hash.endsWith('/acak');
 const TAB = { jadwal, absensi, kompensasi, anggota, rekap };
 export default {
-  kotor: () => acak.kotor() || Object.values(v.draf).some((d) => Object.keys(d).length),
+  belumSimpan: () => acak.belumSimpan() || absensiBerubah(),
+  kotor: () => acak.kotor() || absensiBerubah(),
   render(sub) {
     if (membuat()) return acak.render();
     if (!TAB[sub] && sub !== 'poster') sub = 'jadwal'; const n = store.db.setoran.filter((s) => s.status === TITIP).length;

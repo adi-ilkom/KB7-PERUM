@@ -1,6 +1,6 @@
 // Backend Supabase. Semua baca lewat get_portal_data, semua tulis lewat RPC.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js';
-import { muat } from '../lib/cdn.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261225-1';
+import { muat } from '../lib/cdn.js?v=20261225-1';
 
 const KUNCI = 'kb7c_token_warga';
 const terjemah = (e) => {

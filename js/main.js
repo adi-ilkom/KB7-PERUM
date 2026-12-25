@@ -1,21 +1,21 @@
-import { html, ikon, tgl } from './lib/util.js';
-import { gambarIkon, dialog, sibuk } from './lib/ui.js';
-import { app } from './lib/app.js';
-import { jam, jalankanJam } from './lib/jam.js';
-import { tombolTema, gantiTema } from './lib/tema.js';
-import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js';
-import { store, ONLINE, mulaiStore, muatData, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js';
-import { LABEL_PERAN, TITIP } from './lib/logic.js';
-import gerbang from './views/gerbang.js';
-import beranda from './views/beranda.js';
-import keuangan from './views/keuangan.js';
-import ipl from './views/ipl.js';
-import warga from './views/warga.js';
-import ronda from './views/ronda.js';
-import kegiatan from './views/kegiatan.js';
-import pembayaran from './views/pembayaran.js';
-import riwayat from './views/riwayat.js';
-import pengaturan from './views/pengaturan.js';
+import { html, ikon, tgl } from './lib/util.js?v=20261225-1';
+import { gambarIkon, dialog, sibuk, toast } from './lib/ui.js?v=20261225-1';
+import { app } from './lib/app.js?v=20261225-1';
+import { jam, jalankanJam } from './lib/jam.js?v=20261225-1';
+import { tombolTema, gantiTema } from './lib/tema.js?v=20261225-1';
+import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-1';
+import { store, ONLINE, mulaiStore, muatData, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-1';
+import { LABEL_PERAN, TITIP } from './lib/logic.js?v=20261225-1';
+import gerbang from './views/gerbang.js?v=20261225-1';
+import beranda from './views/beranda.js?v=20261225-1';
+import keuangan from './views/keuangan.js?v=20261225-1';
+import ipl from './views/ipl.js?v=20261225-1';
+import warga from './views/warga.js?v=20261225-1';
+import ronda from './views/ronda.js?v=20261225-1';
+import kegiatan from './views/kegiatan.js?v=20261225-1';
+import pembayaran from './views/pembayaran.js?v=20261225-1';
+import riwayat from './views/riwayat.js?v=20261225-1';
+import pengaturan from './views/pengaturan.js?v=20261225-1';
 
 const RUTE = { beranda, ipl, keuangan, ronda, warga, kegiatan, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['kegiatan', 'Kegiatan', 'megaphone'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
@@ -49,6 +49,8 @@ function gambar() {
   if (fokus) { const e = document.getElementById(fokus[0]); e?.focus({ preventScroll: true }); if (fokus[1] != null) try { e.setSelectionRange(fokus[1], fokus[1]); } catch { /* bukan isian teks */ } }
 }
 app.gambar = gambar;
+// Pembaruan otomatis (js/versi.js) menunggu selama ada isian yang akan hilang bila halaman dimuat ulang.
+if (window.PORTAL) window.PORTAL.belumSimpan = () => Object.values(RUTE).some((h) => h.belumSimpan?.());
 
 const UMUM = {
   tema: gantiTema,
@@ -76,7 +78,7 @@ document.addEventListener('visibilitychange', async () => {
 });
 
 async function mulai() {
-  try { await mulaiStore(); await muatData(); if (document.readyState === 'loading') await new Promise((ok) => document.addEventListener('DOMContentLoaded', ok)); gambar(); } catch (e) {
+  try { await mulaiStore(); await muatData(); if (document.readyState === 'loading') await new Promise((ok) => document.addEventListener('DOMContentLoaded', ok)); gambar(); window.PORTAL?.siap?.(toast); } catch (e) {
     console.error(e);
     akar.innerHTML = html`<div class="memuat"><img src="assets/logo-blok-c.png" width="96" height="96" alt=""><p class="text-center px-6">${e.message}</p><button class="tombol tombol-utama" id="ulang">Coba lagi</button></div>`;
     document.getElementById('ulang').onclick = () => location.reload();

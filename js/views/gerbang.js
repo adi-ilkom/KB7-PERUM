@@ -1,10 +1,10 @@
-import { html, ikon } from '../lib/util.js';
-import { ONLINE, store, muatData } from '../data/store.js';
-import { gambarIkon } from '../lib/ui.js';
-import { jam, sapaan } from '../lib/jam.js';
-import { tombolTema } from '../lib/tema.js';
-import { kredit, tautanTentang } from '../lib/kredit.js';
-import { app } from '../lib/app.js';
+import { html, ikon } from '../lib/util.js?v=20261225-1';
+import { ONLINE, store, muatData } from '../data/store.js?v=20261225-1';
+import { gambarIkon } from '../lib/ui.js?v=20261225-1';
+import { jam, sapaan } from '../lib/jam.js?v=20261225-1';
+import { tombolTema } from '../lib/tema.js?v=20261225-1';
+import { kredit, tautanTentang } from '../lib/kredit.js?v=20261225-1';
+import { app } from '../lib/app.js?v=20261225-1';
 let cara = 'warga', galat = '', username = '';
 async function masuk(kerja) {
   galat = '';

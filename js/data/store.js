@@ -1,13 +1,13 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
-import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai } from '../lib/logic.js';
-import { hariIniWIB, urutRumah } from '../lib/util.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-1';
+import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai } from '../lib/logic.js?v=20261225-1';
+import { hariIniWIB, urutRumah } from '../lib/util.js?v=20261225-1';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
 export const store = { db: null, peran: null, nama: '', backend: null };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js')).buat() : await (await import('./demo.js')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261225-1')).buat() : await (await import('./demo.js?v=20261225-1')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 

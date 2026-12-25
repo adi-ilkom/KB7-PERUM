@@ -1,6 +1,6 @@
 // Mode Terang / Gelap. Terang adalah bawaan; pilihan disimpan di browser.
 // Nilai awal dipasang skrip kecil di index.html agar layar tidak berkedip.
-import { html, ikon } from './util.js';
+import { html, ikon } from './util.js?v=20261225-1';
 
 const KUNCI = 'kb7c_tema', akar = document.documentElement;
 const gelap = () => akar.dataset.tema === 'gelap';

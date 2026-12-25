@@ -1,10 +1,10 @@
-import { html, ikon, rp, rangkumBulan, tambahBulan, linkWA, salin, unduhBlob, alamat, alamatNama } from '../lib/util.js';
-import { kepala, kosong, toast } from '../lib/ui.js';
-import { store, adalahAdmin } from '../data/store.js';
-import { app, bulanKini } from '../lib/app.js';
-import { jepitMulai, wajibIpl, iplDari, jumlahTarif } from '../lib/logic.js';
-import { qrisDinamis, periksaQris } from '../lib/qris.js';
-import { muat } from '../lib/cdn.js';
+import { html, ikon, rp, rangkumBulan, tambahBulan, linkWA, salin, unduhBlob, alamat, alamatNama } from '../lib/util.js?v=20261225-1';
+import { kepala, kosong, toast } from '../lib/ui.js?v=20261225-1';
+import { store, adalahAdmin } from '../data/store.js?v=20261225-1';
+import { app, bulanKini } from '../lib/app.js?v=20261225-1';
+import { jepitMulai, wajibIpl, iplDari, jumlahTarif } from '../lib/logic.js?v=20261225-1';
+import { qrisDinamis, periksaQris } from '../lib/qris.js?v=20261225-1';
+import { muat } from '../lib/cdn.js?v=20261225-1';
 
 const v = { rumah: '', jenis: 'ipl', n: 1 };
 const nominal = () => v.jenis === 'ipl' ? jumlahTarif(store.db, bulanBayar()).total : store.db.settings.kompensasi_ronda;

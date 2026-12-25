@@ -127,9 +127,11 @@ assets/     logo, favicon (sumber/ = logo asli resolusi penuh)
 css/app.css
 js/config.js          URL & kunci publik Supabase
 js/main.js            kerangka, navigasi, hak akses menu
+js/versi.js           pembaruan otomatis di browser warga
 js/data/              store, online (Supabase), demo (localStorage)
 js/demo/seed.js       data contoh fiktif
 js/lib/               logic (aturan bisnis), pdf, excel, qris, ui, util, cdn
 js/views/             satu file per halaman
+alat/versi.py         menaikkan nomor versi (wajib sebelum commit, lihat CLAUDE.md)
 supabase/schema.sql   tabel, RLS, RPC, data awal (hanya lokal, tidak di repositori)
 ```

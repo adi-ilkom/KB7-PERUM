@@ -1,15 +1,15 @@
 // Pembuat & pengacak jadwal ronda (khusus Admin). Semua berjalan di draf; jadwal yang dilihat
 // warga baru berubah setelah "Terapkan sebagai Jadwal Aktif". Haknya dijaga lagi di database.
-import { html, ikon, tgl, tglHari, tambahHari, hariKe, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js';
-import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js';
-import { store, hariIni } from '../data/store.js';
-import { app, kerjakan } from '../lib/app.js';
-import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, mingguTerdekat, pesertaRonda } from '../lib/logic.js';
-import { MAKS_REGU, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js';
-import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js';
+import { html, ikon, tgl, tglHari, tambahHari, hariKe, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js?v=20261225-1';
+import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js?v=20261225-1';
+import { store, hariIni } from '../data/store.js?v=20261225-1';
+import { app, kerjakan } from '../lib/app.js?v=20261225-1';
+import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, mingguTerdekat, pesertaRonda } from '../lib/logic.js?v=20261225-1';
+import { MAKS_REGU, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js?v=20261225-1';
+import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js?v=20261225-1';
 
-const KUNCI = 'kb7c_draf_ronda', v = { draf: null, pilih: null, cari: '', buka: false, tinggi: 0 };
-const simpanDraf = () => { try { localStorage.setItem(KUNCI, JSON.stringify(v.draf)); } catch { /* penyimpanan penuh atau diblokir: draf tetap ada selama halaman terbuka */ } };
+const KUNCI = 'kb7c_draf_ronda', v = { draf: null, pilih: null, cari: '', buka: false, tinggi: 0, gagalSimpan: false };
+const simpanDraf = () => { try { localStorage.setItem(KUNCI, JSON.stringify(v.draf)); v.gagalSimpan = false; } catch { v.gagalSimpan = true; /* penyimpanan penuh atau diblokir: draf tetap ada selama halaman terbuka */ } };
 const buangDraf = () => { v.draf = v.pilih = null; try { localStorage.removeItem(KUNCI); } catch { /* abaikan */ } };
 
 /** Minggu ronda terdekat yang belum punya absensi. */
@@ -90,6 +90,8 @@ const keMinggu = (t) => { const m = tambahHari(t, (7 - hariKe(t)) % 7); return m
 
 export default {
   kotor: () => !!v.draf,
+  // Draf tersimpan di perangkat dan kembali setelah dimuat ulang, kecuali penyimpanannya gagal.
+  belumSimpan: () => !!v.draf && v.gagalSimpan,
   render() {
     const d = draf(), p = peserta(), lepas = tanpaRumah();
     return html`${kepala('Buat / Acak Jadwal Ronda', 'Mode draf. Jadwal yang dilihat warga tidak berubah sampai Anda menerapkannya.', html`<a href="#/ronda/jadwal" class="tombol tombol-garis">${ikon('arrow-left')}Kembali ke Ronda</a>`)}
