@@ -1,2 +1,20 @@
-{ "name": "Portal Warga Kutabumi 7 Astina Blok C", "short_name": "Blok C KB7", "start_url": "./", "display": "standalone", "background_color": "#F8FAFC", "theme_color": "#0D2447",
-  "icons": [{ "src": "assets/logo-blok-c.png", "sizes": "512x512", "type": "image/png" }, { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }] }
+{
+  "id": "/",
+  "name": "Portal Warga Kutabumi 7 Astina Blok C",
+  "short_name": "Blok C KB7",
+  "description": "Portal transparansi kas, IPL, dan jadwal ronda warga Blok C.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F4F7FB",
+  "theme_color": "#0D2447",
+  "icons": [
+    { "src": "/assets/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/ikon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/assets/ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "prefer_related_applications": false,
+  "related_applications": [{ "platform": "webapp", "url": "https://blokc.adiputra.org/manifest.webmanifest" }]
+}

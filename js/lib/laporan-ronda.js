@@ -1,6 +1,6 @@
 // Isi laporan absensi ronda yang dipakai bersama oleh halaman Absensi, PDF, dan teks WhatsApp.
-import { rp, tglHari, waktuCatat, namaRumah } from './util.js?v=20261225-20';
-import { grupPada, malamRonda, petugasMalam, rekapMalam } from './logic.js?v=20261225-20';
+import { rp, tglHari, waktuCatat, namaRumah } from './util.js?v=20261225-21';
+import { grupPada, malamRonda, petugasMalam, rekapMalam } from './logic.js?v=20261225-21';
 
 /** Baris transparan "Dicatat oleh" dan, bila pernah dikoreksi pengurus, "Dikoreksi oleh". */
 export const pencatat = (m) => [m.diisi_oleh && ['Dicatat oleh', m.diisi_oleh, m.diisi_pada], m.dikoreksi_oleh && ['Dikoreksi oleh', m.dikoreksi_oleh, m.dikoreksi_pada]].filter(Boolean).map(([l, n, w]) => `${l}: ${n}${w ? ` • ${waktuCatat(w)}` : ''}`);

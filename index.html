@@ -5,13 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Portal Warga — Kutabumi 7 Astina Blok C</title>
 <meta name="description" content="Portal transparansi warga Perumahan Kutabumi 7 Astina Blok C, RT 002/RW 016.">
-<meta name="versi" content="20261225-20">
+<meta name="versi" content="20261225-21">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#0D2447">
+<meta name="theme-color" content="#F4F7FB">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Blok C KB7">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="only light">
 <link rel="icon" type="image/png" href="assets/favicon.png">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +23,9 @@
 <script>
   // Selalu Mode Terang sampai pengguna memilih sendiri; setelan gelap HP/browser sengaja tidak diikuti.
   try { document.documentElement.dataset.tema = localStorage.getItem('kb7c_tema') === 'gelap' ? 'gelap' : 'terang'; } catch { document.documentElement.dataset.tema = 'terang'; }
+  if (document.documentElement.dataset.tema === 'gelap') document.querySelector('meta[name=theme-color]').content = '#0D1D3A';
+  // Tawaran pasang dari browser bisa datang sebelum modul siap; dipakai js/lib/pwa.js.
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.TAWARAN_PASANG = e; }, { once: true });
 </script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>
@@ -26,10 +33,10 @@
     textColor: { navy: 'var(--judul)', hijau: 'var(--hijau-teks)', slate: { 500: 'var(--redup)', 600: 'var(--redup)', 700: 'var(--teks-2)' }, red: { 700: 'var(--merah-teks)' } },
     backgroundColor: { white: 'var(--kartu)', navy: 'var(--utama)' }, borderColor: { slate: { 200: 'var(--garis)' } }, fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] } } } };
 </script>
-<link rel="stylesheet" href="css/app.css?v=20261225-20">
-<script defer src="js/versi.js?v=20261225-20"></script>
+<link rel="stylesheet" href="css/app.css?v=20261225-21">
+<script defer src="js/versi.js?v=20261225-21"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js" integrity="sha384-pCpzBAhbUvzob+JhWwO2IDuVvjbxosYZPe/7lSsOKZkaFA1ZrCfu4oSgZrj69AXt" crossorigin="anonymous"></script>
-<script type="module" src="js/main.js?v=20261225-20"></script>
+<script type="module" src="js/main.js?v=20261225-21"></script>
 </head>
 <body>
 <div id="app"><div class="memuat"><img src="assets/logo-blok-c.png" width="96" height="96" alt=""><p>Memuat portal warga…</p></div></div>

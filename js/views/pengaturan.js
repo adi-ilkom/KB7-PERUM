@@ -1,13 +1,13 @@
-import { html, ikon, rp, namaBulan } from '../lib/util.js?v=20261225-20';
-import { kepala, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-20';
-import { store, ONLINE, hariIni, muatData, dataLengkap } from '../data/store.js?v=20261225-20';
-import { app, kerjakan, bulanKini } from '../lib/app.js?v=20261225-20';
-import { KANTONG, POS, totalGaji, tarifIpl } from '../lib/logic.js?v=20261225-20';
-import { periksaQris } from '../lib/qris.js?v=20261225-20';
-import { kartuAkun, aksiAkun } from './akun.js?v=20261225-20';
-import { kartuUji } from './uji.js?v=20261225-20';
-import { kartuKapasitas, cekKapasitas, aksiKapasitas } from './kapasitas.js?v=20261225-20';
-import { backupExcel } from '../lib/excel.js?v=20261225-20';
+import { html, ikon, rp, namaBulan } from '../lib/util.js?v=20261225-21';
+import { kepala, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-21';
+import { store, ONLINE, hariIni, muatData, dataLengkap } from '../data/store.js?v=20261225-21';
+import { app, kerjakan, bulanKini } from '../lib/app.js?v=20261225-21';
+import { KANTONG, POS, totalGaji, tarifIpl } from '../lib/logic.js?v=20261225-21';
+import { periksaQris } from '../lib/qris.js?v=20261225-21';
+import { kartuAkun, aksiAkun } from './akun.js?v=20261225-21';
+import { kartuUji } from './uji.js?v=20261225-21';
+import { kartuKapasitas, cekKapasitas, aksiKapasitas } from './kapasitas.js?v=20261225-21';
+import { backupExcel } from '../lib/excel.js?v=20261225-21';
 
 const blok = (judul, ket, baris, act, label = 'Ubah') => html`<section class="kartu"><div class="flex justify-between items-start gap-3"><h2>${judul}</h2>${act && html`<button class="tombol tombol-garis tombol-kecil" data-act="${act}">${label}</button>`}</div>${ket && html`<p class="text-[15px] text-slate-600 mt-1">${ket}</p>`}${baris && html`<dl class="grid gap-2 mt-3">${baris.map(([k, x]) => html`<div class="flex justify-between gap-4"><dt class="text-slate-600">${k}</dt><dd class="font-semibold text-right break-words min-w-0">${x || html`<span class="text-slate-500 font-normal">Belum diisi</span>`}</dd></div>`)}</dl>`}</section>`;
 const form = (judul, fields, cek) => formulir({ judul, fields, nilai: store.db.settings, simpan: async (n) => { cek?.(n); await kerjakan('simpan_pengaturan', { p: n }, 'Pengaturan tersimpan.'); } });

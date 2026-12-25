@@ -1,5 +1,5 @@
 // Komponen antarmuka bersama: ikon, toast, dialog, formulir.
-import { html, esc, ikon, angka, alamat, labelAlamat, namaBulan } from './util.js?v=20261225-20';
+import { html, esc, ikon, angka, alamat, labelAlamat, namaBulan } from './util.js?v=20261225-21';
 
 export const gambarIkon = (akar = document) => window.lucide?.createIcons({ root: akar, attrs: { 'stroke-width': 1.9 } });
 

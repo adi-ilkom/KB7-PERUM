@@ -4,7 +4,8 @@
     python alat/versi.py --cek   hanya memeriksa, keluar 1 bila ada yang tidak seragam
 
 Versi berbentuk TTTTBBHH-N (tanggal WIB). Sumbernya <meta name="versi"> di index.html; nomor yang sama
-dipasang sebagai ?v= pada CSS/JS lokal di index.html dan semua import antarmodul di js/.
+dipasang sebagai ?v= pada CSS/JS lokal di index.html dan semua import antarmodul di js/, serta menjadi
+nama cache di sw.js.
 Semua import WAJIB memakai nomor yang sama, karena alamat berbeda dianggap modul berbeda oleh browser.
 """
 import re, sys
@@ -13,7 +14,9 @@ from pathlib import Path
 
 AKAR = Path(__file__).resolve().parent.parent
 INDEX = AKAR / 'index.html'
+SW = AKAR / 'sw.js'
 META = re.compile(r'(<meta name="versi" content=")([^"]*)(")')
+VERSI_SW = re.compile(r"(const VERSI = ')([^']*)(')")
 ASET = re.compile(r'((?:href|src)=")((?:css|js)/[^"?]+\.(?:css|js))(\?v=[^"]*)?(")')
 IMPOR = re.compile(r'''((?:\bfrom|\bimport)\s*\(?\s*)(['"])(\.{1,2}/[^'"?]+\.js)(\?v=[^'"]*)?\2''')
 
@@ -26,6 +29,8 @@ def pasang(p, teks, versi):
     if p == INDEX:
         teks = META.sub(lambda m: m[1] + versi + m[3], teks)
         return ASET.sub(lambda m: f'{m[1]}{m[2]}?v={versi}{m[4]}', teks)
+    if p == SW:
+        return VERSI_SW.sub(lambda m: m[1] + versi + m[3], teks)
     return IMPOR.sub(lambda m: f'{m[1]}{m[2]}{m[3]}?v={versi}{m[2]}', teks)
 
 
@@ -42,7 +47,7 @@ def utama():
         sys.exit('index.html tidak punya <meta name="versi">.')
     cek = '--cek' in sys.argv[1:]
     versi = m[2] if cek else berikutnya(m[2])
-    berkas = [INDEX, *(p for p in sorted((AKAR / 'js').rglob('*.js')) if '.asli.' not in p.name)]
+    berkas = [INDEX, SW, *(p for p in sorted((AKAR / 'js').rglob('*.js')) if '.asli.' not in p.name)]
     beda = []
     for p in berkas:
         lama = baca(p)

@@ -1,21 +1,22 @@
-import { html, ikon, tgl } from './lib/util.js?v=20261225-20';
-import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261225-20';
-import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261225-20';
-import { jam, jalankanJam } from './lib/jam.js?v=20261225-20';
-import { tombolTema, gantiTema } from './lib/tema.js?v=20261225-20';
-import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-20';
-import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-20';
-import { pitaUji, tombolUji, aksiUji } from './views/uji.js?v=20261225-20';
-import gerbang from './views/gerbang.js?v=20261225-20';
-import beranda from './views/beranda.js?v=20261225-20';
-import keuangan from './views/keuangan.js?v=20261225-20';
-import ipl from './views/ipl.js?v=20261225-20';
-import warga from './views/warga.js?v=20261225-20';
-import ronda from './views/ronda.js?v=20261225-20';
-import kegiatan from './views/kegiatan.js?v=20261225-20';
-import pembayaran from './views/pembayaran.js?v=20261225-20';
-import riwayat from './views/riwayat.js?v=20261225-20';
-import pengaturan from './views/pengaturan.js?v=20261225-20';
+import { html, ikon, tgl } from './lib/util.js?v=20261225-21';
+import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261225-21';
+import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261225-21';
+import { jam, jalankanJam } from './lib/jam.js?v=20261225-21';
+import { tombolTema, gantiTema, warnaStatus } from './lib/tema.js?v=20261225-21';
+import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261225-21';
+import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-21';
+import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-21';
+import { pitaUji, tombolUji, aksiUji } from './views/uji.js?v=20261225-21';
+import gerbang from './views/gerbang.js?v=20261225-21';
+import beranda from './views/beranda.js?v=20261225-21';
+import keuangan from './views/keuangan.js?v=20261225-21';
+import ipl from './views/ipl.js?v=20261225-21';
+import warga from './views/warga.js?v=20261225-21';
+import ronda from './views/ronda.js?v=20261225-21';
+import kegiatan from './views/kegiatan.js?v=20261225-21';
+import pembayaran from './views/pembayaran.js?v=20261225-21';
+import riwayat from './views/riwayat.js?v=20261225-21';
+import pengaturan from './views/pengaturan.js?v=20261225-21';
 
 const RUTE = { beranda, ipl, keuangan, ronda, warga, kegiatan, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['kegiatan', 'Kegiatan', 'megaphone'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
@@ -27,7 +28,7 @@ let tampil = gerbang;
 const menu = (aktif) => {
   const titip = store.db.lintas.titip.length;
   return html`<nav class="menu" aria-label="Menu utama">${MENU.filter(([r]) => boleh(r)).map(([r, l, i]) => html`<a href="#/${r}" ${r === aktif && html`aria-current="page"`}>${ikon(i)}<span>${l}</span>${r === 'ronda' && titip && bolehKeuangan() ? html`<span class="hitungan" title="Setoran menunggu konfirmasi">${titip}</span>` : ''}</a>`)}</nav>
-  <div class="menu mt-auto pt-4">${tombolUji()}<p class="px-3 pb-2 text-sm text-slate-600">Masuk sebagai<br><b class="text-navy">${store.jabatan}</b></p><button type="button" data-act="keluar">${ikon('log-out')}<span>${store.uji ? 'Keluar & Reset Uji Coba' : 'Keluar'}</span></button></div>`;
+  <div class="menu mt-auto pt-4">${tombolPasang()}${tombolUji()}<p class="px-3 pb-2 text-sm text-slate-600">Masuk sebagai<br><b class="text-navy">${store.jabatan}</b></p><button type="button" data-act="keluar">${ikon('log-out')}<span>${store.uji ? 'Keluar & Reset Uji Coba' : 'Keluar'}</span></button></div>`;
 };
 const pita = () => !ONLINE && html`<div class="pita">Mode Preview Lokal (Hubungkan Supabase untuk sinkronisasi online). Data contoh, tanggal simulasi ${tgl(hariIni())}.</div>`;
 
@@ -73,7 +74,7 @@ function gambar() {
       <div class="rangka"><aside class="sisi">${menu(r)}</aside><div><main class="utama" id="utama" tabindex="-1">${isiHalaman(sub)}</main><footer class="kaki">${kredit()} <span class="whitespace-nowrap">• ${tautanTentang()}</span></footer>${kakiCetak()}</div></div>
       <nav class="bawah" aria-label="Navigasi bawah">${bawah.map(([a, l, i]) => html`<a href="#/${a}" ${a === r && html`aria-current="page"`}>${ikon(i, 'w-6 h-6')}${l}</a>`)}<button type="button" data-act="menu">${ikon('menu', 'w-6 h-6')}Menu</button></nav>`;
   }
-  kunciLayar(!store.db); gambarIkon(akar); ukurKepala(); jalankanJam(jamBerubah); tampil.setelah?.(akar);
+  kunciLayar(!store.db); warnaStatus(); gambarIkon(akar); ukurKepala(); jalankanJam(jamBerubah); tampil.setelah?.(akar);
   const tab = akar.querySelector('.subtab [aria-current]'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;
   for (const e of akar.querySelectorAll('[data-gulir]')) if (gulir[e.dataset.gulir] != null) [e.scrollLeft, e.scrollTop] = gulir[e.dataset.gulir];
   if (fokus) { const e = document.getElementById(fokus[0]); e?.focus({ preventScroll: true }); if (fokus[1] != null) try { e.setSelectionRange(fokus[1], fokus[1]); } catch { /* bukan isian teks */ } }
@@ -83,11 +84,11 @@ app.gambar = gambar;
 if (window.PORTAL) window.PORTAL.belumSimpan = () => store.uji || Object.values(RUTE).some((h) => h.belumSimpan?.());
 
 const UMUM = {
-  tema: gantiTema, ...aksiUji, ulangTahun,
+  tema: gantiTema, ...aksiUji, ulangTahun, pasang: () => pasangAplikasi(),
   tentang() { bukaTentang(); },
   async keluar() { if (store.uji) return aksiUji.ujiKeluar(); document.querySelector('dialog[open]')?.close(); await keluar(); history.replaceState(null, '', location.pathname); gambar(); },
   menu() {
-    const d = dialog({ judul: 'Menu', lebar: 'laci', isi: html`<div class="flex flex-col min-h-full">${menu(jalur().r)}</div>`, aksi: { keluar: UMUM.keluar, ujiMulai: UMUM.ujiMulai } });
+    const d = dialog({ judul: 'Menu', lebar: 'laci', isi: html`<div class="flex flex-col min-h-full">${menu(jalur().r)}</div>`, aksi: { keluar: UMUM.keluar, ujiMulai: UMUM.ujiMulai, pasang: (_, laci) => { laci.close(); return pasangAplikasi(); } } });
     d.addEventListener('click', (e) => { if (e.target.closest('a')) d.close(); });
   },
 };
@@ -115,4 +116,4 @@ async function mulai() {
     document.getElementById('ulang').onclick = () => location.reload();
   }
 }
-mulai();
+siapkanPwa(); mulai();
