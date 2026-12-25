@@ -1,22 +1,22 @@
-import { html, ikon, tgl } from './lib/util.js?v=20261225-8';
-import { gambarIkon, dialog, sibuk, toast } from './lib/ui.js?v=20261225-8';
-import { app } from './lib/app.js?v=20261225-8';
-import { jam, jalankanJam } from './lib/jam.js?v=20261225-8';
-import { tombolTema, gantiTema } from './lib/tema.js?v=20261225-8';
-import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-8';
-import { store, ONLINE, mulaiStore, muatData, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-8';
-import { TITIP } from './lib/logic.js?v=20261225-8';
-import { pitaUji, tombolUji, aksiUji } from './views/uji.js?v=20261225-8';
-import gerbang from './views/gerbang.js?v=20261225-8';
-import beranda from './views/beranda.js?v=20261225-8';
-import keuangan from './views/keuangan.js?v=20261225-8';
-import ipl from './views/ipl.js?v=20261225-8';
-import warga from './views/warga.js?v=20261225-8';
-import ronda from './views/ronda.js?v=20261225-8';
-import kegiatan from './views/kegiatan.js?v=20261225-8';
-import pembayaran from './views/pembayaran.js?v=20261225-8';
-import riwayat from './views/riwayat.js?v=20261225-8';
-import pengaturan from './views/pengaturan.js?v=20261225-8';
+import { html, ikon, tgl } from './lib/util.js?v=20261225-10';
+import { gambarIkon, dialog, sibuk, toast } from './lib/ui.js?v=20261225-10';
+import { app } from './lib/app.js?v=20261225-10';
+import { jam, jalankanJam } from './lib/jam.js?v=20261225-10';
+import { tombolTema, gantiTema } from './lib/tema.js?v=20261225-10';
+import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-10';
+import { store, ONLINE, mulaiStore, muatData, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-10';
+import { TITIP } from './lib/logic.js?v=20261225-10';
+import { pitaUji, tombolUji, aksiUji } from './views/uji.js?v=20261225-10';
+import gerbang from './views/gerbang.js?v=20261225-10';
+import beranda from './views/beranda.js?v=20261225-10';
+import keuangan from './views/keuangan.js?v=20261225-10';
+import ipl from './views/ipl.js?v=20261225-10';
+import warga from './views/warga.js?v=20261225-10';
+import ronda from './views/ronda.js?v=20261225-10';
+import kegiatan from './views/kegiatan.js?v=20261225-10';
+import pembayaran from './views/pembayaran.js?v=20261225-10';
+import riwayat from './views/riwayat.js?v=20261225-10';
+import pengaturan from './views/pengaturan.js?v=20261225-10';
 
 const RUTE = { beranda, ipl, keuangan, ronda, warga, kegiatan, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['kegiatan', 'Kegiatan', 'megaphone'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
@@ -36,6 +36,15 @@ const pita = () => !ONLINE && html`<div class="pita">Mode Preview Lokal (Hubungk
 const ukurKepala = () => { const h = store.uji && akar.querySelector('.atas')?.offsetHeight; h ? document.documentElement.style.setProperty('--atas', h + 'px') : document.documentElement.style.removeProperty('--atas'); };
 addEventListener('resize', ukurKepala);
 
+/** Halaman masuk dikunci pas satu layar; begitu masuk portal kuncinya langsung dilepas. */
+function kunciLayar(kunci) {
+  if (document.body.classList.contains('login-locked') === kunci) return;
+  for (const e of [document.documentElement, document.body]) e.classList.toggle('login-locked', kunci);
+  // Hanya di halaman masuk: keyboard HP ikut mengecilkan layar, sehingga tombol Masuk tetap terjangkau.
+  const v = document.querySelector('meta[name=viewport]'), k = ', interactive-widget=resizes-content'; v.content = v.content.replace(k, '') + (kunci ? k : '');
+  scrollTo(0, 0);
+}
+
 function gambar() {
   // Pertahankan fokus & posisi kursor saat layar digambar ulang.
   const f = document.activeElement, fokus = f?.id && akar.contains(f) ? [f.id, f.selectionStart] : null;
@@ -48,7 +57,7 @@ function gambar() {
       <div class="rangka"><aside class="sisi">${menu(r)}</aside><div><main class="utama" id="utama" tabindex="-1">${tampil.render(sub)}</main><footer class="kaki">${kredit()} <span class="whitespace-nowrap">• ${tautanTentang()}</span></footer>${kakiCetak()}</div></div>
       <nav class="bawah" aria-label="Navigasi bawah">${bawah.map(([a, l, i]) => html`<a href="#/${a}" ${a === r && html`aria-current="page"`}>${ikon(i, 'w-6 h-6')}${l}</a>`)}<button type="button" data-act="menu">${ikon('menu', 'w-6 h-6')}Menu</button></nav>`;
   }
-  gambarIkon(akar); ukurKepala(); jalankanJam(); tampil.setelah?.(akar);
+  kunciLayar(!store.db); gambarIkon(akar); ukurKepala(); jalankanJam(); tampil.setelah?.(akar);
   const tab = akar.querySelector('.subtab [aria-current]'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;
   for (const e of akar.querySelectorAll('[data-gulir]')) if (gulir[e.dataset.gulir] != null) [e.scrollLeft, e.scrollTop] = gulir[e.dataset.gulir];
   if (fokus) { const e = document.getElementById(fokus[0]); e?.focus({ preventScroll: true }); if (fokus[1] != null) try { e.setSelectionRange(fokus[1], fokus[1]); } catch { /* bukan isian teks */ } }
