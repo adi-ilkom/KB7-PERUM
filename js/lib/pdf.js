@@ -4,7 +4,7 @@ import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhir
 import { KANTONG, POS, GRUP, STATUS_RONDA, bukuBesar, ringkasBulan, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, grupPada, rekapRonda, persen, jadwalRonda, anggotaGrup, JANGKAR_RONDA, terkunci, wajibIpl } from './logic.js';
 
 const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
-const KREDIT = 'Dicetak dari kb7.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';
+const KREDIT = 'Dicetak dari blokc.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';
 /** Halaman pertama sudah ber-kop; halaman berikutnya memakai baris identitas ini. */
 const IDENTITAS = 'Perumahan Kutabumi 7 Astina Blok C, RT 002/RW 016, Sukatani, Rajeg, Kab. Tangerang 15540';
 let logo;

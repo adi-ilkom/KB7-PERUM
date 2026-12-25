@@ -84,9 +84,9 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 
    | Type | Name | Target |
    |---|---|---|
-   | CNAME | `kb7` | `USERNAME.github.io` |
+   | CNAME | `blokc` | `USERNAME.github.io` |
 
-4. Di **Settings > Pages**, pastikan Custom domain berisi `kb7.adiputra.org`, tunggu pemeriksaan DNS, lalu centang **Enforce HTTPS**.
+4. Di **Settings > Pages**, pastikan Custom domain berisi `blokc.adiputra.org`, tunggu pemeriksaan DNS, lalu centang **Enforce HTTPS**.
 
 ## 5. Penjaga Supabase tetap aktif
 

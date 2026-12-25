@@ -12,7 +12,7 @@ export const kredit = () => html`<span>Dikembangkan dan dibuat oleh ${luar(SITUS
 export const tautanTentang = () => html`<button type="button" class="tautan" data-act="tentang">Tentang Sistem</button>`;
 /** Identitas resmi, hanya tampil saat halaman dicetak (@media print). */
 export const kopCetak = () => html`<div class="kop-cetak"><img src="assets/logo-blok-c.png" alt="" width="64" height="64"><div><b>Perumahan Kutabumi 7 Astina Blok C</b><p>RT 002/RW 016, Kelurahan Sukatani, Kecamatan Rajeg, Kabupaten Tangerang, Provinsi Banten 15540</p></div></div>`;
-export const kakiCetak = () => html`<div class="kaki-cetak"><b>Perumahan Kutabumi 7 Astina Blok C, RT 002/RW 016</b><p>Dicetak dari kb7.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)</p></div>`;
+export const kakiCetak = () => html`<div class="kaki-cetak"><b>Perumahan Kutabumi 7 Astina Blok C, RT 002/RW 016</b><p>Dicetak dari blokc.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)</p></div>`;
 export const bukaTentang = () => dialog({ judul: 'Tentang Sistem', lebar: 'dialog-tentang', isi: html`<div class="grid gap-4">
   <p class="font-bold text-navy text-[17px] leading-snug">Portal Transparansi Perumahan Kutabumi 7 Astina Blok C</p>
   <p>Portal ini dikembangkan dan dibuat oleh <b>Adiputra Digital Studio</b> serta dikontribusikan secara cuma-cuma untuk warga Perumahan Kutabumi 7 Astina Blok C demi mendukung transparansi kas, pencatatan iuran, dan koordinasi jadwal ronda.</p>
