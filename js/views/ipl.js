@@ -1,8 +1,9 @@
 import { html, ikon, rp, tgl, dua, namaBulan, bulanPendek, BULAN_PENDEK, rangkumBulan, tambahBulan, bulanDari, linkWA, alamat, labelAlamat, alamatNama, sebutWarga, cocokWarga } from '../lib/util.js';
 import { kepala, subTab, kosong, pilih, cariKotak, dialog, formulir, toast, sibuk, kolom } from '../lib/ui.js';
+import { rincianIpl, aksiRincian } from './rincian-ipl.js';
 import { store, hariIni, bolehKeuangan } from '../data/store.js';
 import { app, kerjakan, tanggalInput, bulanKini, daftarTahun } from '../lib/app.js';
-import { jepitMulai, statusIpl, iplDari, tunggakan, wajibIpl, rekapIpl, terkunci } from '../lib/logic.js';
+import { jepitMulai, statusIpl, iplDari, tunggakan, wajibIpl, rekapIpl, terkunci, tarifIpl, jumlahTarif } from '../lib/logic.js';
 import { pdfKuitansi, pdfLaporanBulanan } from '../lib/pdf.js';
 
 const v = { tahun: null, cari: '', saring: '' };
@@ -21,7 +22,7 @@ function matriks() {
 function tagihan() {
   const db = store.db, b = bulanKini(), h = hariIni(), r = rekapIpl(db, b, h), daftar = [...r.menunggak, ...r.belum].filter(cocok);
   return html`<div class="saringan">${cari()}</div><p class="mb-3 text-slate-600">${r.menunggak.length + r.belum.length} dari ${r.wajib} rumah belum membayar IPL ${namaBulan(b)}.</p>
-    <div class="kartu kartu-rapat">${daftar.length ? html`<div class="daftar">${daftar.map((w) => { const t = tunggakan(db, w, h); return html`<div class="flex-wrap"><div class="flex-1 min-w-[160px]"><p class="font-semibold">${w.nama}</p><p class="text-sm font-semibold text-navy">${labelAlamat(w.no_rumah)}</p><p class="text-sm">${t.length ? html`<span class="text-red-700 font-semibold">Menunggak ${rangkumBulan(t)}, ${rp(t.length * db.settings.ipl_total)}</span>` : html`<span class="text-slate-600">Belum jatuh tempo</span>`}</p></div>${bolehKeuangan() && html`<button class="tombol tombol-garis tombol-kecil" data-act="bayar" data-id="${w.id}">Rapel</button><button class="tombol tombol-hijau tombol-kecil" data-act="lunas" data-id="${w.id}">${ikon('check')}Tandai Lunas</button>`}</div>`; })}</div>` : kosong('party-popper', v.cari ? 'Tidak ada yang cocok' : 'Semua sudah lunas', v.cari ? 'Rumah yang dicari sudah lunas atau tidak wajib IPL.' : `Seluruh rumah aktif sudah membayar IPL ${namaBulan(b)}.`)}</div>`;
+    <div class="kartu kartu-rapat">${daftar.length ? html`<div class="daftar">${daftar.map((w) => { const t = tunggakan(db, w, h); return html`<div class="flex-wrap"><div class="flex-1 min-w-[160px]"><p class="font-semibold">${w.nama}</p><p class="text-sm font-semibold text-navy">${labelAlamat(w.no_rumah)}</p><p class="text-sm">${t.length ? html`<span class="text-red-700 font-semibold">Menunggak ${rangkumBulan(t)}, ${rp(jumlahTarif(db, t).total)}</span>` : html`<span class="text-slate-600">Belum jatuh tempo</span>`}</p></div>${bolehKeuangan() && html`<button class="tombol tombol-garis tombol-kecil" data-act="bayar" data-id="${w.id}">Rapel</button><button class="tombol tombol-hijau tombol-kecil" data-act="lunas" data-id="${w.id}">${ikon('check')}Tandai Lunas</button>`}</div>`; })}</div>` : kosong('party-popper', v.cari ? 'Tidak ada yang cocok' : 'Semua sudah lunas', v.cari ? 'Rumah yang dicari sudah lunas atau tidak wajib IPL.' : `Seluruh rumah aktif sudah membayar IPL ${namaBulan(b)}.`)}</div>`;
 }
 export function bukaKuitansi(no, baru) {
   const db = store.db, isi = db.ipl.filter((i) => i.no_kuitansi === no), p = isi[0], total = isi.reduce((a, i) => a + i.nominal, 0), hp = db.warga.find((w) => w.id === p.warga_id)?.no_hp, bulan = rangkumBulan(isi.map((i) => i.bulan)), jml = (k) => rp(isi.reduce((a, i) => a + i[k], 0));
@@ -34,7 +35,7 @@ function formBayar(w, awal) {
   const db = store.db, s = db.settings, h = hariIni(), kini = bulanKini(), pilihan = [];
   for (let b = jepitMulai(w.mulai_ipl, db), akhir = tambahBulan(kini, 12) > (awal || '') ? tambahBulan(kini, 12) : awal; b <= akhir; b = tambahBulan(b, 1)) if (wajibIpl(db, w, b) && !iplDari(db, w, b)) pilihan.push([b, statusIpl(db, w, b, h)]);
   const t = pilihan.filter((p) => p[1] === 'menunggak').map((p) => p[0]), cek = new Set(awal ? [awal] : t.length ? t : pilihan.slice(0, 1).map((p) => p[0]));
-  const hitung = (d) => { const n = d.querySelectorAll('[name=bulan]:checked').length; d.querySelector('[data-total]').innerHTML = n ? html`<b class="text-xl text-navy angka">${rp(n * s.ipl_total)}</b> untuk ${n} bulan<br><span class="text-sm">Otomatis dipecah: Kas ${rp(n * s.ipl_kas)}, Sampah ${rp(n * s.ipl_sampah)}, Rukem ${rp(n * s.ipl_rukem)}</span>` : 'Pilih minimal satu bulan.'; d.querySelector('[data-act=simpan]').disabled = !n; };
+  const hitung = (d) => { const n = d.querySelectorAll('[name=bulan]:checked').length, j = jumlahTarif(db, [...d.querySelectorAll('[name=bulan]:checked')].map((x) => x.value)); d.querySelector('[data-total]').innerHTML = n ? html`<b class="text-xl text-navy angka">${rp(j.total)}</b> untuk ${n} bulan<br><span class="text-sm">Otomatis dipecah: Kas ${rp(j.kas)}, Sampah ${rp(j.sampah)}, Rukem ${rp(j.rukem)}</span>` : 'Pilih minimal satu bulan.'; d.querySelector('[data-act=simpan]').disabled = !n; };
   const d = dialog({ judul: `Bayar IPL ${alamatNama(w.no_rumah, w.nama, ', ')}`, isi: html`<p class="font-semibold mb-2">Pilih bulan yang dibayar</p><div class="pil-bulan">${pilihan.map(([b, st]) => html`<label class="${st === 'menunggak' && 'nunggak'}"><input type="checkbox" name="bulan" value="${b}" ${cek.has(b) && html`checked`}><span>${bulanPendek(b)}${st === 'menunggak' && html`<small>Menunggak</small>`}</span></label>`)}</div><div class="form-grid mt-4">${kolom({ nama: 'tanggal', label: 'Tanggal bayar', tipe: 'date', min: s.periode_mulai + '-01' }, tanggalInput())}${kolom({ nama: 'metode', label: 'Cara bayar', tipe: 'select', opsi: ['Tunai', 'Transfer', 'QRIS'] })}${kolom({ nama: 'catatan', label: 'Catatan (opsional)', lebar: 1 })}</div><p class="catatan mt-4" data-total aria-live="polite"></p>`,
     kaki: html`<button class="tombol tombol-garis" data-tutup>Batal</button><button class="tombol tombol-hijau" data-act="simpan">${ikon('check')}Tandai Lunas</button>`, saatInput: (_, el) => hitung(el),
     aksi: { simpan: async (_, el) => { const g = (n) => el.querySelector(`[name=${n}]`).value; const no = await kerjakan('bayar_ipl', { p_warga_id: w.id, p_bulan: [...el.querySelectorAll('[name=bulan]:checked')].map((x) => x.value), p_tanggal: g('tanggal'), p_metode: g('metode'), p_catatan: g('catatan') }); el.close(); bukaKuitansi(no, true); } } });
@@ -44,10 +45,11 @@ const rumah = (b) => store.db.warga.find((w) => w.id === b.dataset.id);
 export default {
   render(sub = 'matriks') {
     if (sub !== 'tagihan') sub = 'matriks'; const s = store.db.settings;
-    return html`${kepala('IPL Warga', `${rp(s.ipl_total)} per rumah aktif setiap bulan, dibayar tanggal ${s.tgl_mulai_bayar}–${s.tgl_jatuh_tempo}. Lewat tanggal ${s.tgl_jatuh_tempo} ditandai menunggak.`, html`<button class="tombol tombol-garis" data-act="laporan">${ikon('file-down')}Rekap ${namaBulan(bulanKini())}</button>`)}${subTab('ipl', sub, [['matriks', 'Matriks 12 Bulan'], ['tagihan', 'Tagihan Bulan Ini']])}${sub === 'matriks' ? matriks() : tagihan()}`;
+    return html`${kepala('IPL Warga', `${rp(tarifIpl(store.db, bulanKini()).total)} per rumah aktif setiap bulan, dibayar tanggal ${s.tgl_mulai_bayar}–${s.tgl_jatuh_tempo}. Lewat tanggal ${s.tgl_jatuh_tempo} ditandai menunggak.`, html`<button class="tombol tombol-garis" data-act="laporan">${ikon('file-down')}Rekap ${namaBulan(bulanKini())}</button>`)}${rincianIpl()}${subTab('ipl', sub, [['matriks', 'Matriks 12 Bulan'], ['tagihan', 'Tagihan Bulan Ini']])}${sub === 'matriks' ? matriks() : tagihan()}`;
   },
   ubah: { cari(x) { v.cari = x; app.gambar(); }, tahun(x) { v.tahun = x; app.gambar(); }, saring(x) { v.saring = x; app.gambar(); } },
   aksi: {
+    ...aksiRincian,
     laporan: () => pdfLaporanBulanan(store.db, bulanKini(), hariIni()),
     bayar: (b) => formBayar(rumah(b)),
     sel(b) { const w = rumah(b), p = iplDari(store.db, w, b.dataset.bulan); if (p) bukaKuitansi(p.no_kuitansi); else formBayar(w, b.dataset.bulan); },

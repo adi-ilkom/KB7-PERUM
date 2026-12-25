@@ -55,6 +55,33 @@ export function tautkanRonda(db) {
 /** Bulan awal IPL yang berlaku: tidak pernah sebelum BATAS_IPL / awal pembukuan. */
 export const jepitMulai = (bulan, db) => [bulan || BATAS_IPL, BATAS_IPL, db?.settings.periode_mulai || BATAS_IPL].sort().at(-1);
 
+// ---------- Rincian (tarif) IPL ----------
+// db.rincian_ipl berisi satu baris per bulan mulai berlaku. Tagihan tiap bulan memakai rincian yang
+// berlaku pada bulan itu, jadi kenaikan iuran tidak pernah mengubah bulan-bulan sebelumnya.
+// Aturan yang sama ada di privat.rincian_pada (supabase/schema.sql).
+const KET_KAS = 'Dana operasional lingkungan, termasuk gaji petugas keamanan Rp1.400.000/bulan';
+/** Isi bawaan bila database (atau data preview lama) belum mengenal rincian IPL. */
+export function lengkapiIpl(db) {
+  const s = db.settings;
+  if (!db.rincian_ipl?.length) db.rincian_ipl = [{ berlaku_mulai: BATAS_IPL, updated_at: null, updated_by: '',
+    pos: [['Iuran Rukun Kematian (Rukem)', s.ipl_rukem, '', 'rukem'], ['Pengelolaan Sampah', s.ipl_sampah, '', 'sampah'], ['Kas Murni Blok C', s.ipl_kas, KET_KAS, 'kas']].map(([nama, nominal, keterangan, kantong]) => ({ nama, nominal, keterangan, kantong })),
+    catatan: 'Berdasarkan kesepakatan warga Perumahan Kutabumi 7 Astina Blok C. Dana Kas Murni digunakan untuk operasional lingkungan termasuk gaji petugas keamanan Rp1.400.000/bulan.' }];
+  db.rincian_ipl.sort((a, b) => a.berlaku_mulai < b.berlaku_mulai ? -1 : 1);
+  return db;
+}
+export const rincianPada = (db, bulan) => db.rincian_ipl.findLast((r) => r.berlaku_mulai <= bulan) || db.rincian_ipl[0];
+export const totalPos = (pos) => pos.reduce((a, p) => a + p.nominal, 0);
+/** Porsi tiap dana dan totalnya: { kas, sampah, rukem, total }. */
+export function porsiPos(pos) {
+  const h = { kas: 0, sampah: 0, rukem: 0, total: totalPos(pos) }; for (const p of pos) h[p.kantong] += p.nominal; return h;
+}
+export const tarifIpl = (db, bulan) => porsiPos(rincianPada(db, bulan).pos);
+/** Jumlah tagihan untuk beberapa bulan, masing-masing dengan tarif bulannya sendiri. */
+export function jumlahTarif(db, daftar) {
+  const h = { kas: 0, sampah: 0, rukem: 0, total: 0 };
+  for (const b of daftar) { const t = tarifIpl(db, b); for (const k in h) h[k] += t[k]; } return h;
+}
+
 // ---------- IPL ----------
 /** Indeks pembayaran (warga|bulan) dibuat sekali per muatan data. */
 export function siapkan(db) {
@@ -138,7 +165,7 @@ export function saldoAman(db, hariIni) {
 export function targetSampah(db, bulan, hariIni) {
   const r = rekapIpl(db, bulan, hariIni);
   const terkumpul = db.ipl.filter((i) => i.bulan === bulan).reduce((a, i) => a + i.sampah, 0);
-  const target = terkumpul + (r.menunggak.length + r.belum.length) * db.settings.ipl_sampah;
+  const target = terkumpul + (r.menunggak.length + r.belum.length) * tarifIpl(db, bulan).sampah;
   return { terkumpul, target, persen: target ? Math.round(terkumpul / target * 100) : 0, lunas: r.lunas.length, wajib: r.wajib, disetor: db.kewajiban.find((k) => k.jenis === 'sampah' && k.bulan === bulan) };
 }
 export const terkunci = (db, bulan) => db.tutup_buku.some((t) => t.bulan === bulan);

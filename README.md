@@ -103,7 +103,7 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
   |---|---|
   | Admin | Semuanya, termasuk hapus rumah, pengumuman, video, pengaturan, PIN, dan akun |
   | Bendahara | Keuangan saja: IPL, transaksi, kewajiban, tutup buku, terima kompensasi ronda |
-  | RT | Ronda (absensi, anggota) dan Data Warga (tambah, ubah, impor; tidak bisa menghapus) |
+  | RT | Ronda (absensi, anggota) dan Data Warga (tambah, ubah, impor; tidak bisa menghapus); rincian IPL |
   | Warga (PIN) | Tidak ada, hanya melihat dan mengunduh PDF |
 
 - **Jadwal ronda** dibuat Admin lewat **Ronda > Buat / Acak Jadwal Baru**. Semua berjalan di draf sampai ditekan "Terapkan sebagai Jadwal Aktif". Peserta diambil dari Data Warga: rumah Aktif yang tidak ditandai Bebas Ronda. Malam ronda sebelum tanggal mulai tetap memakai susunan lama.

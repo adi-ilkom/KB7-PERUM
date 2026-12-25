@@ -8,6 +8,7 @@
   --siaga:#FFF8E6; --siaga-garis:#EBD699; --kini:#FFFAEB; --pita:#FFF6DF; --pita-teks:#5F4508; --tunggak:#FFF6F5; --tunggak-garis:#E5A29B;
   --cap-hijau:#E2F3E8; --cap-hijau-teks:#0F5130; --cap-merah:#FDE8E6; --cap-merah-teks:#93190F; --cap-emas:#FBF0D3; --cap-emas-teks:#664A08; --cap-navy:#E4EBF6; --belum:#DCE3EC; --belum-teks:#4B586E; --netral:#627188;
   --w-navy:#0D2447; --w-hijau:#145A32; --w-emas:#8A6412; --w-biru:#2C5C9A;
+  --rinci:#ECFDF8; --rinci-2:#fff; --rinci-garis:#0D9488; --rinci-halus:#A7DDD5; --rinci-teks:#134E4A; --rinci-redup:#2B615C; --rinci-lencana:#0F766E;
   --radius:14px; --bayang:0 1px 2px rgb(13 36 71/.05),0 4px 14px rgb(13 36 71/.05); }
 @media screen { :root[data-tema=gelap] { color-scheme:dark;
   --hijau:#1B7041; --hijau-2:#238650; --merah:#C2382C;
@@ -17,6 +18,7 @@
   --siaga:#2A2412; --siaga-garis:#6E581D; --kini:#2A2615; --pita:#2A2412; --pita-teks:#EBD699; --tunggak:#331C1D; --tunggak-garis:#8A4540;
   --cap-hijau:#173B29; --cap-hijau-teks:#8FE3B2; --cap-merah:#47201F; --cap-merah-teks:#FFB3AB; --cap-emas:#3E3113; --cap-emas-teks:#F2D48A; --cap-navy:#23395E; --belum:#31415C; --belum-teks:#C5D0E1; --netral:#97A7C0;
   --w-navy:#86AEEB; --w-hijau:#62C78D; --w-emas:#E0B452; --w-biru:#6FB3E8;
+  --rinci:#0B2E30; --rinci-2:#0F3A3C; --rinci-garis:#2BB3A3; --rinci-halus:#22595A; --rinci-teks:#D5FAF3; --rinci-redup:#A3D9D1; --rinci-lencana:#0F766E;
   --bayang:0 1px 2px rgb(0 0 0/.3); } }
 * { box-sizing:border-box; }
 html { -webkit-text-size-adjust:100%; scrollbar-gutter:stable; }
@@ -71,6 +73,25 @@ svg.lucide { flex:none; }
 .kosong { display:grid; justify-items:center; text-align:center; gap:7px; padding:36px 18px; color:var(--redup); font-size:15px; } .kosong svg { color:var(--redup); }
 .catatan { background:var(--halus); border-radius:10px; padding:11px 13px; font-size:14px; color:var(--teks-2); }
 .siaga { background:var(--siaga); border:1px solid var(--siaga-garis); border-radius:var(--radius); padding:15px 17px; }
+
+/* Kotak transparansi Rincian IPL */
+.rincian { background:var(--rinci); border:1px solid var(--rinci-garis); border-left-width:4px; border-radius:var(--radius); color:var(--rinci-teks); margin-bottom:16px; overflow:hidden; box-shadow:var(--bayang); }
+.rincian-kepala { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:3px 10px; width:100%; padding:11px 14px 11px 12px; text-align:left; } .rincian-kepala:focus-visible { outline-offset:-3px; }
+.rincian-ikon { grid-row:1/3; display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:var(--rinci-lencana); color:#fff; }
+.rincian-judul { grid-column:2/-1; font-weight:700; font-size:15px; line-height:1.5; } .rincian-judul b { display:inline-block; background:var(--rinci-lencana); color:#fff; border-radius:7px; padding:0 8px; font-weight:700; white-space:nowrap; }
+.rincian-sub { font-size:13px; color:var(--rinci-redup); } .rincian-tanda { font-size:13px; font-weight:700; white-space:nowrap; } .rincian-tanda i { font-style:normal; font-size:10px; }
+.rincian .t-tutup,.rincian.buka .t-buka { display:none; } .rincian.buka .t-tutup { display:inline; }
+.rincian-lipat { display:grid; grid-template-rows:0fr; visibility:hidden; transition:grid-template-rows .26s ease,visibility .26s; } .rincian.buka .rincian-lipat { grid-template-rows:1fr; visibility:visible; } .rincian-lipat > div { overflow:hidden; min-height:0; }
+.rincian-isi { padding:2px 14px 14px 12px; }
+.rincian-pos { background:var(--rinci-2); border:1px solid var(--rinci-halus); border-radius:10px; } .rincian-pos > div { display:flex; justify-content:space-between; align-items:baseline; gap:14px; padding:10px 13px; border-bottom:1px solid var(--rinci-halus); } .rincian-pos > :last-child { border-bottom:0; }
+.rincian-pos dt { min-width:0; font-weight:600; font-size:15px; overflow-wrap:anywhere; } .rincian-pos small { display:block; font-weight:400; font-size:13px; line-height:1.45; color:var(--rinci-redup); } .rincian-pos dd { font-weight:700; white-space:nowrap; }
+.rincian-total dt,.rincian-total dd { font-weight:800; font-size:16.5px; }
+.rincian-catatan,.rincian-nanti { font-size:14px; line-height:1.5; margin-top:10px; padding-left:11px; border-left:3px solid var(--rinci-halus); } .rincian-nanti { border-color:var(--rinci-garis); }
+.rincian-kaki { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; } .rincian-kaki small { font-size:12.5px; color:var(--rinci-redup); } .rincian-ubah { background:var(--rinci-lencana); color:#fff; margin-left:auto; min-height:44px; } .rincian-ubah:hover { background:#115E59; }
+@media (min-width:640px) { .rincian-judul { grid-column:2; font-size:16px; } .rincian-tanda { grid-column:3; grid-row:1/3; font-size:14px; } }
+@media (prefers-reduced-motion:reduce) { .rincian-lipat { transition:none; } }
+.pos-baris { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; border:1px solid var(--garis); border-radius:12px; padding:46px 12px 12px; margin-bottom:12px; min-width:0; } .pos-baris legend { position:absolute; top:12px; left:13px; font-weight:700; color:var(--judul); }
+.pos-baris .penuh { grid-column:1/-1; } .pos-alat { position:absolute; top:3px; right:5px; display:flex; } .pos-alat button:disabled { opacity:.35; cursor:default; }
 
 /* Tombol */
 .tombol { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:9px 16px; border-radius:10px; font-weight:600; font-size:15px; border:1px solid transparent; line-height:1.25; transition:background .15s; cursor:pointer; }

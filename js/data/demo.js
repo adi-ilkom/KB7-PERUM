@@ -1,6 +1,6 @@
 // Backend Mode Preview: localStorage dengan aturan yang sama seperti RPC di supabase/schema.sql.
 import { hariIniWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js';
-import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, pesertaRonda, jadwalPada, daftarGrup, jepitMulai } from '../lib/logic.js';
+import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, pesertaRonda, jadwalPada, daftarGrup, jepitMulai } from '../lib/logic.js';
 
 const KUNCI = 'kb7c_demo_v4', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
@@ -14,7 +14,7 @@ export async function buat() {
   try { db = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* data rusak: buat ulang */ }
   const simpan = () => localStorage.setItem(KUNCI, JSON.stringify(db));
   const seed = async () => { db = (await import('../demo/seed.js')).buatSeed(hariIni); simpan(); };
-  if (!db?.settings) await seed(); lengkapiRonda(db);
+  if (!db?.settings) await seed(); lengkapiIpl(lengkapiRonda(db));
 
   let sesi = null; try { sesi = JSON.parse(sessionStorage.getItem(KUNCI_SESI)); } catch { /* abaikan */ }
   const setSesi = (s) => { sesi = s; s ? sessionStorage.setItem(KUNCI_SESI, JSON.stringify(s)) : sessionStorage.removeItem(KUNCI_SESI); };
@@ -72,21 +72,38 @@ export async function buat() {
       buang('warga', p_id); catat('Hapus', 'Data Warga', `Rumah ${sebutWarga(w)} — ${w.nama} (${w.status})`);
     },
     bayar_ipl({ p_warga_id, p_bulan, p_tanggal, p_metode = 'Tunai', p_catatan = '' }) {
-      wajib(...KEUANGAN); cekBuku(p_tanggal); const w = cari('warga', p_warga_id), s = db.settings, bulan = [...new Set(p_bulan)].sort();
+      wajib(...KEUANGAN); cekBuku(p_tanggal); const w = cari('warga', p_warga_id), bulan = [...new Set(p_bulan)].sort();
       if (w.status !== 'Aktif') gagal(`Rumah ${sebutWarga(w)} berstatus ${w.status} sehingga tidak ditagih IPL.`);
       if (!bulan.length) gagal('Pilih minimal satu bulan.'); if (bulan.length > 24) gagal('Maksimal 24 bulan per transaksi.');
       const no_kuitansi = `IPL-${p_tanggal.slice(0, 7).replace('-', '')}-${String(++db.noKuitansi).padStart(5, '0')}`;
       for (const b of bulan) {
         if (b < jepitMulai(w.mulai_ipl, db)) gagal(`Rumah ${sebutWarga(w)} belum wajib IPL pada bulan ${b}.`);
         if (db.ipl.some((i) => i.warga_id === w.id && i.bulan === b)) gagal(`IPL ${sebutWarga(w)} bulan ${b} sudah lunas.`);
-        db.ipl.push({ id: idBaru(), no_kuitansi, warga_id: w.id, no_rumah: w.no_rumah, nama: w.nama, bulan: b, tanggal_bayar: p_tanggal, nominal: s.ipl_kas + s.ipl_sampah + s.ipl_rukem, kas: s.ipl_kas, sampah: s.ipl_sampah, rukem: s.ipl_rukem, metode: p_metode, catatan: p_catatan, dicatat_oleh: oleh() });
+        const t = tarifIpl(db, b);
+        db.ipl.push({ id: idBaru(), no_kuitansi, warga_id: w.id, no_rumah: w.no_rumah, nama: w.nama, bulan: b, tanggal_bayar: p_tanggal, nominal: t.total, kas: t.kas, sampah: t.sampah, rukem: t.rukem, metode: p_metode, catatan: p_catatan, dicatat_oleh: oleh() });
       }
-      catat('Tambah', 'IPL', `IPL ${alamatNama(w.no_rumah, w.nama)} bulan ${bulan.join(', ')}: Belum lunas → Lunas, total ${rp(s.ipl_total * bulan.length)} (${no_kuitansi})`);
+      catat('Tambah', 'IPL', `IPL ${alamatNama(w.no_rumah, w.nama)} bulan ${bulan.join(', ')}: Belum lunas → Lunas, total ${rp(jumlahTarif(db, bulan).total)} (${no_kuitansi})`);
       return no_kuitansi;
     },
     batal_ipl({ p_ids, p_alasan }) {
       wajib(...KEUANGAN); if (!teks(p_alasan)) gagal('Alasan pembatalan wajib diisi.');
       for (const id of p_ids) { const i = cari('ipl', id); cekBuku(i.tanggal_bayar); buang('ipl', id); catat('Hapus', 'IPL', `IPL ${alamatNama(i.no_rumah, i.nama)} bulan ${i.bulan}: Lunas ${rp(i.nominal)} → Dibatalkan (${i.no_kuitansi}). Alasan: ${teks(p_alasan)}`); }
+    },
+    /** Padanan public.simpan_rincian_ipl. */
+    simpan_rincian_ipl({ p }) {
+      wajib('master_admin', 'rt'); const r = db.rincian_ipl, akhir = r.at(-1), b = p.berlaku_mulai, kini = bulanDari(hariIni);
+      if (p.asal !== akhir.berlaku_mulai || (p.versi || null) !== (akhir.updated_at || null)) gagal('Rincian IPL baru saja diubah pengurus lain. Muat ulang halaman, lalu coba lagi.');
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(b || '') || b < jepitMulai(BATAS_IPL, db)) gagal('Bulan mulai berlaku paling awal Januari 2027.');
+      if (!p.pos?.length) gagal('Minimal harus ada 1 pos iuran.'); if (p.pos.length > 20) gagal('Maksimal 20 pos iuran.');
+      const pos = p.pos.map((x) => ({ nama: teks(x.nama), nominal: x.nominal, keterangan: teks(x.keterangan), kantong: x.kantong }));
+      for (const x of pos) { if (!x.nama || x.nama.length > 80) gagal('Nama pos wajib diisi (maksimal 80 huruf).'); if (!Number.isInteger(x.nominal) || x.nominal < 1 || x.nominal > 10000000) gagal(`Nominal ${x.nama} harus Rp1 sampai Rp10.000.000.`); if (!['kas', 'sampah', 'rukem'].includes(x.kantong)) gagal(`Dana tujuan ${x.nama} tidak dikenal.`); }
+      // Perubahan yang belum mulai berlaku boleh dijadwalkan ulang; baris pertama tidak pernah dihapus.
+      const sisa = b !== akhir.berlaku_mulai && akhir.berlaku_mulai > kini && r.length > 1 ? r.slice(0, -1) : [...r];
+      if (b < sisa.at(-1).berlaku_mulai) gagal(`Sudah ada rincian yang berlaku mulai ${sisa.at(-1).berlaku_mulai}. Pilih bulan itu atau sesudahnya.`);
+      const ganti = { ...db, rincian_ipl: sisa }, lama = porsiPos(rincianPada(ganti, b).pos), baru = porsiPos(pos);
+      if (b < kini && ['kas', 'sampah', 'rukem'].some((k) => lama[k] !== baru[k])) gagal('Nominal bulan yang sudah lewat tidak bisa diubah. Isi "Berlaku mulai" dengan bulan ini atau sesudahnya.');
+      db.rincian_ipl = [...sisa.filter((x) => x.berlaku_mulai !== b), { berlaku_mulai: b, pos, catatan: teks(p.catatan).slice(0, 1000), updated_at: new Date().toISOString(), updated_by: oleh() }];
+      catat('Ubah', 'Rincian IPL', `Berlaku mulai ${b}: total ${rp(lama.total)} → ${rp(totalPos(pos))} (${pos.map((x) => `${x.nama} ${rp(x.nominal)}`).join(', ')})`);
     },
     simpan_transaksi({ p }) {
       wajib(...KEUANGAN); cekBuku(p.tanggal); if (!teks(p.keterangan)) gagal('Keterangan wajib diisi.'); if (!(p.jumlah > 0)) gagal('Jumlah harus lebih dari 0.');
@@ -213,10 +230,10 @@ export async function buat() {
     simpan_pengaturan({ p }) {
       wajib('master_admin'); const lama = { ...db.settings }, ubah = Object.keys(p).filter((k) => p[k] !== lama[k]), s = { ...lama, ...p };
       if (ubah.some((k) => k.startsWith('saldo_awal_')) && db.tutup_buku.length) gagal('Saldo awal terkunci karena sudah ada buku yang ditutup. Admin perlu membuka buku terlebih dahulu.');
-      if (s.ipl_kas + s.ipl_sampah + s.ipl_rukem !== s.ipl_total) gagal('Jumlah pecahan Kas + Sampah + Rukem harus sama dengan total IPL.');
+      if (ubah.some((k) => k.startsWith('ipl_'))) gagal('Nominal IPL sekarang diubah lewat Rincian IPL di halaman IPL Warga.');
       if (s.tgl_mulai_bayar < 1 || s.tgl_jatuh_tempo > 28 || s.tgl_mulai_bayar > s.tgl_jatuh_tempo) gagal('Tanggal bayar harus 1–28 dan tanggal mulai tidak melewati jatuh tempo.');
       if (s.jumlah_petugas < 1 || s.jumlah_petugas > 20 || s.gaji_per_orang < 1) gagal('Jumlah petugas harus 1–20 dan gaji lebih dari 0.');
-      const d = beda(lama, s, { kop_nama: 'Kop baris 1', kop_blok: 'Kop baris 2', kop_alamat: 'Kop alamat', nama_ketua_rt: 'Nama Ketua RT', nama_bendahara: 'Nama Bendahara', nama_ketua_ronda: 'Nama Ketua Ronda', ipl_total: '$IPL total', ipl_kas: '$Porsi Kas', ipl_sampah: '$Porsi Sampah', ipl_rukem: '$Porsi Rukem', kompensasi_ronda: '$Kompensasi ronda', jumlah_petugas: 'Jumlah petugas', gaji_per_orang: '$Gaji per petugas', tgl_mulai_bayar: 'Tanggal mulai bayar', tgl_jatuh_tempo: 'Tanggal jatuh tempo', bank_nama: 'Bank', bank_rekening: 'No. rekening', bank_atas_nama: 'Atas nama', wa_bendahara: 'WA Bendahara', qris_statis: 'String QRIS', saldo_awal_kas: '$Saldo awal Kas Murni', saldo_awal_sampah: '$Saldo awal Sampah', saldo_awal_rukem: '$Saldo awal Rukem', saldo_awal_ronda: '$Saldo awal Kas Ronda' });
+      const d = beda(lama, s, { kop_nama: 'Kop baris 1', kop_blok: 'Kop baris 2', kop_alamat: 'Kop alamat', nama_ketua_rt: 'Nama Ketua RT', nama_bendahara: 'Nama Bendahara', nama_ketua_ronda: 'Nama Ketua Ronda', kompensasi_ronda: '$Kompensasi ronda', jumlah_petugas: 'Jumlah petugas', gaji_per_orang: '$Gaji per petugas', tgl_mulai_bayar: 'Tanggal mulai bayar', tgl_jatuh_tempo: 'Tanggal jatuh tempo', bank_nama: 'Bank', bank_rekening: 'No. rekening', bank_atas_nama: 'Atas nama', wa_bendahara: 'WA Bendahara', qris_statis: 'String QRIS', saldo_awal_kas: '$Saldo awal Kas Murni', saldo_awal_sampah: '$Saldo awal Sampah', saldo_awal_rukem: '$Saldo awal Rukem', saldo_awal_ronda: '$Saldo awal Kas Ronda' });
       db.settings = s; if (d) catat('Ubah', 'Pengaturan', d);
     },
     ganti_pin({ p_pin }) { wajib('master_admin'); if (!/^\d{6}$/.test(p_pin)) gagal('PIN harus 6 angka.'); if (p_pin === '123456') gagal('Gunakan PIN selain 123456.'); db.pin = p_pin; catat('Ubah', 'Keamanan', 'PIN Warga diganti; semua sesi warga diakhiri'); },

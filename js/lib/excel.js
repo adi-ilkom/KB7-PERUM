@@ -66,6 +66,7 @@ export async function backupExcel(db, hariIni) {
   lembar('Anggota Ronda', ['Group', 'Nama', 'Alamat', 'Ketua', 'Catatan', 'Aktif'], db.anggota.map((a) => [a.grup, a.nama, a.warga?.no_rumah ? alamat(a.warga.no_rumah) : '', a.is_ketua ? 'Ya' : '', a.catatan, a.aktif ? 'Ya' : 'Tidak']));
   lembar('Kegiatan', ['Tanggal', 'Judul', 'Lokasi', 'Keterangan', 'Estimasi', 'Realisasi'], db.kegiatan.map((k) => [k.tanggal, k.judul, k.lokasi, k.keterangan, k.estimasi, k.realisasi]));
   lembar('Video', ['Tanggal', 'Judul', 'Deskripsi', 'Link'], db.video.map((v) => [v.tanggal, v.judul, v.deskripsi, `https://youtu.be/${v.youtube_id}`]));
-  lembar('Pengaturan', ['Kunci', 'Nilai'], Object.entries(db.settings).map(([k, v]) => [k, v]));
+  lembar('Rincian IPL', ['Berlaku Mulai', 'Pos', 'Nominal', 'Dana Tujuan', 'Keterangan', 'Catatan'], db.rincian_ipl.flatMap((r) => r.pos.map((p) => [r.berlaku_mulai, p.nama, p.nominal, KANTONG[p.kantong].nama, p.keterangan, r.catatan])));
+  lembar('Pengaturan', ['Kunci', 'Nilai'], Object.entries(db.settings).filter(([k]) => !k.startsWith('ipl_')).map(([k, v]) => [k, v]));
   X.writeFile(wb, `Backup-Blok-C-${hariIni}.xlsx`); return wb;
 }
