@@ -1,5 +1,5 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261225-1';
+import { tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261225-2';
 
 export const KANTONG = {
   kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },
@@ -16,7 +16,41 @@ export const JANGKAR_RONDA = '2026-12-27';
 export const BATAS_IPL = '2027-01';
 export const TITIP = 'Titip di Ketua Ronda';
 export const DITERIMA = 'Diterima Bendahara';
-export const LABEL_PERAN = { master_admin: 'Admin', bendahara: 'Bendahara', rt: 'RT', warga: 'Warga' };
+export const LABEL_PERAN = { master_admin: 'Admin', bendahara: 'Bendahara', rt: 'Ketua RT', pengurus: 'Pengurus', warga: 'Warga' };
+
+// ---------- Hak akses pengurus ----------
+// Tiga hal terpisah: tipe sistem (peran), jabatan (label bebas), dan izin (centang). Padanan di database:
+// privat.wajib_izin (izin) dan privat.wajib (tipe) di supabase/schema.sql.
+/** [kunci, label, keterangan, label pendek] */
+export const IZIN = [
+  ['warga', 'Kelola Data Warga', 'Tambah/ubah data warga, status rumah (aktif/kosong/pindah), dan impor Excel.', 'Data Warga'],
+  ['keuangan_ipl', 'Kelola Keuangan & IPL', 'Catat pembayaran IPL, kas masuk, dan kas keluar.', 'Keuangan & IPL'],
+  ['ronda_absen', 'Kelola Absensi Ronda', 'Hanya mencatat kehadiran dan catatan jaga malam Minggu. Tidak bisa mengacak atau mengubah jadwal.', 'Absensi Ronda'],
+  ['pengumuman_dok', 'Kelola Pengumuman & Dokumentasi', 'Buat, ubah, dan hapus pengumuman warga serta dokumentasi kegiatan.', 'Pengumuman & Dokumentasi'],
+];
+/** Izin akun yang belum pernah diatur (padanan privat.izin_bawaan). */
+export const IZIN_BAWAAN = { master_admin: IZIN.map(([k]) => k), bendahara: ['keuangan_ipl'], rt: ['warga', 'ronda_absen'] };
+export const izinAkun = (a) => a.peran === 'master_admin' ? IZIN_BAWAAN.master_admin : a.permissions || IZIN_BAWAAN[a.peran] || [];
+const ADMIN_SAJA = { tipe: [], kunci: 'Hanya Master Admin' };
+/** Semua wewenang di portal. izin = salah satu harus dicentang; tipe = selain Admin hanya tipe akun ini. */
+export const HAK = {
+  warga: { label: 'Kelola data warga', ket: 'Tambah, ubah, status rumah, dan impor Excel', izin: ['warga'] },
+  hp: { label: 'Melihat No. HP warga', izin: ['warga', 'keuangan_ipl'], kunci: 'Perlu izin Data Warga atau Keuangan & IPL' },
+  keuangan: { label: 'Kelola keuangan dan IPL', ket: 'Pembayaran IPL, kas masuk, kas keluar, kewajiban rutin, dan penerimaan kompensasi ronda', izin: ['keuangan_ipl'] },
+  absensi: { label: 'Mencatat absensi ronda', ket: 'Kehadiran dan catatan jaga malam Minggu', izin: ['ronda_absen'] },
+  pengumuman: { label: 'Kelola pengumuman dan dokumentasi', ket: 'Agenda, pengumuman, dan video kegiatan', izin: ['pengumuman_dok'] },
+  tutupBuku: { label: 'Tutup buku bulanan', izin: ['keuangan_ipl'], tipe: ['bendahara'], kunci: 'Hanya Master Admin dan akun bendahara utama' },
+  anggota: { label: 'Mengubah anggota regu ronda', izin: ['ronda_absen'], tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
+  statusRonda: { label: 'Mengatur status Wajib/Bebas Ronda', izin: ['warga'], tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
+  tarif: { label: 'Mengubah rincian tarif IPL', tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
+  acak: { label: 'Membuat atau mengacak jadwal ronda', ...ADMIN_SAJA },
+  hapusWarga: { label: 'Menghapus data warga', ...ADMIN_SAJA },
+  bukaBuku: { label: 'Membuka kembali buku yang ditutup', ...ADMIN_SAJA },
+  akun: { label: 'Mengelola akun pengurus dan PIN Warga', ...ADMIN_SAJA },
+  kop: { label: 'Mengubah kop surat dan pengaturan', ...ADMIN_SAJA },
+};
+/** a = { peran, permissions } */
+export const berhak = (a, hak) => { const h = HAK[hak]; return a.peran === 'master_admin' || ((!h.tipe || h.tipe.includes(a.peran)) && (!h.izin || h.izin.some((k) => izinAkun(a).includes(k)))); };
 export const NAMA_KEWAJIBAN = { gaji: 'Gaji Petugas Keamanan', sampah: 'Setor Sampah Bulanan', rukem: 'Setor Rukem Bulanan' };
 
 /** Cutoff warga baru: masuk tgl 1–15 -> bulan berikutnya; 16–31 -> dua bulan berikutnya. */

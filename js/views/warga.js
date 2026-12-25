@@ -1,9 +1,9 @@
-import { html, ikon, namaBulan, bulanPendek, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261225-1';
-import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk } from '../lib/ui.js?v=20261225-1';
-import { store, hariIni, bolehWarga, adalahAdmin } from '../data/store.js?v=20261225-1';
-import { app, kerjakan } from '../lib/app.js?v=20261225-1';
-import { daftarGrup, pesertaRonda, hitungMulaiIpl, jepitMulai } from '../lib/logic.js?v=20261225-1';
-import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261225-1';
+import { html, ikon, namaBulan, bulanPendek, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261225-2';
+import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk } from '../lib/ui.js?v=20261225-2';
+import { store, hariIni, bolehWarga, bolehStatusRonda, adalahAdmin } from '../data/store.js?v=20261225-2';
+import { app, kerjakan } from '../lib/app.js?v=20261225-2';
+import { daftarGrup, pesertaRonda, hitungMulaiIpl, jepitMulai } from '../lib/logic.js?v=20261225-2';
+import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261225-2';
 
 const v = { cari: '', status: '', grup: '' }, CAP = { Aktif: 'cap-hijau', Kosong: '', Pindah: 'cap-emas' };
 const regu = (w) => w.grup_ronda ? html`<span class="cap cap-navy">${ikon('shield', 'w-3.5 h-3.5')}Group ${w.grup_ronda}</span>` : pesertaRonda(w) ? html`<span class="cap">Belum masuk regu</span>` : w.status === 'Aktif' && html`<span class="cap cap-emas">Bebas Ronda</span>`;
@@ -15,11 +15,11 @@ function form(w) {
     fields: [
       { nama: 'nama', label: 'Nama kepala keluarga', wajib: 1, lebar: 1 },
       { nama: 'blok', label: 'Blok (opsional)', contoh: 'C1', kapital: 1, bantuan: 'Boleh dilengkapi nanti.' }, { nama: 'nomor', label: 'Nomor rumah (opsional)', contoh: '11', kapital: 1 },
-      { nama: 'no_hp', label: 'No. HP (opsional)', tipe: 'tel', bantuan: 'Hanya terlihat oleh pengurus.' }, { nama: 'status', label: 'Status hunian', tipe: 'select', opsi: ['Aktif', 'Kosong', 'Pindah'], bantuan: 'Kosong dan Pindah tidak ditagih IPL.' },
+      { nama: 'no_hp', label: 'No. HP (opsional)', tipe: 'tel', bantuan: 'Hanya terlihat oleh pengurus yang mengelola warga atau IPL.' }, { nama: 'status', label: 'Status hunian', tipe: 'select', opsi: ['Aktif', 'Kosong', 'Pindah'], bantuan: 'Kosong dan Pindah tidak ditagih IPL.' },
       { nama: 'kategori', label: 'Kategori warga & IPL', tipe: 'pilihan', opsi: [['lama', 'Warga Lama', 'Sudah tinggal'], ['baru', 'Warga Baru', 'Baru masuk']] },
       { nama: 'tanggal_masuk', label: 'Tanggal masuk', tipe: 'date', bantuan: 'Tgl 1–15: wajib IPL bulan berikutnya. Tgl 16–31: dua bulan berikutnya.' },
       { nama: 'mulai_ipl', label: 'Mulai wajib IPL', tipe: 'month', wajib: 1, min: awal, contoh: awal, bantuan: `Paling awal ${namaBulan(awal)}. Terisi otomatis, bisa diubah ke bulan yang lebih baru.` },
-      { nama: 'wajib_ronda', label: 'Wajib Ronda', tipe: 'cek', sakelar: 1, lebar: 1, bantuan: 'Matikan bila dibebaskan, misalnya janda, lansia, atau kondisi khusus. IPL tetap ditagih.' },
+      bolehStatusRonda() && { nama: 'wajib_ronda', label: 'Wajib Ronda', tipe: 'cek', sakelar: 1, lebar: 1, bantuan: 'Matikan bila dibebaskan, misalnya janda, lansia, atau kondisi khusus. IPL tetap ditagih.' },
       w && { tipe: 'info', isi: html`<div class="catatan flex gap-2.5 items-start">${ikon('shield', 'w-5 h-5 mt-px')}<p>${w.grup_ronda ? html`<b>Group Ronda: Group ${w.grup_ronda}</b><br>Dikelola dan disinkronkan otomatis dari Menu Ronda.` : pesertaRonda(w) ? html`<b>Belum masuk regu ronda</b><br>Regu diatur di Menu Ronda.` : html`<b>Tidak dijadwalkan ronda</b><br>${w.status === 'Aktif' ? 'Warga ini ditandai Bebas Ronda.' : `Rumah berstatus ${w.status}.`}`}</p></div>` },
     ].filter(Boolean),
     simpan(n) {
@@ -40,7 +40,7 @@ function form(w) {
     // Rumah kosong tidak wajib bernama dan tidak ditagih, jadi isian IPL-nya disembunyikan.
     const aktif = x.status.value === 'Aktif', atur = (el, tampil) => { el.closest('.kolom').hidden = !tampil; };
     x.nama.required = aktif; f.querySelector('label[for=f-nama] span').hidden = !aktif;
-    atur(x.kategori[0], aktif); atur(x.mulai_ipl, aktif); atur(x.wajib_ronda, aktif); atur(x.tanggal_masuk, aktif && x.kategori.value === 'baru'); x.mulai_ipl.disabled = !aktif;
+    atur(x.kategori[0], aktif); atur(x.mulai_ipl, aktif); if (x.wajib_ronda) atur(x.wajib_ronda, aktif); atur(x.tanggal_masuk, aktif && x.kategori.value === 'baru'); x.mulai_ipl.disabled = !aktif;
   }
   const f = d.querySelector('form'); sesuaikan(null, f);
   // Dijepit saat isian ditinggalkan, bukan saat diketik, supaya tahun bisa diketik utuh.

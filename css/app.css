@@ -164,6 +164,14 @@ input.sakelar[type=checkbox] { appearance:none; width:46px; height:27px; border:
 .w-navy { --w:var(--w-navy); } .w-hijau { --w:var(--w-hijau); } .w-emas { --w:var(--w-emas); } .w-biru { --w:var(--w-biru); }
 .bar { height:13px; border-radius:99px; background:var(--rel); overflow:hidden; } .bar > span { display:block; height:100%; background:var(--w-hijau); border-radius:99px; }
 
+/* Akun pengurus */
+.kartu-akun { flex-wrap:wrap; } .akun-info { flex:1 1 240px; min-width:0; text-align:left; padding:6px 8px; margin:-6px -8px; border-radius:10px; } .akun-info:hover { background:var(--halus); } .akun-nama { display:block; font-weight:700; overflow-wrap:anywhere; } .akun-aksi { display:flex; flex-wrap:wrap; gap:8px; }
+.saran { display:flex; flex-wrap:wrap; gap:7px; margin-top:-6px; } .saran button { min-height:40px; padding:6px 13px; border:1px solid var(--garis-kuat); border-radius:99px; font-size:14.5px; font-weight:600; color:var(--teks-2); } .saran button[aria-pressed=true] { background:var(--active-bg); color:var(--active-text); border-color:var(--active-border); box-shadow:var(--active-shadow); }
+.audit-izin { display:grid; gap:12px; } @media (min-width:560px) { .audit-izin { grid-template-columns:1fr 1fr; align-items:start; } }
+.wewenang { border:1px solid var(--garis); border-radius:12px; padding:12px 14px; } .wewenang h3 { font-size:15px; } .wewenang ul { display:grid; gap:9px; margin-top:9px; } .wewenang li { display:flex; gap:9px; font-size:14.5px; line-height:1.35; } .wewenang li svg { flex:none; } .wewenang b { font-weight:600; } .wewenang small { display:block; font-size:13px; color:var(--redup); }
+.wewenang.bisa { border-color:var(--hijau-teks); } .wewenang.bisa :is(h3,svg) { color:var(--hijau-teks); } .wewenang.kunci { background:var(--halus); } .wewenang.kunci :is(h3,svg,b) { color:var(--redup); }
+.judul-ubah { margin:18px 0 10px; padding-top:16px; border-top:1px solid var(--garis); } .akses-penuh { display:grid; justify-items:center; gap:8px; text-align:center; } .akses-penuh > svg { color:var(--hijau-teks); }
+
 /* Formulir */
 .form-grid { display:grid; gap:14px; } @media (min-width:560px) { .form-grid { grid-template-columns:1fr 1fr; } .kolom.penuh { grid-column:1/-1; } }
 .judul-kolom { font-weight:600; font-size:14.5px; margin-bottom:5px; } .kolom { min-width:0; } .kolom > label { display:block; font-weight:600; font-size:14.5px; margin-bottom:5px; }

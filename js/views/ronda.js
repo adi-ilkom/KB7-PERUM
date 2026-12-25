@@ -1,12 +1,12 @@
-import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, alamat, labelAlamat, namaRumah } from '../lib/util.js?v=20261225-1';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-1';
-import { store, hariIni, adalahAdmin, bolehKeuangan, bolehRonda } from '../data/store.js?v=20261225-1';
-import { app, kerjakan } from '../lib/app.js?v=20261225-1';
-import { STATUS_RONDA, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-1';
-import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-1';
-import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-1';
-import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-1';
-import acak from './acak-ronda.js?v=20261225-1';
+import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, alamat, labelAlamat, namaRumah } from '../lib/util.js?v=20261225-2';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-2';
+import { store, hariIni, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota } from '../data/store.js?v=20261225-2';
+import { app, kerjakan } from '../lib/app.js?v=20261225-2';
+import { STATUS_RONDA, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-2';
+import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-2';
+import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-2';
+import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-2';
+import acak from './acak-ronda.js?v=20261225-2';
 
 const v = { tinggi: 0, malam: null, tahun: null, draf: {}, geser: 0 };
 const tglTahun = () => [...new Set([hariIni().slice(0, 4), '2027', ...store.db.absensi.map((a) => a.tanggal.slice(0, 4))])].sort();
@@ -24,7 +24,7 @@ function jadwal() {
     <div class="daftar">${jadwalRonda(store.db, mulai, 8).filter((j) => j.tanggal >= JANGKAR_RONDA).map((j) => html`<div class="!items-start ${j.tanggal === dekat && 'bg-[var(--kini)]'}"><span class="w-11 h-11 rounded-xl bg-navy text-white font-extrabold text-lg grid place-items-center flex-none">${j.grup}</span><div class="min-w-0"><p class="font-bold text-navy">${tglHari(j.tanggal)} ${j.tanggal === dekat && html`<span class="cap cap-emas">Terdekat</span>`}</p><p class="text-[15px] text-slate-600">${anggotaPada(store.db, j.tanggal).map((a, i) => html`${i ? ', ' : ''}${namaRumah(a.nama, a.warga?.no_rumah)}${a.is_ketua && html` <span class="cap cap-navy !py-0">Ketua</span>`}`)}</p></div></div>`)}</div></section>${aturan()}</div>`;
 }
 function absensi() {
-  const pil = pilihMalam(), db = store.db, petugas = petugasMalam(db, v.malam), draf = v.draf[v.malam] || {}, edit = bolehRonda(), nDraf = Object.keys(draf).length, isi = petugas.map((p) => ({ ...p, status: draf[p.anggota_id]?.status ?? p.status, catatan: draf[p.anggota_id]?.catatan ?? p.catatan }));
+  const pil = pilihMalam(), db = store.db, petugas = petugasMalam(db, v.malam), draf = v.draf[v.malam] || {}, edit = bolehAbsensi(), nDraf = Object.keys(draf).length, isi = petugas.map((p) => ({ ...p, status: draf[p.anggota_id]?.status ?? p.status, catatan: draf[p.anggota_id]?.catatan ?? p.catatan }));
   return html`<div class="flex flex-wrap gap-2 mb-3">${pil}<button class="tombol tombol-garis" data-act="pdfAbsen">${ikon('file-down')}Laporan PDF</button>${edit && html`<button class="tombol tombol-garis" data-act="semuaHadir">${ikon('check-check')}Isi sisanya Hadir</button>`}</div>
     <div class="kartu kartu-rapat"><div class="p-4 border-b border-slate-200"><h2>Group ${grupPada(db, v.malam)}, ${tglHari(v.malam)}</h2><p class="text-[15px] text-slate-600">${STATUS_RONDA.map((s) => `${s} ${isi.filter((p) => p.status === s).length}`).join(', ')}${isi.some((p) => !p.status) ? `, belum diisi ${isi.filter((p) => !p.status).length}` : ''}</p></div>
     ${isi.length ? html`<div class="daftar">${isi.map((p) => { const kunci = p.setoran?.status === DITERIMA; return html`<div class="flex-wrap"><div class="flex-1 min-w-[150px]"><p class="font-semibold">${p.nama} ${p.ketua && html`<span class="cap cap-navy">Ketua</span>`} ${tandaRumah(p.warga)}</p>${p.warga?.no_rumah && html`<p class="text-sm text-slate-600">${alamat(p.warga.no_rumah)}</p>`}${p.setoran && html`<p class="text-sm text-slate-600">${rp(p.setoran.nominal)}: ${p.setoran.status}</p>`}${!edit && p.catatan && html`<p class="text-sm text-slate-600">${p.catatan}</p>`}</div>
@@ -39,8 +39,8 @@ function kompensasi() {
 }
 function anggota() {
   const usang = store.db.anggota.filter((a) => a.aktif && !ikutRonda(a));
-  return html`${bolehRonda() && html`<button class="tombol tombol-utama mb-3" data-act="tambahAnggota">${ikon('user-plus')}Tambah anggota</button>`}
-  ${bolehRonda() && usang.length ? html`<div class="siaga mb-3"><b>${usang.length} anggota tidak dijadwalkan</b> karena Bebas Ronda, atau rumahnya Kosong/Pindah: ${usang.map((a) => `${a.nama} (Group ${a.grup})`).join(', ')}.</div>` : ''}<div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">${daftarGrup(store.db).map((g) => { const d = catatanGrup(store.db, g); return html`<section class="kartu kartu-rapat"><div class="px-4 py-3 border-b border-slate-200 flex justify-between"><h2>Group ${g}</h2><span class="text-slate-600">${anggotaGrup(store.db, g).length} orang</span></div><ul class="px-4 py-2">${d.map((a) => html`<li class="flex items-center gap-2 min-h-[44px] py-1"><span class="flex-1 min-w-0 break-words">${a.nama} ${a.is_ketua && html`<span class="cap cap-navy">Ketua</span>`} ${a.catatan && html`<span class="cap cap-emas">${a.catatan}</span>`} ${tandaRumah(a.warga)}${a.warga?.no_rumah && html`<span class="block text-sm text-slate-600">${alamat(a.warga.no_rumah)}</span>`}</span>${bolehRonda() && html`<button class="tombol-ikon" data-act="ubahAnggota" data-id="${a.id}" aria-label="Ubah ${a.nama}">${ikon('pencil', 'w-4 h-4')}</button><button class="tombol-ikon hapus -ml-2 -mr-2" data-act="hapusAnggota" data-id="${a.id}" aria-label="Keluarkan ${a.nama}">${ikon('user-minus', 'w-4 h-4')}</button>`}</li>`)}</ul></section>`; })}</div>`;
+  return html`${bolehAnggota() && html`<button class="tombol tombol-utama mb-3" data-act="tambahAnggota">${ikon('user-plus')}Tambah anggota</button>`}
+  ${bolehAnggota() && usang.length ? html`<div class="siaga mb-3"><b>${usang.length} anggota tidak dijadwalkan</b> karena Bebas Ronda, atau rumahnya Kosong/Pindah: ${usang.map((a) => `${a.nama} (Group ${a.grup})`).join(', ')}.</div>` : ''}<div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">${daftarGrup(store.db).map((g) => { const d = catatanGrup(store.db, g); return html`<section class="kartu kartu-rapat"><div class="px-4 py-3 border-b border-slate-200 flex justify-between"><h2>Group ${g}</h2><span class="text-slate-600">${anggotaGrup(store.db, g).length} orang</span></div><ul class="px-4 py-2">${d.map((a) => html`<li class="flex items-center gap-2 min-h-[44px] py-1"><span class="flex-1 min-w-0 break-words">${a.nama} ${a.is_ketua && html`<span class="cap cap-navy">Ketua</span>`} ${a.catatan && html`<span class="cap cap-emas">${a.catatan}</span>`} ${tandaRumah(a.warga)}${a.warga?.no_rumah && html`<span class="block text-sm text-slate-600">${alamat(a.warga.no_rumah)}</span>`}</span>${bolehAnggota() && html`<button class="tombol-ikon" data-act="ubahAnggota" data-id="${a.id}" aria-label="Ubah ${a.nama}">${ikon('pencil', 'w-4 h-4')}</button><button class="tombol-ikon hapus -ml-2 -mr-2" data-act="hapusAnggota" data-id="${a.id}" aria-label="Keluarkan ${a.nama}">${ikon('user-minus', 'w-4 h-4')}</button>`}</li>`)}</ul></section>`; })}</div>`;
 }
 function rekap() {
   const th = v.tahun ??= hariIni().slice(0, 4) < '2027' ? '2027' : hariIni().slice(0, 4), r = rekapRonda(store.db, th), p = (x) => persen(x) == null ? '-' : persen(x) + '%', kep = html`${STATUS_RONDA.map((s) => html`<th class="ka">${s}</th>`)}<th class="ka">% Hadir</th>`;

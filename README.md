@@ -43,10 +43,10 @@ Akun contoh ini tidak ada di mode online.
    ```
 
    Kunci ini memang aman terlihat publik. **Jangan pernah** memakai kunci `service_role` / `secret`.
-6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun Bendahara dan RT, isi Saldo Awal, nama pejabat, dan rekening.
+6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun pengurus, isi Saldo Awal, nama pejabat, dan rekening.
 7. Di **Data Warga**, klik **Download Template Excel**. Nama 67 anggota ronda sudah terisi di dalamnya; lengkapi kolom **Blok** (mis. `C1`) dan **Nomor Rumah** (mis. `11`) bila sudah diketahui (boleh kosong dulu), lalu **Impor**. Alamat tampil seragam sebagai `Blok C1 No. 11`. Anggota ronda yang namanya sama tertaut otomatis; group ronda hanya diatur di **Menu Ronda**.
 
-Akun Bendahara dan RT juga bisa dibuat lewat SQL Editor dengan perintah yang sama, peran `'bendahara'` atau `'rt'`.
+Akun utama `bendahara` dan `rt` dibuat lewat SQL Editor dengan perintah yang sama, peran `'bendahara'` atau `'rt'`.
 
 Lupa password Admin? Jalankan ulang perintah langkah 3 dengan password baru.
 
@@ -99,16 +99,18 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 - **Saldo awal** terkunci setelah ada buku yang ditutup.
 - **Hak akses** dijaga di database, bukan hanya di tampilan:
 
-  | Peran | Bisa mengubah |
+  | Akun | Bisa mengubah |
   |---|---|
-  | Admin | Semuanya, termasuk hapus rumah, pengumuman, video, pengaturan, PIN, dan akun |
-  | Bendahara | Keuangan saja: IPL, transaksi, kewajiban, tutup buku, terima kompensasi ronda |
-  | RT | Ronda (absensi, anggota) dan Data Warga (tambah, ubah, impor; tidak bisa menghapus); rincian IPL |
+  | Master Admin (satu akun) | Semuanya. Hanya akun ini yang bisa mengacak jadwal ronda, menghapus rumah, membuka buku, mengubah kop surat dan pengaturan, serta mengelola akun dan PIN |
+  | `bendahara` | Bawaan: Keuangan & IPL. Ditambah tutup buku |
+  | `rt` | Bawaan: Data Warga dan Absensi Ronda. Ditambah anggota regu, status Wajib/Bebas Ronda, dan rincian tarif IPL |
+  | Akun tambahan (jabatan bebas) | Hanya izin yang dicentang: Data Warga, Keuangan & IPL, Absensi Ronda, Pengumuman & Dokumentasi |
   | Warga (PIN) | Tidak ada, hanya melihat dan mengunduh PDF |
 
+- **Akun pengurus** dibuat di **Pengaturan > Akun Pengurus**. Klik sebuah akun untuk memeriksa wewenangnya atau mengubah izinnya. Jabatan hanya nama: akun tambahan berjabatan "RT" tetap tidak bisa mengubah tarif IPL.
 - **Jadwal ronda** dibuat Admin lewat **Ronda > Buat / Acak Jadwal Baru**. Semua berjalan di draf sampai ditekan "Terapkan sebagai Jadwal Aktif". Peserta diambil dari Data Warga: rumah Aktif yang tidak ditandai Bebas Ronda. Malam ronda sebelum tanggal mulai tetap memakai susunan lama.
 - **Poster Jadwal** selalu mengikuti jadwal aktif dan bisa diunduh sebagai PNG atau PDF oleh semua peran.
-- **Ketua Ronda** tidak punya akun. Absensi dicatat oleh RT atau Admin; "Titip di Ketua Ronda" tetap berarti uangnya masih dipegang Ketua Ronda.
+- Absensi ronda dicatat oleh Admin, RT, atau akun berizin Absensi Ronda; "Titip di Ketua Ronda" tetap berarti uangnya masih dipegang Ketua Ronda.
 - **QRIS dinamis** dibuat dari QRIS statis. Coba bayar nominal kecil lebih dulu, karena penerimaannya bergantung pada penerbit QRIS dan aplikasi bank.
 - **Ganti PIN** langsung mengeluarkan semua warga yang sedang masuk.
 - Unduh **Backup Excel** tiap bulan dan simpan di tempat pribadi.

@@ -1,9 +1,9 @@
 // Poster Jadwal Ronda: templat HTML/CSS murni, pratinjau, serta ekspor PNG dan PDF.
 // Poster hidup di Shadow DOM dengan gaya sendiri, jadi warnanya tidak pernah ikut Mode Gelap
 // dan isi yang diekspor sama persis dengan yang tampil di layar.
-import { muat } from './cdn.js?v=20261225-1';
-import { html, tambahHari, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua } from './util.js?v=20261225-1';
-import { HURUF, awalPutaran, daftarGrup, anggotaGrup } from './logic.js?v=20261225-1';
+import { muat } from './cdn.js?v=20261225-2';
+import { html, tambahHari, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua } from './util.js?v=20261225-2';
+import { HURUF, awalPutaran, daftarGrup, anggotaGrup } from './logic.js?v=20261225-2';
 
 const LEBAR = 1200, LOGO = 'assets/logo-blok-c.png', FONT = 'assets/arimo-latin.woff2';
 const ATURAN = `1. Ronda dilakukan setiap malam minggu
@@ -16,10 +16,11 @@ const ATURAN = `1. Ronda dilakukan setiap malam minggu
 export const rapiJabatan = (s) => String(s ?? '').replace(/\bRT\s*02\b/g, 'RT 002');
 /** Pengaturan poster: yang tersimpan di atas nilai bawaan. */
 export function setelanPoster(db, hariIni) {
-  const p = db.poster || {}, rt = { aktif: true, header: 'Approved', nama: db.settings.nama_ketua_rt || '', jabatan: '( Ketua RT 002 )', ...p.rt };
+  const p = db.poster || {}, rt = { aktif: true, header: 'Approved', jabatan: '( Ketua RT 002 )', ...p.rt }, s = db.settings;
   return { logo: p.logo || '', aturan: p.aturan ?? ATURAN, tempat_tanggal: p.tempat_tanggal ?? `Tangerang, ${tgl(hariIni)}`,
-    rt: { ...rt, jabatan: rapiJabatan(rt.jabatan) },
-    keamanan: { aktif: false, header: 'Mengetahui', nama: '', jabatan: '( Keamanan Blok C )', ...p.keamanan } };
+    // Nama yang belum ditulis di poster mengikuti Kop Surat & Pejabat.
+    rt: { ...rt, nama: rt.nama || s.nama_ketua_rt || '', jabatan: rapiJabatan(rt.jabatan) },
+    keamanan: { aktif: false, header: 'Mengetahui', jabatan: '( Keamanan Blok C )', ...p.keamanan, nama: p.keamanan?.nama || s.nama_ketua_ronda || '' } };
 }
 /** Poster jadwal yang sedang berlaku, selalu mengikuti regu di Menu Ronda. */
 export const posterAktif = (db, hariIni) => ({ mulai: awalPutaran(db, hariIni), setelan: setelanPoster(db, hariIni),

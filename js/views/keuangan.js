@@ -1,9 +1,9 @@
-import { alamatNama, html, ikon, rp, tglPendek, namaBulan, rangkumBulan, waktuWIB, bulanDari } from '../lib/util.js?v=20261225-1';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi } from '../lib/ui.js?v=20261225-1';
-import { store, hariIni, bolehKeuangan, adalahAdmin } from '../data/store.js?v=20261225-1';
-import { app, kerjakan, tanggalInput, bulanKini, daftarBulan } from '../lib/app.js?v=20261225-1';
-import { KANTONG, POS, bukuBesar, ringkasBulan, kewajibanBulan, saldo, terkunci, totalGaji } from '../lib/logic.js?v=20261225-1';
-import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261225-1';
+import { alamatNama, html, ikon, rp, tglPendek, namaBulan, rangkumBulan, waktuWIB, bulanDari } from '../lib/util.js?v=20261225-2';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi } from '../lib/ui.js?v=20261225-2';
+import { store, hariIni, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261225-2';
+import { app, kerjakan, tanggalInput, bulanKini, daftarBulan } from '../lib/app.js?v=20261225-2';
+import { KANTONG, POS, bukuBesar, ringkasBulan, kewajibanBulan, saldo, terkunci, totalGaji } from '../lib/logic.js?v=20261225-2';
+import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261225-2';
 
 const v = { bulan: null, kantong: '', semua: false };
 const KATEGORI = ['Gaji Keamanan', 'Lampu Jalan', 'Fasum', 'Kebersihan', 'Acara Warga', 'Sosial', 'Donasi', 'Operasional Ronda', 'Administrasi', 'Lainnya'];
@@ -31,7 +31,7 @@ const tutup = () => {
   const db = store.db;
   return html`<p class="catatan mb-3">Menutup buku mengunci semua transaksi dan pembayaran IPL yang dicatat pada bulan itu. Tunggakan bulan tertutup tetap bisa dibayar dan masuk ke bulan yang masih terbuka. Hanya Admin yang bisa membuka kembali.</p>
   <div class="kartu kartu-rapat daftar">${daftarBulan().map((b) => { const t = db.tutup_buku.find((x) => x.bulan === b); return html`<div class="flex-wrap"><div class="flex-1 min-w-[180px]"><p class="font-bold text-navy">${namaBulan(b)}</p><p class="text-sm text-slate-600">${t ? `Ditutup oleh ${t.ditutup_oleh}, ${waktuWIB(t.ditutup_pada)}` : 'Masih terbuka'}</p></div><button class="tombol tombol-garis tombol-kecil" data-act="laporan" data-bulan="${b}">${ikon('file-down')}PDF</button>
-    ${t ? adalahAdmin() ? html`<button class="tombol tombol-garis tombol-kecil" data-act="bukaBuku" data-bulan="${b}">${ikon('lock-open')}Buka kembali</button>` : html`<span class="cap cap-navy">${ikon('lock', 'w-4 h-4')}Terkunci</span>` : bolehKeuangan() && html`<button class="tombol tombol-utama tombol-kecil" data-act="tutupBuku" data-bulan="${b}">${ikon('lock')}Tutup Buku</button>`}</div>`; })}</div>`;
+    ${t ? adalahAdmin() ? html`<button class="tombol tombol-garis tombol-kecil" data-act="bukaBuku" data-bulan="${b}">${ikon('lock-open')}Buka kembali</button>` : html`<span class="cap cap-navy">${ikon('lock', 'w-4 h-4')}Terkunci</span>` : bolehTutupBuku() && html`<button class="tombol tombol-utama tombol-kecil" data-act="tutupBuku" data-bulan="${b}">${ikon('lock')}Tutup Buku</button>`}</div>`; })}</div>`;
 };
 function formTransaksi(t, jenis) {
   const j = t?.jenis || jenis;
