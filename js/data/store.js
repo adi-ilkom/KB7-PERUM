@@ -16,6 +16,8 @@ export async function muatData() {
   if (!d?.ok) { store.db = null; store.peran = null; return false; }
   // Database yang belum menjalankan migrasi-jadwal-ronda.sql belum mengirim `jadwal`.
   d.ronda_siap = !!d.jadwal; lengkapiRonda(d);
+  // Pembayaran yang dicatat saat alamat masih kosong memakai alamat yang dilengkapi kemudian.
+  const rumah = new Map(d.warga.map((w) => [w.id, w.no_rumah])); for (const i of d.ipl) i.no_rumah ||= rumah.get(i.warga_id);
   d.warga.sort(urutRumah); for (const w of d.warga) w.mulai_ipl = jepitMulai(w.mulai_ipl, d);
   store.db = siapkan(tautkanRonda(d)); store.peran = d.peran; store.nama = d.nama;
   return true;

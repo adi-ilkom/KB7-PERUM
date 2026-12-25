@@ -1,6 +1,6 @@
 // Pembuat & pengacak jadwal ronda (khusus Admin). Semua berjalan di draf; jadwal yang dilihat
 // warga baru berubah setelah "Terapkan sebagai Jadwal Aktif". Haknya dijaga lagi di database.
-import { html, ikon, tgl, tglHari, tambahHari, hariKe, uraiRumah, cocokWarga, alamat } from '../lib/util.js';
+import { html, ikon, tgl, tglHari, tambahHari, hariKe, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js';
 import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js';
 import { store, hariIni } from '../data/store.js';
 import { app, kerjakan } from '../lib/app.js';
@@ -36,20 +36,20 @@ function draf() {
 }
 const ubahDraf = (isi) => { Object.assign(v.draf, isi); draf(); simpanDraf(); app.gambar(); };
 const rumah = (id) => store.db.warga.find((w) => w.id === id);
-const kode = (w) => { const r = uraiRumah(w.no_rumah); return r ? `${r.blok}/${r.nomor}` : w.no_rumah; };
-const sebut = (w) => `${w.nama} (${kode(w)})`;
+const kode = (w) => { const r = uraiRumah(w.no_rumah); return r ? `${r.blok}/${r.nomor}` : ''; };
+const sebut = (w) => namaRumah(w.nama, w.no_rumah);
 const antrean = () => { const isi = new Set(v.draf.regu.flatMap(isiRegu)); return peserta().filter((w) => !isi.has(w.id)); };
 const model = () => ({ mulai: v.draf.mulai, setelan: v.draf.setelan, regu: v.draf.regu.map((r) => isiRegu(r).map((id) => { const w = rumah(id); return { nama: w.nama, rumah: w.no_rumah, ketua: id === r.ketua }; })) });
 
 const langkah = (n, judul, ket, isi) => html`<section class="kartu"><h2 class="flex items-center gap-2.5"><span class="nomor-langkah">${n}</span>${judul}</h2>${ket && html`<p class="text-[15px] text-slate-600 mt-1.5">${ket}</p>`}<div class="mt-3">${isi}</div></section>`;
-const orang = (id, i, ketua) => { const w = rumah(id); return html`<button type="button" class="orang ${ketua && 'orang-ketua'}" data-act="pilihOrang" data-id="${id}" aria-pressed="${String(v.pilih === id)}"><span class="angka">${i && `${i}.`}</span><span class="min-w-0 break-words">${w.nama} <small>${kode(w)}</small></span>${ketua && html`<span class="ml-auto flex-none" title="Ketua, terkunci saat diacak">${ikon('lock', 'w-4 h-4')}</span>`}</button>`; };
+const orang = (id, i, ketua) => { const w = rumah(id); return html`<button type="button" class="orang ${ketua && 'orang-ketua'}" data-act="pilihOrang" data-id="${id}" aria-pressed="${String(v.pilih === id)}"><span class="angka">${i && `${i}.`}</span><span class="min-w-0 break-words">${w.nama}${w.no_rumah && html` <small>${kode(w)}</small>`}</span>${ketua && html`<span class="ml-auto flex-none" title="Ketua, terkunci saat diacak">${ikon('lock', 'w-4 h-4')}</span>`}</button>`; };
 
 function bagianPeserta(p) {
   const aktif = store.db.warga.filter((w) => w.status === 'Aktif'), luar = store.db.warga.length - aktif.length, bebas = aktif.length - p.length;
   const cocok = aktif.filter((w) => cocokWarga(w, v.cari));
   return html`<p><b class="text-navy text-lg">${p.length} peserta</b> dari ${aktif.length} rumah aktif${bebas ? `, ${bebas} bebas ronda` : ''}.${luar ? ` ${luar} rumah Kosong/Pindah otomatis tidak ikut.` : ''}</p>
     <button type="button" class="tombol tombol-garis tombol-kecil mt-3" data-act="bukaPeserta" aria-expanded="${String(v.buka)}">${ikon(v.buka ? 'chevron-up' : 'list-checks')}${v.buka ? 'Tutup daftar' : 'Atur wajib / bebas ronda'}</button>
-    ${v.buka && html`<div class="mt-3"><input id="cari-peserta" type="search" class="isian" placeholder="Cari nama atau alamat" aria-label="Cari peserta" data-ketik="cariPeserta" value="${v.cari}"><div class="daftar-peserta" data-gulir="peserta">${cocok.map((w) => html`<label><input type="checkbox" id="ps-${w.id}" data-ubah="peserta" data-id="${w.id}" ${wajib(w) && html`checked`}><span class="min-w-0"><b>${w.nama}</b><small>${alamat(w.no_rumah)}</small></span>${!wajib(w) && html`<span class="cap cap-emas ml-auto">Bebas Ronda</span>`}</label>`)}${!cocok.length && html`<p class="bantuan px-3 pb-2">Tidak ada yang cocok.</p>`}</div><p class="bantuan">Tercentang berarti wajib ronda. Perubahan ini disimpan ke Data Warga saat jadwal diterapkan.</p></div>`}`;
+    ${v.buka && html`<div class="mt-3"><input id="cari-peserta" type="search" class="isian" placeholder="Cari nama atau alamat" aria-label="Cari peserta" data-ketik="cariPeserta" value="${v.cari}"><div class="daftar-peserta" data-gulir="peserta">${cocok.map((w) => html`<label><input type="checkbox" id="ps-${w.id}" data-ubah="peserta" data-id="${w.id}" ${wajib(w) && html`checked`}><span class="min-w-0"><b>${w.nama}</b><small>${labelAlamat(w.no_rumah)}</small></span>${!wajib(w) && html`<span class="cap cap-emas ml-auto">Bebas Ronda</span>`}</label>`)}${!cocok.length && html`<p class="bantuan px-3 pb-2">Tidak ada yang cocok.</p>`}</div><p class="bantuan">Tercentang berarti wajib ronda. Perubahan ini disimpan ke Data Warga saat jadwal diterapkan.</p></div>`}`;
 }
 function bagianJumlah(d, p) {
   const ukuran = Math.floor(p.length / d.jumlah), sisa = p.length % d.jumlah, target = d.mode === 'target', kolom = target ? 'target' : 'jumlah', nilai = target ? d.target : d.jumlah, kurang = p.length < d.jumlah;

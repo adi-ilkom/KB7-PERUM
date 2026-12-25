@@ -1,5 +1,5 @@
 // Backend Mode Preview: localStorage dengan aturan yang sama seperti RPC di supabase/schema.sql.
-import { hariIniWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, kunciRumah, uraiRumah } from '../lib/util.js';
+import { hariIniWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js';
 import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, pesertaRonda, jadwalPada, daftarGrup, jepitMulai } from '../lib/logic.js';
 
 const KUNCI = 'kb7c_demo_v4', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
@@ -34,19 +34,18 @@ export async function buat() {
   /** Padanan privat.tulis_warga: tidak pernah mengubah regu ronda. */
   const tulisWarga = (p) => {
     const asal = teks(p.no_rumah), no_rumah = kunciRumah(asal), nama = teks(p.nama), status = p.status || 'Aktif';
-    if (!asal) gagal('Blok dan nomor rumah wajib diisi.');
-    if (!uraiRumah(asal)) gagal(`Alamat "${asal}" tidak dikenali. Contoh: Blok C1, nomor 11.`);
-    if (status === 'Aktif' && !nama) gagal(`Nama wajib diisi untuk rumah aktif (${alamat(no_rumah)}).`);
-    if (db.warga.some((w) => kunciRumah(w.no_rumah) === no_rumah && w.id !== p.id)) gagal(`Rumah ${alamat(no_rumah)} sudah terdaftar.`);
-    const baru = { no_rumah, nama, no_hp: teks(p.no_hp), status, wajib_ronda: p.wajib_ronda ?? db.warga.find((w) => w.id === p.id)?.wajib_ronda ?? true, tanggal_masuk: p.tanggal_masuk || null, mulai_ipl: jepitMulai(p.mulai_ipl || (p.tanggal_masuk && hitungMulaiIpl(p.tanggal_masuk)), db) };
+    if (asal && !uraiRumah(asal)) gagal(`Alamat "${asal}" tidak dikenali. Contoh: Blok C1, nomor 11.`);
+    if (!nama && (status === 'Aktif' || !asal)) gagal(asal ? `Nama wajib diisi untuk rumah aktif (${alamat(no_rumah)}).` : 'Nama kepala keluarga wajib diisi.');
+    if (no_rumah && db.warga.some((w) => kunciRumah(w.no_rumah) === no_rumah && w.id !== p.id)) gagal(`Rumah ${alamat(no_rumah)} sudah terdaftar.`);
+    const baru = { no_rumah: no_rumah || null, nama, no_hp: teks(p.no_hp) || null, status, wajib_ronda: p.wajib_ronda ?? db.warga.find((w) => w.id === p.id)?.wajib_ronda ?? true, tanggal_masuk: p.tanggal_masuk || null, mulai_ipl: jepitMulai(p.mulai_ipl || (p.tanggal_masuk && hitungMulaiIpl(p.tanggal_masuk)), db) };
     if (!p.id) {
       const w = { id: idBaru(), ...baru }; db.warga.push(w);
       catat('Tambah', 'Data Warga', `Rumah ${alamat(no_rumah)} — ${nama || 'tanpa nama'} (${status}${w.wajib_ronda ? '' : ', Bebas Ronda'}), mulai wajib IPL ${w.mulai_ipl}`); return w.id;
     }
     const w = cari('warga', p.id), lama = { ...w }; Object.assign(w, baru);
     const ronda = (x) => x.wajib_ronda ? 'Wajib' : 'Bebas';
-    const d = [beda({ ...lama, no_rumah: alamat(lama.no_rumah), wajib_ronda: ronda(lama) }, { ...w, no_rumah: alamat(no_rumah), wajib_ronda: ronda(w) }, { no_rumah: 'Alamat', nama: 'Nama', status: 'Status', wajib_ronda: 'Status ronda', tanggal_masuk: 'Tanggal masuk', mulai_ipl: 'Mulai wajib IPL' }), lama.no_hp !== w.no_hp && 'No. HP diperbarui'].filter(Boolean).join('; ');
-    if (d) catat('Ubah', 'Data Warga', `Rumah ${alamat(lama.no_rumah)} — ${d}`);
+    const d = [beda({ ...lama, no_rumah: lama.no_rumah && alamat(lama.no_rumah), wajib_ronda: ronda(lama) }, { ...w, no_rumah: no_rumah && alamat(no_rumah), wajib_ronda: ronda(w) }, { no_rumah: 'Alamat', nama: 'Nama', status: 'Status', wajib_ronda: 'Status ronda', tanggal_masuk: 'Tanggal masuk', mulai_ipl: 'Mulai wajib IPL' }), (lama.no_hp || '') !== (w.no_hp || '') && 'No. HP diperbarui'].filter(Boolean).join('; ');
+    if (d) catat('Ubah', 'Data Warga', `Rumah ${sebutWarga(lama)} — ${d}`);
     if (nama && lama.nama !== nama) for (const a of db.anggota) if (a.warga_id === w.id && a.nama === lama.nama) a.nama = nama;
     return w.id;
   };
@@ -68,26 +67,26 @@ export async function buat() {
     impor_warga({ p_baris }) { wajib(...LAPANGAN); p_baris.forEach(tulisWarga); simpanTautan(); catat('Impor', 'Data Warga', `Impor Excel/CSV: ${p_baris.length} rumah disimpan`); return p_baris.length; },
     hapus_warga({ p_id }) {
       wajib('master_admin'); const w = cari('warga', p_id);
-      if (db.ipl.some((i) => i.warga_id === p_id)) gagal(`Rumah ${alamat(w.no_rumah)} punya riwayat pembayaran IPL. Ubah statusnya menjadi Kosong atau Pindah, jangan dihapus.`);
+      if (db.ipl.some((i) => i.warga_id === p_id)) gagal(`Rumah ${sebutWarga(w)} punya riwayat pembayaran IPL. Ubah statusnya menjadi Kosong atau Pindah, jangan dihapus.`);
       for (const a of db.anggota) if (a.warga_id === p_id) a.warga_id = null;
-      buang('warga', p_id); catat('Hapus', 'Data Warga', `Rumah ${alamat(w.no_rumah)} — ${w.nama} (${w.status})`);
+      buang('warga', p_id); catat('Hapus', 'Data Warga', `Rumah ${sebutWarga(w)} — ${w.nama} (${w.status})`);
     },
     bayar_ipl({ p_warga_id, p_bulan, p_tanggal, p_metode = 'Tunai', p_catatan = '' }) {
       wajib(...KEUANGAN); cekBuku(p_tanggal); const w = cari('warga', p_warga_id), s = db.settings, bulan = [...new Set(p_bulan)].sort();
-      if (w.status !== 'Aktif') gagal(`Rumah ${alamat(w.no_rumah)} berstatus ${w.status} sehingga tidak ditagih IPL.`);
+      if (w.status !== 'Aktif') gagal(`Rumah ${sebutWarga(w)} berstatus ${w.status} sehingga tidak ditagih IPL.`);
       if (!bulan.length) gagal('Pilih minimal satu bulan.'); if (bulan.length > 24) gagal('Maksimal 24 bulan per transaksi.');
       const no_kuitansi = `IPL-${p_tanggal.slice(0, 7).replace('-', '')}-${String(++db.noKuitansi).padStart(5, '0')}`;
       for (const b of bulan) {
-        if (b < jepitMulai(w.mulai_ipl, db)) gagal(`Rumah ${alamat(w.no_rumah)} belum wajib IPL pada bulan ${b}.`);
-        if (db.ipl.some((i) => i.warga_id === w.id && i.bulan === b)) gagal(`IPL ${alamat(w.no_rumah)} bulan ${b} sudah lunas.`);
+        if (b < jepitMulai(w.mulai_ipl, db)) gagal(`Rumah ${sebutWarga(w)} belum wajib IPL pada bulan ${b}.`);
+        if (db.ipl.some((i) => i.warga_id === w.id && i.bulan === b)) gagal(`IPL ${sebutWarga(w)} bulan ${b} sudah lunas.`);
         db.ipl.push({ id: idBaru(), no_kuitansi, warga_id: w.id, no_rumah: w.no_rumah, nama: w.nama, bulan: b, tanggal_bayar: p_tanggal, nominal: s.ipl_kas + s.ipl_sampah + s.ipl_rukem, kas: s.ipl_kas, sampah: s.ipl_sampah, rukem: s.ipl_rukem, metode: p_metode, catatan: p_catatan, dicatat_oleh: oleh() });
       }
-      catat('Tambah', 'IPL', `IPL ${alamat(w.no_rumah)} ${w.nama} bulan ${bulan.join(', ')}: Belum lunas → Lunas, total ${rp(s.ipl_total * bulan.length)} (${no_kuitansi})`);
+      catat('Tambah', 'IPL', `IPL ${alamatNama(w.no_rumah, w.nama)} bulan ${bulan.join(', ')}: Belum lunas → Lunas, total ${rp(s.ipl_total * bulan.length)} (${no_kuitansi})`);
       return no_kuitansi;
     },
     batal_ipl({ p_ids, p_alasan }) {
       wajib(...KEUANGAN); if (!teks(p_alasan)) gagal('Alasan pembatalan wajib diisi.');
-      for (const id of p_ids) { const i = cari('ipl', id); cekBuku(i.tanggal_bayar); buang('ipl', id); catat('Hapus', 'IPL', `IPL ${alamat(i.no_rumah)} ${i.nama} bulan ${i.bulan}: Lunas ${rp(i.nominal)} → Dibatalkan (${i.no_kuitansi}). Alasan: ${teks(p_alasan)}`); }
+      for (const id of p_ids) { const i = cari('ipl', id); cekBuku(i.tanggal_bayar); buang('ipl', id); catat('Hapus', 'IPL', `IPL ${alamatNama(i.no_rumah, i.nama)} bulan ${i.bulan}: Lunas ${rp(i.nominal)} → Dibatalkan (${i.no_kuitansi}). Alasan: ${teks(p_alasan)}`); }
     },
     simpan_transaksi({ p }) {
       wajib(...KEUANGAN); cekBuku(p.tanggal); if (!teks(p.keterangan)) gagal('Keterangan wajib diisi.'); if (!(p.jumlah > 0)) gagal('Jumlah harus lebih dari 0.');
@@ -133,10 +132,10 @@ export async function buat() {
       wajib(...LAPANGAN); const warga_id = p.warga_id || null, w = warga_id && cari('warga', warga_id, 'Data warga tidak ditemukan.'), nama = teks(p.nama) || w?.nama; if (!nama) gagal('Nama anggota wajib diisi.');
       if (!daftarGrup(db).includes(p.grup)) gagal(`Group ${p.grup} tidak ada di jadwal aktif.`);
       const pemilik = warga_id && db.anggota.find((a) => a.warga_id === warga_id && a.id !== p.id);
-      if (pemilik?.aktif) gagal(`${alamat(w.no_rumah)} sudah terdaftar di Group ${pemilik.grup}.`);
+      if (pemilik?.aktif) gagal(`${sebutWarga(w)} sudah terdaftar di Group ${pemilik.grup}.`);
       // Pernah dikeluarkan: aktifkan lagi catatan lamanya supaya riwayat absensi menyambung.
       const id = p.id || pemilik?.id; if (pemilik && p.id) pemilik.warga_id = null;
-      if (w && w.status !== 'Aktif' && !db.anggota.some((a) => a.id === id && a.aktif && a.warga_id === warga_id)) gagal(`${alamat(w.no_rumah)} berstatus ${w.status}. Pilih warga aktif.`);
+      if (w && w.status !== 'Aktif' && !db.anggota.some((a) => a.id === id && a.aktif && a.warga_id === warga_id)) gagal(`${sebutWarga(w)} berstatus ${w.status}. Pilih warga aktif.`);
       if (w && w.status === 'Aktif' && !pesertaRonda(w) && !db.anggota.some((a) => a.id === id && a.aktif && a.warga_id === warga_id)) gagal(`${w.nama} ditandai Bebas Ronda. Ubah dulu di Data Warga.`);
       if (p.is_ketua) for (const a of db.anggota) if (a.grup === p.grup && a.id !== id) a.is_ketua = false;
       const isi = { nama, grup: p.grup, is_ketua: !!p.is_ketua, catatan: teks(p.catatan), warga_id, aktif: true };
@@ -174,7 +173,7 @@ export async function buat() {
       wajib('master_admin'); const { mulai, regu } = p, n = regu?.length;
       if (!mulai || hariKe(mulai) !== 0) gagal('Tanggal mulai ronda harus hari Minggu.'); if (mulai < JANGKAR_RONDA) gagal('Jadwal ronda dimulai 27 Desember 2026.');
       if (!(n >= 1 && n <= HURUF.length)) gagal('Jumlah regu harus 1–26.'); if (db.absensi.some((a) => a.tanggal >= mulai)) gagal('Absensi pada atau setelah tanggal mulai sudah diisi. Pilih tanggal mulai setelahnya.');
-      for (const [id, nilai] of Object.entries(p.wajib || {})) { const w = cari('warga', id, 'Data warga tidak ditemukan.'); if (w.wajib_ronda === nilai) continue; w.wajib_ronda = nilai; catat('Ubah', 'Data Warga', `Rumah ${alamat(w.no_rumah)} — Status ronda: ${nilai ? 'Bebas → Wajib' : 'Wajib → Bebas'}`); }
+      for (const [id, nilai] of Object.entries(p.wajib || {})) { const w = cari('warga', id, 'Data warga tidak ditemukan.'); if (w.wajib_ronda === nilai) continue; w.wajib_ronda = nilai; catat('Ubah', 'Data Warga', `Rumah ${sebutWarga(w)} — Status ronda: ${nilai ? 'Bebas → Wajib' : 'Wajib → Bebas'}`); }
       const semua = regu.flatMap((r) => [r.ketua, ...r.anggota].filter(Boolean)); if (new Set(semua).size !== semua.length) gagal('Ada warga yang tercatat di dua regu.');
       for (const id of semua) { const w = cari('warga', id, 'Data warga tidak ditemukan.'); if (!pesertaRonda(w)) gagal(`${w.nama} tidak termasuk peserta ronda (rumah tidak aktif atau Bebas Ronda).`); }
       if (regu.some((r) => !r.ketua && !r.anggota.length)) gagal('Setiap regu minimal berisi satu orang.');

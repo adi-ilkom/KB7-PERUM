@@ -49,7 +49,7 @@ export function tautkanRonda(db) {
   for (const a of db.anggota) a.warga = rumah.get(a.warga_id) || null;
   const lepas = db.anggota.filter((a) => a.aktif && !a.warga_id), bebas = db.warga.filter((w) => w.status === 'Aktif' && !tertaut.has(w.id));
   for (const a of lepas) { const c = bebas.filter((w) => samaOrang(w, a)); if (c.length === 1 && lepas.filter((x) => samaOrang(c[0], x)).length === 1) a.warga = c[0]; }
-  for (const a of db.anggota) if (a.aktif && a.warga && pesertaRonda(a.warga)) a.warga.grup_ronda = a.grup;
+  for (const a of db.anggota) if (a.aktif && a.warga) { a.nama = a.warga.nama || a.nama; if (pesertaRonda(a.warga)) a.warga.grup_ronda = a.grup; }
   return db;
 }
 /** Bulan awal IPL yang berlaku: tidak pernah sebelum BATAS_IPL / awal pembukuan. */

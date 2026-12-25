@@ -2,7 +2,7 @@
 // Poster hidup di Shadow DOM dengan gaya sendiri, jadi warnanya tidak pernah ikut Mode Gelap
 // dan isi yang diekspor sama persis dengan yang tampil di layar.
 import { muat } from './cdn.js';
-import { html, tambahHari, tgl, uraiRumah, unduhBlob, BULAN_PENDEK, dua } from './util.js';
+import { html, tambahHari, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua } from './util.js';
 import { HURUF, awalPutaran, daftarGrup, anggotaGrup } from './logic.js';
 
 const LEBAR = 1200, LOGO = 'assets/logo-blok-c.png', FONT = 'assets/arimo-latin.woff2';
@@ -78,7 +78,6 @@ function judulBulan(a, z) {
   const [ya, yz] = [a.slice(0, 4), z.slice(0, 4)];
   return a.slice(0, 7) === z.slice(0, 7) ? `${BULAN(a)} ${ya}` : ya === yz ? `${BULAN(a)} - ${BULAN(z)} ${ya}` : `${BULAN(a)} ${ya} - ${BULAN(z)} ${yz}`;
 }
-const ringkasRumah = (v) => { const r = uraiRumah(v); return r ? ` (${r.blok}/${r.nomor})` : ''; };
 const kotakTtd = (p) => html`<div class="kotak"><p class="atas">${p.header || '\u00a0'}</p><p class="asli">(tanda tangan asli)</p><p class="nama">${p.nama || '....................'}</p><p class="jabatan">${p.jabatan || '\u00a0'}</p></div>`;
 
 function templat({ mulai, regu, setelan: s }, logo) {
@@ -90,7 +89,7 @@ function templat({ mulai, regu, setelan: s }, logo) {
     ${regu.map((_, g) => html`<tr class="${g % 2 ? 'genap' : ''}"><td>GROUP ${HURUF[g]}</td>${m.map((_, i) => html`<td>${o + i === g && html`<i class="segi"></i>`}</td>`)}</tr>`)}</tbody></table>`; })}
     <div class="legenda"><i class="segi"></i><span>: Jadwal Tugas Ronda</span></div>
     ${s.aturan.trim() && html`<div class="note"><h2>NOTE / ATURAN RONDA:</h2>${s.aturan.split('\n').filter((b) => b.trim()).map((b) => html`<p>${b.trim()}</p>`)}</div>`}</div>
-  <div class="kanan"><div class="regu ${n <= 8 && 'pas'}">${regu.map((d, g) => html`<div class="kartu"><h3>GROUP ${HURUF[g]}</h3><ol>${d.map((a, i) => html`<li class="${a.ketua && 'ketua'}"><b>${i + 1}.</b><span>${a.nama}${ringkasRumah(a.rumah)}${a.ketua && ' (Ketua)'}</span></li>`)}</ol></div>`)}</div>
+  <div class="kanan"><div class="regu ${n <= 8 && 'pas'}">${regu.map((d, g) => html`<div class="kartu"><h3>GROUP ${HURUF[g]}</h3><ol>${d.map((a, i) => html`<li class="${a.ketua && 'ketua'}"><b>${i + 1}.</b><span>${namaRumah(a.nama, a.rumah)}${a.ketua && ' (Ketua)'}</span></li>`)}</ol></div>`)}</div>
     ${ttd.length > 0 && html`<div class="ttd ${ttd.length === 2 && 'dua'}">${s.tempat_tanggal.trim() && html`<p class="tanggal">${s.tempat_tanggal}</p>`}${ttd.map(kotakTtd)}</div>`}</div></div>
   <div class="kaki"><b>PERUMAHAN KUTABUMI 7 ASTINA - BLOK C</b><small>blokc.adiputra.org • Dikembangkan oleh Adiputra Digital Studio</small></div></div>`;
 }

@@ -65,19 +65,28 @@ export function uraiRumah(v) {
   return !m || m[1] === 'NO' ? null : { blok: m[1] + tanpaNol(m[2]), nomor: tanpaNol(m[3] + m[4] + m[5]) };
 }
 export const kunciRumah = (v) => { const r = uraiRumah(v); return r ? `${r.blok}/${r.nomor}` : String(v ?? '').trim().toUpperCase(); };
-export const alamat = (v) => { const r = uraiRumah(v); return r ? `Blok ${r.blok} No. ${r.nomor}` : String(v ?? ''); };
+export const alamat = (v) => { const r = uraiRumah(v); return r ? `Blok ${r.blok} No. ${r.nomor}` : String(v ?? '') || 'Alamat belum diisi'; };
+// Alamat boleh kosong dan dilengkapi bertahap; pembantu berikut menjaga tampilannya tetap bersih.
+export const labelAlamat = (v) => v ? html`${alamat(v)}` : html`<span class="tanpa-alamat">${alamat(v)}</span>`;
+/** 'Blok C1 No. 11', atau namanya bila alamat masih kosong. */
+export const sebutWarga = (w) => w.no_rumah ? alamat(w.no_rumah) : w.nama || alamat('');
+/** 'Blok C1 No. 11 Nama', atau 'Nama' saja. */
+export const alamatNama = (v, nama, pisah = ' ') => v ? `${alamat(v)}${pisah}${nama}` : nama;
+/** 'Nama (C1/11)', atau 'Nama' saja. */
+export const namaRumah = (nama, v) => { const r = uraiRumah(v); return r ? `${nama} (${r.blok}/${r.nomor})` : nama; };
 export const rapiBlok = (v) => String(v ?? '').toUpperCase().replace(/BLOK/g, '').replace(/[\s.:/-]/g, '');
 export const rapiNomor = (v) => String(v ?? '').toUpperCase().replace(/NO(MOR)?/g, '').replace(/[\s.:/]/g, '');
 const banding = (a, b) => a.localeCompare(b, 'id', { numeric: true });
 export function urutRumah(a, b) {
+  // Yang alamatnya belum diisi di bawah, urut abjad nama.
   const x = uraiRumah(a.no_rumah), y = uraiRumah(b.no_rumah);
-  if (!x || !y) return !x - !y || banding(a.no_rumah, b.no_rumah);
+  if (!x || !y) return !x - !y || !a.no_rumah - !b.no_rumah || banding(a.no_rumah || a.nama, b.no_rumah || b.nama);
   return banding(x.blok, y.blok) || banding(x.nomor, y.nomor);
 }
 /** Pencarian warga menurut nama atau alamat dalam bentuk apa pun ('c1/11', 'C1 11', 'blok c1 no 11'). */
 export function cocokWarga(w, cari) {
   const rapat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, ''), q = cari.trim().toLowerCase(); if (!q) return true;
-  return w.nama.toLowerCase().includes(q) || rapat(alamat(w.no_rumah)).includes(rapat(q) || '~') || rapat(kunciRumah(w.no_rumah)).includes(rapat(q) || '~');
+  return w.nama.toLowerCase().includes(q) || !!w.no_rumah && (rapat(alamat(w.no_rumah)).includes(rapat(q) || '~') || rapat(kunciRumah(w.no_rumah)).includes(rapat(q) || '~'));
 }
 
 export function unduhBlob(blob, nama) {
