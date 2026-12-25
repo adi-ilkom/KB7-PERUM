@@ -112,13 +112,15 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 - **Poster Jadwal** selalu mengikuti jadwal aktif dan bisa diunduh sebagai PNG atau PDF oleh semua peran.
 - **Absensi ronda** boleh diisi siapa pun yang sudah masuk portal, hanya pada Minggu jadwal itu pukul 00.00–09.00 WIB menurut jam server. Di luar jam itu hanya Admin, RT, atau akun berizin Absensi Ronda yang bisa mengisi dan mengoreksi. Tarif kompensasi hanya diubah Admin di Pengaturan, dan nominalnya disalin ke tiap absensi sehingga laporan lama tidak berubah; "Titip di Ketua Ronda" tetap berarti uangnya masih dipegang Ketua Ronda.
 - **Mode Uji Coba** (Pengaturan atau Menu, khusus Admin) menyalin data ke memori browser dan mengunci koneksi Supabase. Admin bisa mencoba semua fitur, termasuk sebagai warga pada jam simulasi. Keluar atau muat ulang halaman menghapus semua percobaan.
+- **Data dimuat per tahun.** Halaman hanya menarik tahun berjalan (`get_portal_ringkas`); tahun lain baru diminta saat dipilih (`get_data_tahun`). Riwayat Perubahan dimuat per 100 catatan. Hanya Backup Excel dan Mode Uji Coba yang menarik semua tahun.
+- **Saldo Awal Tahun** dihitung server dari seluruh catatan sebelum 1 Januari ditambah Saldo Awal di Pengaturan (sekali saja). Angkanya tidak disimpan, jadi koreksi di tahun lama langsung mengubah saldo tahun-tahun sesudahnya. Aturan yang sama ada di `privat.ringkasan_kas` (database) dan `js/lib/tahun.js` (mesin lokal); ubah keduanya bersamaan.
 - **QRIS dinamis** dibuat dari QRIS statis. Coba bayar nominal kecil lebih dulu, karena penerimaannya bergantung pada penerbit QRIS dan aplikasi bank.
 - **Ganti PIN** langsung mengeluarkan semua warga yang sedang masuk.
 - Unduh **Backup Excel** tiap bulan dan simpan di tempat pribadi.
 
 ## Keamanan
 
-- Peran publik (`anon`) tidak punya akses ke tabel mana pun. Warga membaca lewat `get_portal_data` memakai token dari `verify_warga_pin`, yang membatasi percobaan PIN salah.
+- Peran publik (`anon`) tidak punya akses ke tabel mana pun. Warga membaca lewat fungsi baca (`get_portal_ringkas`, `get_data_tahun`) memakai token dari `verify_warga_pin`, yang membatasi percobaan PIN salah.
 - No. HP tidak pernah dikirim ke sesi warga, bukan sekadar disembunyikan di layar.
 - Semua perubahan lewat fungsi database yang memeriksa peran, kunci buku, dan menulis `audit_logs`. Aplikasi tidak bisa mengubah atau menghapus log. Pemilik proyek Supabase secara teknis tetap punya kendali penuh atas database.
 
@@ -133,7 +135,7 @@ js/main.js            kerangka, navigasi, hak akses menu
 js/versi.js           pembaruan otomatis di browser warga
 js/data/              store, online (Supabase), demo (localStorage)
 js/demo/seed.js       data contoh fiktif
-js/lib/               logic (aturan bisnis), pdf, excel, qris, ui, util, cdn
+js/lib/               logic (aturan bisnis), tahun (saringan per tahun), pdf, excel, qris, ui, util, cdn
 js/views/             satu file per halaman
 alat/versi.py         menaikkan nomor versi (wajib sebelum commit, lihat CLAUDE.md)
 supabase/schema.sql   tabel, RLS, RPC, data awal (hanya lokal, tidak di repositori)

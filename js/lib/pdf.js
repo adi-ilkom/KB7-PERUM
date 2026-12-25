@@ -1,8 +1,8 @@
 // Ekspor PDF resmi di sisi klien: kop surat, tabel, blok tanda tangan.
-import { muat } from './cdn.js?v=20261225-10';
-import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah } from './util.js?v=20261225-10';
-import { KANTONG, POS, STATUS_RONDA, bukuBesar, ringkasBulan, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, jadwalRonda, jadwalPada, anggotaPada, JANGKAR_RONDA, terkunci, wajibIpl } from './logic.js?v=20261225-10';
-import { pencatat } from './laporan-ronda.js?v=20261225-10';
+import { muat } from './cdn.js?v=20261225-13';
+import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah } from './util.js?v=20261225-13';
+import { KANTONG, POS, STATUS_RONDA, bukuBesar, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, jadwalRonda, jadwalPada, anggotaPada, JANGKAR_RONDA, terkunci, wajibIpl } from './logic.js?v=20261225-13';
+import { pencatat } from './laporan-ronda.js?v=20261225-13';
 
 const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
 const KREDIT = 'Dicetak dari blokc.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';
@@ -68,11 +68,15 @@ function simpan(c, nama) {
 const kanan = (...i) => Object.fromEntries(i.map((k) => [k, { halign: 'right' }]));
 const warnai = (kolom, peta) => (d) => { if (d.section === 'body' && d.column.index === kolom && peta[d.cell.raw]) { d.cell.styles.textColor = peta[d.cell.raw]; d.cell.styles.fontStyle = 'bold'; } };
 
-// 1. Laporan kas & rekap IPL bulanan
+const rentang = (b) => b.endsWith('-01') ? namaBulan(b) : `Januari s/d ${namaBulan(b)}`;
+
+// 1. Laporan kas & rekap IPL bulanan, dan laporan keuangan tahunan
 export async function pdfLaporanBulanan(db, bulan, hariIni) {
   const c = await dokumen(db), r = ringkasBulan(db, bulan), tanggal = bulan < bulanDari(hariIni) ? akhirBulan(bulan) : hariIni;
   judul(c, 'LAPORAN KAS & REKAP IPL BULANAN', `Periode ${namaBulan(bulan)} — ${terkunci(db, bulan) ? 'Buku sudah ditutup' : `Buku masih terbuka, posisi per ${tgl(tanggal)}`}`);
-  const jml = (k) => POS.reduce((a, p) => a + r[p][k], 0);
+  const jml = (k) => POS.reduce((a, p) => a + r[p][k], 0), th = bulan.slice(0, 4), awalTahun = jumlahKas(ringkasTahun(db, th).kantong).awal, sampai = bukuBesar(db).filter((e) => e.tanggal.startsWith(th) && bulanDari(e.tanggal) <= bulan), sd = (jenis) => sampai.reduce((a, e) => a + (e.jenis === jenis ? e.jumlah : 0), 0);
+  tabel(c, `Posisi Kas Tahun ${th}`, ['Keterangan', 'Jumlah'], [[`Saldo Awal Tahun ${th} (Pindahan dari ${th - 1})`, rp(awalTahun)], [`Total masuk ${rentang(bulan)}`, rp(sd('masuk'))], [`Total keluar ${rentang(bulan)}`, rp(sd('keluar'))]],
+    { columnStyles: { 1: { halign: 'right', cellWidth: 42 } }, foot: [[`Saldo akhir ${namaBulan(bulan)}`, { content: rp(awalTahun + sd('masuk') - sd('keluar')), styles: { halign: 'right' } }]] });
   tabel(c, 'A. Ringkasan 4 Kantong Dana', ['Kantong Dana', 'Saldo Awal', 'Masuk', 'Keluar', 'Saldo Akhir'], POS.map((k) => [KANTONG[k].nama, rp(r[k].awal), rp(r[k].masuk), rp(r[k].keluar), rp(r[k].akhir)]),
     { columnStyles: kanan(1, 2, 3, 4), foot: [['Total', ...['awal', 'masuk', 'keluar', 'akhir'].map((k) => ({ content: rp(jml(k)), styles: { halign: 'right' } }))]] });
   if (bulan === bulanDari(hariIni)) { const a = saldoAman(db, hariIni); if (a.cadangan) { c.y -= 3; catatan(c, `Saldo Aman Kas Murni: ${rp(a.aman)} (Saldo Kotor ${rp(a.kotor)} dikurangi cadangan gaji keamanan ${rp(a.cadangan)} yang belum dibayarkan bulan ini).`); } }
@@ -91,6 +95,26 @@ export async function pdfLaporanBulanan(db, bulan, hariIni) {
     db.warga.map((w, i) => { const p = iplDari(db, w, bulan); return [i + 1, w.no_rumah ? alamat(w.no_rumah) : '-', p?.nama || w.nama || '-', label(w), p ? tglPendek(p.tanggal_bayar) : '-', p ? rp(p.nominal) : '-', p?.no_kuitansi || '-']; }),
     { columnStyles: { 0: { halign: 'center', cellWidth: 10 }, ...kanan(5) }, didParseCell: warnai(3, { Lunas: HIJAU, Menunggak: MERAH }) });
   tandaTangan(c, db, 'Bendahara', tanggal); return simpan(c, `Laporan-Kas-IPL-${bulan}`);
+}
+
+/** Laporan setahun ala rekening koran: saldo pindahan, mutasi dengan saldo berjalan, saldo akhir. Angkanya dari sumber yang sama dengan layar. */
+export async function pdfLaporanTahunan(db, tahun, hariIni) {
+  const c = await dokumen(db), th = String(tahun), r = ringkasTahun(db, th).kantong, t = jumlahKas(r), berjalan = th >= hariIni.slice(0, 4), tanggal = berjalan ? hariIni : `${th}-12-31`;
+  judul(c, 'LAPORAN KEUANGAN TAHUNAN', `Tahun ${th} — ${berjalan ? `posisi per ${tgl(tanggal)}` : `1 Januari s/d 31 Desember ${th}`}`);
+  const ka = (n) => ({ content: rp(n), styles: { halign: 'right' } }), awal = `Saldo Awal Tahun ${th} (Pindahan dari ${th - 1})`, akhir = `Saldo Akhir Tahun ${th}`;
+  tabel(c, 'A. Ringkasan 4 Kantong Dana', ['Kantong Dana', 'Saldo Awal Tahun', 'Total Masuk', 'Total Keluar', 'Saldo Akhir Tahun'], POS.map((k) => [KANTONG[k].nama, rp(r[k].awal), rp(r[k].masuk), rp(r[k].keluar), rp(r[k].akhir)]), { columnStyles: kanan(1, 2, 3, 4), foot: [['Total', ka(t.awal), ka(t.masuk), ka(t.keluar), ka(t.akhir)]] });
+  // IPL digabung per tanggal bayar supaya laporan tidak puluhan halaman; saldo berjalannya tetap sama.
+  const mutasi = [], perBulan = new Map();
+  for (const e of mutasiTahun(db, th)) {
+    const b = bulanDari(e.tanggal), x = perBulan.get(b) || { masuk: 0, keluar: 0 }; x[e.jenis] += e.jumlah; x.saldo = e.saldo; perBulan.set(b, x);
+    const lama = e.sumber === 'ipl' && mutasi.at(-1)?.ipl && mutasi.at(-1).tanggal === e.tanggal ? mutasi.at(-1) : null;
+    if (lama) { lama.ipl++; lama.jumlah += e.jumlah; lama.saldo = e.saldo; } else mutasi.push({ ...e, ipl: e.sumber === 'ipl' ? 1 : 0 });
+  }
+  const tebal = (teks, kolom, n) => [{ content: teks, colSpan: kolom, styles: { fontStyle: 'bold', textColor: NAVY, fillColor: [238, 243, 251] } }, { content: rp(n), styles: { halign: 'right', fontStyle: 'bold', textColor: NAVY, fillColor: [238, 243, 251] } }];
+  tabel(c, 'B. Rekap per Bulan', ['Bulan', 'Masuk', 'Keluar', 'Saldo'], [tebal(awal, 3, t.awal), ...[...perBulan].map(([b, x]) => [namaBulan(b), rp(x.masuk), rp(x.keluar), rp(x.saldo)])], { columnStyles: kanan(1, 2, 3), foot: [[akhir, ka(t.masuk), ka(t.keluar), ka(t.akhir)]] });
+  tabel(c, 'C. Mutasi Kas', ['Tanggal', 'Keterangan', 'Masuk', 'Keluar', 'Saldo'], [tebal(awal, 4, t.awal), ...mutasi.map((e) => [tglPendek(e.tanggal), e.ipl ? `Penerimaan IPL: ${e.ipl} pembayaran` : `${e.ket} (${KANTONG[Object.keys(e.pos)[0]].nama})`, e.jenis === 'masuk' ? rp(e.jumlah) : '-', e.jenis === 'keluar' ? rp(e.jumlah) : '-', rp(e.saldo)])],
+    { columnStyles: { 0: { cellWidth: 24 }, ...kanan(2, 3, 4) }, foot: [[{ content: akhir, colSpan: 2 }, ka(t.masuk), ka(t.keluar), ka(t.akhir)]] });
+  tandaTangan(c, db, 'Bendahara', tanggal); return simpan(c, `Laporan-Keuangan-${th}`);
 }
 
 const SATUAN = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];

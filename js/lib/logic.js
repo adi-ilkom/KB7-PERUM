@@ -1,5 +1,5 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261225-10';
+import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261225-13';
 
 export const KANTONG = {
   kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },
@@ -128,11 +128,17 @@ export function siapkan(db) {
   return db;
 }
 export const iplDari = (db, w, bulan) => db.peta.get(w.id + '|' + bulan);
+/** Lunas atau tidak, juga untuk bulan di tahun yang datanya belum dimuat (lihat db.lintas di data/store.js). */
+export function sudahLunas(db, w, bulan) {
+  if (iplDari(db, w, bulan)) return true; const th = +bulan.slice(0, 4);
+  if (!db.lintas || db.ringkasan[th]) return false;
+  return th < db.lintas.tahun ? !db.lintas.belum[w.id]?.includes(bulan) : !!db.lintas.depan[w.id]?.includes(bulan);
+}
 export const wajibIpl = (db, w, bulan) => w.status === 'Aktif' && bulan >= jepitMulai(w.mulai_ipl, db);
 /** lunas | menunggak | belum (belum jatuh tempo) | netral (kosong / belum wajib) */
 export function statusIpl(db, w, bulan, hariIni) {
-  if (iplDari(db, w, bulan)) return 'lunas';
-  if (!wajibIpl(db, w, bulan)) return 'netral';
+  if (!wajibIpl(db, w, bulan)) return iplDari(db, w, bulan) ? 'lunas' : 'netral';
+  if (sudahLunas(db, w, bulan)) return 'lunas';
   const kini = bulanDari(hariIni);
   if (bulan < kini) return 'menunggak';
   if (bulan === kini && Number(hariIni.slice(8, 10)) > db.settings.tgl_jatuh_tempo) return 'menunggak';
@@ -164,29 +170,47 @@ export function bukuBesar(db) {
   for (const s of db.setoran) if (s.status === DITERIMA) daftar.push({ id: s.id, sumber: 'kompensasi', tanggal: s.tanggal_terima, jenis: 'masuk', kategori: 'Kompensasi Ronda', ket: `Kompensasi ronda ${s.nama} (Group ${s.grup})`, pos: { ronda: s.nominal }, jumlah: s.nominal, oleh: s.diterima_oleh });
   return db.buku = daftar.sort((a, b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0);
 }
-/** Saldo kantong sampai akhir tanggal tertentu (atau seluruhnya). */
+// Dua bentuk db: lengkap (mesin lokal, Backup Excel) menghitung semuanya dari awal pembukuan; bertahun (portal)
+// memakai saldo awal kiriman server di db.ringkasan[tahun] dan saldo terkini di db.lintas, lalu hanya
+// menjumlahkan transaksi tahun itu. Saldo awal pembukuan (Pengaturan) selalu masuk tepat satu kali.
+const arah = (e) => e.jenis === 'masuk' ? 1 : -1;
+/** { tahun, kantong: { kas: { awal, masuk, keluar, akhir }, ... }, titipan_awal: { sampah, rukem } } */
+export function ringkasTahun(db, tahun) {
+  if (db.ringkasan) return db.ringkasan[+tahun] || (() => { throw new Error(`Data tahun ${tahun} belum dimuat.`); })();
+  const th = String(tahun), kantong = Object.fromEntries(POS.map((k) => [k, { awal: db.settings['saldo_awal_' + k] || 0, masuk: 0, keluar: 0 }])), titipan_awal = { sampah: 0, rukem: 0 };
+  for (const e of bukuBesar(db)) { const t = e.tanggal.slice(0, 4); for (const k in e.pos) if (t < th) kantong[k].awal += e.pos[k] * arah(e); else if (t === th) kantong[k][e.jenis] += e.pos[k]; }
+  for (const k of POS) kantong[k].akhir = kantong[k].awal + kantong[k].masuk - kantong[k].keluar;
+  for (const i of db.ipl) if (i.bulan < th + '-01') for (const k in titipan_awal) titipan_awal[k] += i[k];
+  return { tahun: +tahun, kantong, titipan_awal };
+}
+/** Saldo kantong sampai akhir tanggal tertentu, atau saldo terkini dari seluruh catatan. */
 export function saldo(db, kantong, sampai) {
-  let n = db.settings['saldo_awal_' + kantong] || 0;
-  for (const e of bukuBesar(db)) if (!sampai || e.tanggal <= sampai) n += (e.pos[kantong] || 0) * (e.jenis === 'masuk' ? 1 : -1);
+  if (!sampai) { if (db.lintas) return db.lintas.saldo[kantong]; return bukuBesar(db).reduce((n, e) => n + (e.pos[kantong] || 0) * arah(e), db.settings['saldo_awal_' + kantong] || 0); }
+  const th = sampai.slice(0, 4); let n = ringkasTahun(db, th).kantong[kantong].awal;
+  for (const e of bukuBesar(db)) if (e.tanggal.slice(0, 4) === th && e.tanggal <= sampai) n += (e.pos[kantong] || 0) * arah(e);
   return n;
 }
 export function ringkasBulan(db, bulan) {
-  const r = {};
-  for (const k of POS) {
-    const awal = saldo(db, k, tambahHari(bulan + '-01', -1)); let masuk = 0, keluar = 0;
-    for (const e of bukuBesar(db)) if (bulanDari(e.tanggal) === bulan) { if (e.jenis === 'masuk') masuk += e.pos[k] || 0; else keluar += e.pos[k] || 0; }
-    r[k] = { awal, masuk, keluar, akhir: awal + masuk - keluar };
-  }
+  const th = ringkasTahun(db, bulan.slice(0, 4)).kantong, r = Object.fromEntries(POS.map((k) => [k, { awal: th[k].awal, masuk: 0, keluar: 0 }]));
+  for (const e of bukuBesar(db)) { const b = bulanDari(e.tanggal); if (b.slice(0, 4) !== bulan.slice(0, 4) || b > bulan) continue; for (const k in e.pos) if (b < bulan) r[k].awal += e.pos[k] * arah(e); else r[k][e.jenis] += e.pos[k]; }
+  for (const k of POS) r[k].akhir = r[k].awal + r[k].masuk - r[k].keluar;
   return r;
+}
+/** Jumlah semua kantong (atau satu kantong) dari ringkasTahun().kantong atau ringkasBulan(). */
+export const jumlahKas = (r, kantong) => Object.fromEntries(['awal', 'masuk', 'keluar', 'akhir'].map((x) => [x, (kantong ? [kantong] : POS).reduce((a, k) => a + r[k][x], 0)]));
+/** Mutasi setahun seperti rekening koran: berurutan, tiap baris membawa jumlah dan saldo berjalan. */
+export function mutasiTahun(db, tahun, kantong = '') {
+  let n = jumlahKas(ringkasTahun(db, tahun).kantong, kantong).awal;
+  return bukuBesar(db).filter((e) => e.tanggal.slice(0, 4) === String(tahun) && (!kantong || e.pos[kantong])).map((e) => { const nilai = kantong ? e.pos[kantong] : e.jumlah; n += nilai * arah(e); return { ...e, nilai, saldo: n }; });
 }
 
 // ---------- Kewajiban rutin & saldo aman ----------
 export const totalGaji = (s) => s.jumlah_petugas * s.gaji_per_orang;
 /** Titipan yang perlu disetor s/d bulan IPL: terkumpul dikurangi yang sudah disetor. */
 export function hitungSetoran(db, jenis, bulan) {
-  let bulanIni = 0, semua = 0;
-  for (const i of db.ipl) if (i.bulan <= bulan) { semua += i[jenis]; if (i.bulan === bulan) bulanIni += i[jenis]; }
-  const disetor = db.kewajiban.filter((k) => k.jenis === jenis).reduce((a, k) => a + k.total, 0);
+  const th = bulan.slice(0, 4); let bulanIni = 0, semua = ringkasTahun(db, th).titipan_awal[jenis];
+  for (const i of db.ipl) if (i.bulan <= bulan && i.bulan.slice(0, 4) === th) { semua += i[jenis]; if (i.bulan === bulan) bulanIni += i[jenis]; }
+  const disetor = db.lintas ? db.lintas.disetor[jenis] : db.kewajiban.filter((k) => k.jenis === jenis).reduce((a, k) => a + k.total, 0);
   const total = Math.max(0, semua - disetor);
   return { total, bulanIni, susulan: total - bulanIni };
 }
@@ -206,7 +230,7 @@ export function targetSampah(db, bulan, hariIni) {
   const target = terkumpul + (r.menunggak.length + r.belum.length) * tarifIpl(db, bulan).sampah;
   return { terkumpul, target, persen: target ? Math.round(terkumpul / target * 100) : 0, lunas: r.lunas.length, wajib: r.wajib, disetor: db.kewajiban.find((k) => k.jenis === 'sampah' && k.bulan === bulan) };
 }
-export const terkunci = (db, bulan) => db.tutup_buku.some((t) => t.bulan === bulan);
+export const terkunci = (db, bulan) => db.lintas ? db.lintas.bulan_tutup.includes(bulan) : db.tutup_buku.some((t) => t.bulan === bulan);
 
 // ---------- Ronda ----------
 // Tiap jadwal yang diterapkan tersimpan di db.jadwal (urut tanggal mulai). Jadwal yang sudah

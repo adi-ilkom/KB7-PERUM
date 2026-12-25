@@ -1,36 +1,72 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-10';
-import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, LABEL_PERAN } from '../lib/logic.js?v=20261225-10';
-import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261225-10';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-13';
+import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, LABEL_PERAN } from '../lib/logic.js?v=20261225-13';
+import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261225-13';
+import { TABEL_TAHUN } from '../lib/tahun.js?v=20261225-13';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
 export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null, uji: false };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js?v=20261225-10')).buat() : await (await import('./demo.js?v=20261225-10')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261225-13')).buat() : await (await import('./demo.js?v=20261225-13')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 
 /** Benar bila warga sedang boleh mengisi absensi malam itu. Server memeriksa ulang saat menyimpan. */
 export const absensiBuka = (tanggal) => !!store.db?.absen_siap && jendelaWarga(tanggal, hariIni(), pukulWIB());
 
+/**
+ * Muatan awal hanya berisi tahun berjalan (`isi`) dan ringkasan lintas tahun (`lintas`). Tahun lain diminta
+ * lewat muatTahun() saat dibuka, lalu digabung ke store.db. store.perlu = tahun yang sedang tampil di layar,
+ * supaya ikut disegarkan setelah ada yang disimpan.
+ */
+store.perlu = new Set();
+let bagian = new Map(), sedang = new Map();
+const kunciBaris = (t, x) => t === 'tutup_buku' ? x.bulan : t === 'ronda_malam' ? x.tanggal : x.id;
+function gabung(d) {
+  const isi = [...bagian.values()].sort((a, b) => a.tahun - b.tahun);
+  for (const t of TABEL_TAHUN) { const m = new Map(); for (const x of [...isi.flatMap((b) => b[t] || []), ...(t === 'setoran' ? d.lintas.titip : [])]) m.set(kunciBaris(t, x), x); d[t] = [...m.values()]; }
+  d.setoran.sort((a, b) => a.tanggal_ronda < b.tanggal_ronda ? -1 : a.tanggal_ronda > b.tanggal_ronda ? 1 : 0);
+  d.ringkasan = Object.fromEntries(isi.map((b) => [b.tahun, b.ringkasan]));
+  // Pembayaran yang dicatat saat alamat masih kosong memakai alamat yang dilengkapi kemudian.
+  const rumah = new Map(d.warga.map((w) => [w.id, w.no_rumah])); for (const i of d.ipl) i.no_rumah ||= rumah.get(i.warga_id);
+  return siapkan(d);
+}
+/** Melengkapi data yang belum dikenal database lama, menautkan regu, dan mengurutkan warga. */
+function olah(d) {
+  d.ronda_siap = !!d.jadwal; lengkapiRonda(d);   // migrasi-jadwal-ronda.sql
+  d.rincian_siap = !!d.rincian_ipl; lengkapiIpl(d);   // migrasi-rincian-ipl.sql
+  // `izin` berasal dari migrasi-akun-pengurus.sql; tanpa itu izin mengikuti tipe akunnya.
+  d.akun_siap = !!d.izin; for (const a of d.staff) { a.permissions = izinAkun(a); a.jabatan ||= LABEL_PERAN[a.peran]; }
+  d.warga.sort(urutRumah); for (const w of d.warga) w.mulai_ipl = jepitMulai(w.mulai_ipl, d);
+  return tautkanRonda(d);
+}
+async function ambilTahun(tahun) {
+  const b = await store.backend.tahun(tahun); if (!b?.ok) throw new Error('Sesi berakhir. Silakan masuk kembali.'); return b;
+}
 export async function muatData() {
-  const mulai = Date.now(), d = await store.backend.data();
+  const mulai = Date.now(), lain = store.db ? [...store.perlu].filter((t) => t !== store.db.lintas.tahun) : [];
+  const [d, ...tambahan] = await Promise.all([store.backend.data(), ...lain.map((t) => ambilTahun(t).catch(() => null))]);
   if (!d?.ok) { store.db = null; store.peran = null; return false; }
   // Jam portal mengikuti jam server, bukan jam HP.
   if (d.waktu) { const s = Date.parse(d.waktu) - (mulai + Date.now()) / 2; aturSelisih(Math.abs(s) > 3000 ? s : 0); }
-  // Database yang belum menjalankan migrasi-jadwal-ronda.sql belum mengirim `jadwal`.
-  // `ronda_malam` berasal dari migrasi-absensi-ronda-warga.sql.
-  d.absen_siap = !!d.ronda_malam; d.ronda_siap = !!d.jadwal; lengkapiRonda(d);
-  // Begitu pula `rincian_ipl` dari migrasi-rincian-ipl.sql.
-  d.rincian_siap = !!d.rincian_ipl; lengkapiIpl(d);
-  // Dan `izin` dari migrasi-akun-pengurus.sql; tanpa itu izin mengikuti tipe akunnya.
-  d.akun_siap = !!d.izin; for (const a of d.staff) { a.permissions = izinAkun(a); a.jabatan ||= LABEL_PERAN[a.peran]; }
-  // Pembayaran yang dicatat saat alamat masih kosong memakai alamat yang dilengkapi kemudian.
-  const rumah = new Map(d.warga.map((w) => [w.id, w.no_rumah])); for (const i of d.ipl) i.no_rumah ||= rumah.get(i.warga_id);
-  d.warga.sort(urutRumah); for (const w of d.warga) w.mulai_ipl = jepitMulai(w.mulai_ipl, d);
-  store.db = siapkan(tautkanRonda(d)); store.peran = d.peran; store.nama = d.nama; store.permissions = d.izin || null; store.jabatan = d.jabatan || LABEL_PERAN[d.peran];
+  d.absen_siap = !!d.isi.ronda_malam;   // migrasi-absensi-ronda-warga.sql
+  bagian = new Map([...tambahan.filter(Boolean), d.isi].map((b) => [b.tahun, b])); sedang = new Map(); delete d.isi;
+  store.db = gabung(olah(d)); store.peran = d.peran; store.nama = d.nama; store.permissions = d.izin || null; store.jabatan = d.jabatan || LABEL_PERAN[d.peran];
   return true;
+}
+export const tahunSiap = (tahun) => !!store.db?.ringkasan[+tahun];
+/** Memuat satu tahun bila belum ada. Aman dipanggil berkali-kali; permintaan yang sama tidak dikirim dua kali. */
+export function muatTahun(tahun) {
+  const t = +tahun, db = store.db; if (tahunSiap(t)) return Promise.resolve();
+  if (!sedang.has(t)) { const antre = sedang; antre.set(t, ambilTahun(t).then((b) => { if (store.db !== db) return muatTahun(t); bagian.set(t, b); gabung(db); }).finally(() => antre.delete(t))); }
+  return sedang.get(t);
+}
+/** Seluruh tahun sekaligus, khusus Backup Excel. */
+export async function dataLengkap() {
+  const d = await store.backend.lengkap(); if (!d?.ok) throw new Error('Sesi berakhir. Silakan masuk kembali.');
+  const rumah = new Map(d.warga.map((w) => [w.id, w.no_rumah])); for (const i of d.ipl) i.no_rumah ||= rumah.get(i.warga_id);
+  return siapkan(olah(d));
 }
 export const rpc = (nama, args = {}) => store.backend.rpc(nama, args);
 export async function keluar() { await store.backend.keluar(); store.db = null; store.peran = null; }

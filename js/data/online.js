@@ -1,6 +1,9 @@
-// Backend Supabase. Semua baca lewat get_portal_data, semua tulis lewat RPC.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261225-10';
-import { muat } from '../lib/cdn.js?v=20261225-10';
+// Backend Supabase. Semua tulis lewat RPC. Baca: get_portal_ringkas (tahun berjalan) dan get_data_tahun (tahun yang
+// dipilih). get_portal_data mengirim semua tahun, jadi hanya untuk Backup Excel dan salinan Mode Uji Coba.
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261225-13';
+import { muat } from '../lib/cdn.js?v=20261225-13';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261225-13';
+import { hariIniWIB } from '../lib/util.js?v=20261225-13';
 
 const KUNCI = 'kb7c_token_warga';
 const terjemah = (e) => {
@@ -16,10 +19,10 @@ const terjemah = (e) => {
 export async function buat() {
   await muat('supabase');
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  let dikunci = false;
+  let dikunci = false, penuh = null;   // penuh: seluruh data dari database yang belum menjalankan migrasi-filter-tahun-saldo-awal.sql
   const panggil = async (nama, args) => {
     if (dikunci) throw new Error('Mode Uji Coba aktif: tidak ada yang dikirim ke Supabase.');
-    const { data, error, status } = await sb.rpc(nama, args); if (error) throw Object.assign(new Error(terjemah(error)), { status }); return data; };
+    const { data, error, status } = await sb.rpc(nama, args); if (error) throw Object.assign(new Error(terjemah(error)), { status, takAda: error.code === 'PGRST202' }); return data; };
   const token = () => localStorage.getItem(KUNCI);
   return {
     online: true,
@@ -31,7 +34,11 @@ export async function buat() {
       const { data: { session } } = await sb.auth.getSession();
       if (!session && !token()) return { ok: false };
       let d;
-      try { d = await panggil('get_portal_data', { p_token: session ? null : token() }); } catch (e) {
+      const p = { p_token: session ? null : token() };
+      try {
+        if (!penuh) try { d = await panggil('get_portal_ringkas', p); } catch (e) { if (!e.takAda) throw e; }
+        if (!d) { penuh = await panggil('get_portal_data', p); d = ringkasPortal(penuh, hariIniWIB()); }
+      } catch (e) {
         // Sesi ditolak server (mis. kunci JWT dirotasi): kembali ke gerbang, jangan buntu di layar galat.
         if (!session || e.status !== 401) throw e;
         d = { ok: false };
@@ -39,6 +46,9 @@ export async function buat() {
       if (!d.ok) { if (session) await sb.auth.signOut({ scope: 'local' }); else localStorage.removeItem(KUNCI); }
       return d;
     },
+    /** Isi satu tahun yang dipilih, disaring di server. */
+    tahun: async (t) => penuh ? structuredClone(isiTahun(penuh, t)) : panggil('get_data_tahun', { p_tahun: t, p_token: token() }),
+    lengkap: () => panggil('get_portal_data', { p_token: token() }),
     audit: (sebelum, batas) => panggil('get_audit_logs', { p_token: token(), p_sebelum: sebelum, p_batas: batas }),
     async masukPin(pin) {
       // PIN bawaan tertulis di repositori publik, jadi tidak boleh membuka data asli.

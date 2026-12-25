@@ -1,22 +1,21 @@
-import { html, ikon, tgl } from './lib/util.js?v=20261225-10';
-import { gambarIkon, dialog, sibuk, toast } from './lib/ui.js?v=20261225-10';
-import { app } from './lib/app.js?v=20261225-10';
-import { jam, jalankanJam } from './lib/jam.js?v=20261225-10';
-import { tombolTema, gantiTema } from './lib/tema.js?v=20261225-10';
-import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-10';
-import { store, ONLINE, mulaiStore, muatData, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-10';
-import { TITIP } from './lib/logic.js?v=20261225-10';
-import { pitaUji, tombolUji, aksiUji } from './views/uji.js?v=20261225-10';
-import gerbang from './views/gerbang.js?v=20261225-10';
-import beranda from './views/beranda.js?v=20261225-10';
-import keuangan from './views/keuangan.js?v=20261225-10';
-import ipl from './views/ipl.js?v=20261225-10';
-import warga from './views/warga.js?v=20261225-10';
-import ronda from './views/ronda.js?v=20261225-10';
-import kegiatan from './views/kegiatan.js?v=20261225-10';
-import pembayaran from './views/pembayaran.js?v=20261225-10';
-import riwayat from './views/riwayat.js?v=20261225-10';
-import pengaturan from './views/pengaturan.js?v=20261225-10';
+import { html, ikon, tgl } from './lib/util.js?v=20261225-13';
+import { gambarIkon, dialog, sibuk, toast } from './lib/ui.js?v=20261225-13';
+import { app, tahunKini, ulangTahun } from './lib/app.js?v=20261225-13';
+import { jam, jalankanJam } from './lib/jam.js?v=20261225-13';
+import { tombolTema, gantiTema } from './lib/tema.js?v=20261225-13';
+import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-13';
+import { store, ONLINE, mulaiStore, muatData, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-13';
+import { pitaUji, tombolUji, aksiUji } from './views/uji.js?v=20261225-13';
+import gerbang from './views/gerbang.js?v=20261225-13';
+import beranda from './views/beranda.js?v=20261225-13';
+import keuangan from './views/keuangan.js?v=20261225-13';
+import ipl from './views/ipl.js?v=20261225-13';
+import warga from './views/warga.js?v=20261225-13';
+import ronda from './views/ronda.js?v=20261225-13';
+import kegiatan from './views/kegiatan.js?v=20261225-13';
+import pembayaran from './views/pembayaran.js?v=20261225-13';
+import riwayat from './views/riwayat.js?v=20261225-13';
+import pengaturan from './views/pengaturan.js?v=20261225-13';
 
 const RUTE = { beranda, ipl, keuangan, ronda, warga, kegiatan, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['kegiatan', 'Kegiatan', 'megaphone'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
@@ -26,7 +25,7 @@ const jalur = () => { const [r, sub] = location.hash.replace(/^#\/?/, '').split(
 let tampil = gerbang;
 
 const menu = (aktif) => {
-  const titip = store.db.setoran.filter((s) => s.status === TITIP).length;
+  const titip = store.db.lintas.titip.length;
   return html`<nav class="menu" aria-label="Menu utama">${MENU.filter(([r]) => boleh(r)).map(([r, l, i]) => html`<a href="#/${r}" ${r === aktif && html`aria-current="page"`}>${ikon(i)}<span>${l}</span>${r === 'ronda' && titip && bolehKeuangan() ? html`<span class="hitungan" title="Setoran menunggu konfirmasi">${titip}</span>` : ''}</a>`)}</nav>
   <div class="menu mt-auto pt-4">${tombolUji()}<p class="px-3 pb-2 text-sm text-slate-600">Masuk sebagai<br><b class="text-navy">${store.jabatan}</b></p><button type="button" data-act="keluar">${ikon('log-out')}<span>${store.uji ? 'Keluar & Reset Uji Coba' : 'Keluar'}</span></button></div>`;
 };
@@ -45,10 +44,18 @@ function kunciLayar(kunci) {
   scrollTo(0, 0);
 }
 
+/** Halaman yang dibiarkan terbuka melewati Tahun Baru mengambil data tahun yang baru. */
+let cekGanti = 0;
+function gantiTahun() {
+  if (!store.db || +tahunKini() === store.db.lintas.tahun || Date.now() - cekGanti < 60000) return;
+  cekGanti = Date.now(); muatData().then(gambar).catch(() => {});
+}
+
 function gambar() {
   // Pertahankan fokus & posisi kursor saat layar digambar ulang.
   const f = document.activeElement, fokus = f?.id && akar.contains(f) ? [f.id, f.selectionStart] : null;
   const gulir = Object.fromEntries([...akar.querySelectorAll('[data-gulir]')].map((e) => [e.dataset.gulir, [e.scrollLeft, e.scrollTop]]));
+  store.perlu.clear(); gantiTahun();
   if (!store.db) { tampil = gerbang; akar.innerHTML = html`${pita()}${gerbang.render()}`; } else {
     const { r, sub } = jalur(); tampil = RUTE[r];
     const bawah = MENU.slice(0, 4).map(([a, b, c]) => [a, b === 'IPL Warga' ? 'IPL' : b, c]);
@@ -67,7 +74,7 @@ app.gambar = gambar;
 if (window.PORTAL) window.PORTAL.belumSimpan = () => store.uji || Object.values(RUTE).some((h) => h.belumSimpan?.());
 
 const UMUM = {
-  tema: gantiTema, ...aksiUji,
+  tema: gantiTema, ...aksiUji, ulangTahun,
   tentang() { bukaTentang(); },
   async keluar() { if (store.uji) return aksiUji.ujiKeluar(); document.querySelector('dialog[open]')?.close(); await keluar(); history.replaceState(null, '', location.pathname); gambar(); },
   menu() {

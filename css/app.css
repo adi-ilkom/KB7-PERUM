@@ -115,8 +115,15 @@ svg.lucide { flex:none; }
 .tabel { width:100%; border-collapse:collapse; font-size:15px; }
 .tabel th { text-align:left; font-size:13px; font-weight:700; color:var(--redup); background:var(--halus); padding:10px 14px; border-bottom:1px solid var(--garis); white-space:nowrap; }
 .tabel td { padding:11px 14px; border-bottom:1px solid var(--garis-halus); vertical-align:middle; } .tabel tr:last-child td { border-bottom:0; } .tabel .ka { text-align:right; white-space:nowrap; }
+/* Keuangan ala rekening koran */
+.ringkas-tahun { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .ringkas-tahun .kartu { padding:12px 14px; } .ringkas-tahun p { font-size:14px; font-weight:600; color:var(--redup); line-height:1.35; }
+.ringkas-tahun b { display:block; font-size:19px; color:var(--judul); margin-top:3px; overflow-wrap:anywhere; } .ringkas-tahun small { color:var(--redup); font-size:13px; } .ringkas-tahun .akhir { border-color:var(--judul); }
+@media (min-width:1024px) { .ringkas-tahun { grid-template-columns:repeat(4,minmax(0,1fr)); } .ringkas-tahun b { font-size:22px; } }
+.daftar > .baris-saldo { background:var(--halus); color:var(--judul); font-weight:700; } .baris-saldo small { display:block; font-weight:500; font-size:13px; color:var(--redup); }
 .daftar > * { display:flex; gap:12px; align-items:center; padding:13px 16px; border-bottom:1px solid var(--garis-halus); } .daftar > :last-child { border-bottom:0; }
-@media (max-width:639px) { .tabel-saldo { font-size:13px; } .tabel-saldo th,.tabel-saldo td { padding:10px 4px; } .tabel-saldo :is(th,td):last-child { padding-right:12px; } .tabel-saldo th { font-size:12px; } .tabel-saldo :is(th,td):first-child { padding-left:14px; } .tabel-saldo :is(th,td):nth-child(2) { display:none; } }
+/* Di HP lima kolom rupiah tidak muat, jadi tiap kantong menjadi satu blok berisi empat angka berlabel. */
+@media (max-width:639px) { .tabel-saldo,.tabel-saldo tbody { display:block; } .tabel-saldo thead { position:absolute; clip-path:inset(50%); } .tabel-saldo tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 14px; padding:12px 14px; border-bottom:1px solid var(--garis-halus); } .tabel-saldo tr:last-child { border-bottom:0; background:var(--halus); }
+  .tabel-saldo td,.tabel-saldo .ka { padding:0; border:0; font-size:15px; text-align:left; } .tabel-saldo td:first-child { grid-column:1/-1; font-size:15px; color:var(--judul); } .tabel-saldo td[data-l]::before { content:attr(data-l); display:block; font-weight:500; color:var(--redup); font-size:13px; } }
 .matriks { border-collapse:separate; border-spacing:0; min-width:100%; font-size:14px; }
 .matriks th,.matriks td { padding:4px 3px; border-bottom:1px solid var(--garis-halus); text-align:center; background:var(--kartu); } .matriks thead th { background:var(--halus); font-size:13px; color:var(--redup); padding:10px 3px; }
 .matriks .tetap { position:sticky; left:0; z-index:2; text-align:left; padding:6px 10px 6px 14px; min-width:128px; max-width:170px; box-shadow:1px 0 0 var(--garis); }

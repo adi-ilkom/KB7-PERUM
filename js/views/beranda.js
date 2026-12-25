@@ -1,20 +1,20 @@
-import { html, ikon, rp, tgl, tglHari, namaBulan, tglPendek, namaRumah } from '../lib/util.js?v=20261225-10';
-import { kepala, konfirmasi } from '../lib/ui.js?v=20261225-10';
-import { store, hariIni, bolehKeuangan, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261225-10';
-import { app, kerjakan, tanggalInput, bulanKini } from '../lib/app.js?v=20261225-10';
-import { KANTONG, TITIP, saldo, saldoAman, targetSampah, rekapIpl, kewajibanBulan, mingguTerdekat, grupPada, anggotaPada } from '../lib/logic.js?v=20261225-10';
-import { jam } from '../lib/jam.js?v=20261225-10';
-import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261225-10';
+import { html, ikon, rp, tgl, tglHari, namaBulan, tglPendek, namaRumah } from '../lib/util.js?v=20261225-13';
+import { kepala, konfirmasi } from '../lib/ui.js?v=20261225-13';
+import { store, hariIni, bolehKeuangan, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261225-13';
+import { app, kerjakan, tanggalInput, bulanKini } from '../lib/app.js?v=20261225-13';
+import { KANTONG, saldo, saldoAman, targetSampah, rekapIpl, kewajibanBulan, mingguTerdekat, grupPada, anggotaPada } from '../lib/logic.js?v=20261225-13';
+import { jam } from '../lib/jam.js?v=20261225-13';
+import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261225-13';
 
 export const kotakSetoran = (db) => {
-  const titip = db.setoran.filter((s) => s.status === TITIP); if (!titip.length || !bolehKeuangan()) return '';
+  const titip = db.lintas.titip; if (!titip.length || !bolehKeuangan()) return '';
   const malam = Map.groupBy ? Map.groupBy(titip, (s) => s.tanggal_ronda) : titip.reduce((m, s) => m.set(s.tanggal_ronda, [...(m.get(s.tanggal_ronda) || []), s]), new Map());
   return html`<section class="siaga mb-4"><h2 class="font-bold text-navy flex items-center gap-2">${ikon('bell-ring')}Setoran Kompensasi Ronda Menunggu Konfirmasi</h2><p class="text-[15px] mt-1">${titip.length} setoran, total <b>${rp(titip.reduce((a, s) => a + s.nominal, 0))}</b>, masih dipegang Ketua Ronda. Konfirmasi setelah uangnya Anda terima.</p>
     <div class="grid gap-3 mt-3">${[...malam].map(([t, daftar]) => html`<div class="bg-white rounded-xl border border-[var(--siaga-garis)] p-3"><div class="flex flex-wrap items-center justify-between gap-2"><b>${tgl(t)}, Group ${daftar[0].grup}</b>${daftar.length > 1 && html`<button class="tombol tombol-hijau tombol-kecil" data-act="terima" data-ids="${daftar.map((s) => s.id).join()}">${ikon('check-check')}Terima semua (${rp(daftar.reduce((a, s) => a + s.nominal, 0))})</button>`}</div>
       ${daftar.map((s) => html`<div class="flex items-center justify-between gap-2 mt-2"><span>${s.nama} <span class="text-slate-600">${rp(s.nominal)}</span></span><button class="tombol tombol-garis tombol-kecil" data-act="terima" data-ids="${s.id}">Konfirmasi Terima</button></div>`)}</div>`)}</div></section>`;
 };
 export async function terimaSetoran(b) {
-  const ids = b.dataset.ids.split(','), n = ids.length, total = store.db.setoran.filter((s) => ids.includes(s.id)).reduce((a, s) => a + s.nominal, 0);
+  const ids = b.dataset.ids.split(','), n = ids.length, total = store.db.lintas.titip.filter((s) => ids.includes(s.id)).reduce((a, s) => a + s.nominal, 0);
   if (!await konfirmasi('Konfirmasi terima setoran?', `${rp(total)} dari ${n} warga akan masuk ke Kas Khusus Ronda per ${tgl(tanggalInput())}.`, { ya: 'Ya, uang sudah diterima' })) return;
   await kerjakan('konfirmasi_setoran', { p_ids: ids, p_tanggal: tanggalInput() }, `${rp(total)} masuk ke Kas Khusus Ronda.`);
 }

@@ -1,17 +1,17 @@
-import { html, ikon, rp, rangkumBulan, tambahBulan, linkWA, salin, unduhBlob, alamat, alamatNama } from '../lib/util.js?v=20261225-10';
-import { kepala, kosong, toast } from '../lib/ui.js?v=20261225-10';
-import { store, adalahAdmin } from '../data/store.js?v=20261225-10';
-import { app, bulanKini } from '../lib/app.js?v=20261225-10';
-import { jepitMulai, wajibIpl, iplDari, jumlahTarif } from '../lib/logic.js?v=20261225-10';
-import { qrisDinamis, periksaQris } from '../lib/qris.js?v=20261225-10';
-import { muat } from '../lib/cdn.js?v=20261225-10';
+import { html, ikon, rp, rangkumBulan, tambahBulan, linkWA, salin, unduhBlob, alamat, alamatNama } from '../lib/util.js?v=20261225-13';
+import { kepala, kosong, toast } from '../lib/ui.js?v=20261225-13';
+import { store, adalahAdmin } from '../data/store.js?v=20261225-13';
+import { app, bulanKini } from '../lib/app.js?v=20261225-13';
+import { jepitMulai, wajibIpl, sudahLunas, jumlahTarif } from '../lib/logic.js?v=20261225-13';
+import { qrisDinamis, periksaQris } from '../lib/qris.js?v=20261225-13';
+import { muat } from '../lib/cdn.js?v=20261225-13';
 
 const v = { rumah: '', jenis: 'ipl', n: 1 };
 const nominal = () => v.jenis === 'ipl' ? jumlahTarif(store.db, bulanBayar()).total : store.db.settings.kompensasi_ronda;
 /** N bulan tertua yang belum dibayar untuk rumah terpilih. */
 function bulanBayar(n = v.n) {
   const db = store.db, w = db.warga.find((x) => x.id === v.rumah), h = [];
-  for (let b = w ? jepitMulai(w.mulai_ipl, db) : bulanKini(); h.length < n; b = tambahBulan(b, 1)) if (!w || wajibIpl(db, w, b) && !iplDari(db, w, b)) h.push(b);
+  for (let b = w ? jepitMulai(w.mulai_ipl, db) : bulanKini(); h.length < n; b = tambahBulan(b, 1)) if (!w || wajibIpl(db, w, b) && !sudahLunas(db, w, b)) h.push(b);
   return h;
 }
 const untuk = () => v.jenis === 'ipl' ? `IPL ${rangkumBulan(bulanBayar())}` : 'Kompensasi ronda';

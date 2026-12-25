@@ -1,7 +1,8 @@
 // Backend lokal dengan aturan yang sama seperti RPC di supabase/schema.sql. Dipakai dua kali:
 // Mode Preview (tersimpan di localStorage) dan Mode Uji Coba (hanya di memori, lihat views/uji.js).
-import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261225-10';
-import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai } from '../lib/logic.js?v=20261225-10';
+import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261225-13';
+import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai } from '../lib/logic.js?v=20261225-13';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261225-13';
 
 const KUNCI = 'kb7c_demo_v4', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
@@ -15,7 +16,7 @@ export async function buat(uji) {
   let db = uji?.db || null;
   if (!uji) try { db = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* data rusak: buat ulang */ }
   const simpan = () => uji || localStorage.setItem(KUNCI, JSON.stringify(db));
-  const seed = async () => { db = (await import('../demo/seed.js?v=20261225-10')).buatSeed(hariIni()); simpan(); };
+  const seed = async () => { db = (await import('../demo/seed.js?v=20261225-13')).buatSeed(hariIni()); simpan(); };
   if (!db?.settings) await seed(); lengkapiIpl(lengkapiRonda(db));
 
   let sesi = uji?.sesi || null; if (!uji) try { sesi = JSON.parse(sessionStorage.getItem(KUNCI_SESI)); } catch { /* abaikan */ }
@@ -283,20 +284,25 @@ export async function buat(uji) {
     admin_status_staff({ p_username, p_aktif }) { wajib('master_admin'); const a = db.staff.find((x) => x.username === p_username) || gagal('Akun tidak ditemukan.'); if (a.peran === 'master_admin') gagal('Akun Admin tidak bisa dinonaktifkan.'); catat('Ubah', 'Keamanan', `Akun ${a.username}: ${a.aktif ? 'Aktif' : 'Nonaktif'} → ${p_aktif ? 'Aktif' : 'Nonaktif'}`); a.aktif = p_aktif; },
   };
 
-  return {
-    online: false, hariIni,
-    async rpc(nama, args) {
-      const cadangan = JSON.stringify(db, (k, v) => k === 'peta' || k === 'buku' ? undefined : v);
-      try { const h = RPC[nama](args); delete db.peta; delete db.buku; simpan(); return h; } catch (e) { db = JSON.parse(cadangan); throw e; }
-    },
-    async data() {
+  /** Seluruh data; yang dikirim ke tampilan disaring per tahun seperti di server. */
+  async function lengkap() {
       if (!sesi || akun().aktif === false) return { ok: false };
       const d = structuredClone(db), izin = sesi.peran === 'warga' ? [] : izinAkun(akun());
       delete d.pin; delete d.audit;
       if (!izin.some((k) => k === 'warga' || k === 'keuangan_ipl')) d.warga.forEach((w) => delete w.no_hp);
       d.staff = sesi.peran === 'master_admin' ? d.staff.map(({ password, ...s }) => s) : [];
       return { ...d, ok: true, peran: sesi.peran, nama: sesi.nama, jabatan: oleh(), izin, pin_bawaan: sesi.peran === 'master_admin' && db.pin === '123456' };
+    }
+
+  return {
+    online: false, hariIni,
+    async rpc(nama, args) {
+      const cadangan = JSON.stringify(db, (k, v) => k === 'peta' || k === 'buku' ? undefined : v);
+      try { const h = RPC[nama](args); delete db.peta; delete db.buku; simpan(); return h; } catch (e) { db = JSON.parse(cadangan); throw e; }
     },
+    data: async () => ringkasPortal(await lengkap(), hariIni()),
+    tahun: async (t) => isiTahun(await lengkap(), t),
+    lengkap,
     async audit(sebelum, batas) { return db.audit.filter((a) => (!sebelum || a.id < sebelum)).reverse().slice(0, batas); },
     async masukPin(pin) { if (pin !== db.pin) gagal('PIN salah. Tanyakan PIN terbaru kepada pengurus.'); setSesi({ peran: 'warga', nama: '' }); },
     async masukStaff(user, password) { const u = user.trim().toLowerCase().split('@')[0], a = db.staff.find((x) => x.username === u && x.password === password && x.aktif) || gagal('Username atau password salah.'); setSesi({ peran: a.peran, nama: a.nama, username: a.username }); },
