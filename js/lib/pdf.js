@@ -57,7 +57,7 @@ function tandaTangan(c, db, peran, tanggal) {
     if (n) { const l = doc.getTextWidth(n) / 2; doc.setDrawColor(30, 41, 59).setLineWidth(.25).line(x - l, y + 10.5 + jarak, x + l, y + 10.5 + jarak); }
   };
   doc.text(`Tangerang, ${tgl(tanggal)}`, x2, y, { align: 'center' });
-  tulis(x1, 'Mengetahui,', 'Ketua RT 02', s.nama_ketua_rt); tulis(x2, 'Dibuat oleh,', peran, nama); c.y += tinggi;
+  tulis(x1, 'Mengetahui,', 'Ketua RT 002', s.nama_ketua_rt); tulis(x2, 'Dibuat oleh,', peran, nama); c.y += tinggi;
 }
 function simpan(c, nama) {
   const { doc, W, H, m } = c, n = doc.getNumberOfPages();

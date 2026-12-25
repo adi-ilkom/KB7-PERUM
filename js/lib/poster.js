@@ -12,11 +12,13 @@ const ATURAN = `1. Ronda dilakukan setiap malam minggu
 4. Kondisi sakit parah tidak dikenakan kompensasi
 5. Bagi yang bekerja dimalam minggu mohon info kepada ketua group`;
 
+/** Data dan draf lama sempat menyimpan 'RT 02'; penulisan resminya 'RT 002'. */
+export const rapiJabatan = (s) => String(s ?? '').replace(/\bRT\s*02\b/g, 'RT 002');
 /** Pengaturan poster: yang tersimpan di atas nilai bawaan. */
 export function setelanPoster(db, hariIni) {
-  const p = db.poster || {};
+  const p = db.poster || {}, rt = { aktif: true, header: 'Approved', nama: db.settings.nama_ketua_rt || '', jabatan: '( Ketua RT 002 )', ...p.rt };
   return { logo: p.logo || '', aturan: p.aturan ?? ATURAN, tempat_tanggal: p.tempat_tanggal ?? `Tangerang, ${tgl(hariIni)}`,
-    rt: { aktif: true, header: 'Approved', nama: db.settings.nama_ketua_rt || '', jabatan: '( Ketua RT 02 )', ...p.rt },
+    rt: { ...rt, jabatan: rapiJabatan(rt.jabatan) },
     keamanan: { aktif: false, header: 'Mengetahui', nama: '', jabatan: '( Keamanan Blok C )', ...p.keamanan } };
 }
 /** Poster jadwal yang sedang berlaku, selalu mengikuti regu di Menu Ronda. */

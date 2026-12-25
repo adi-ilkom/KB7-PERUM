@@ -6,7 +6,7 @@ import { store, hariIni } from '../data/store.js';
 import { app, kerjakan } from '../lib/app.js';
 import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, mingguTerdekat, pesertaRonda } from '../lib/logic.js';
 import { MAKS_REGU, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js';
-import { setelanPoster, pasangPoster, bacaLogo } from '../lib/poster.js';
+import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js';
 
 const KUNCI = 'kb7c_draf_ronda', v = { draf: null, pilih: null, cari: '', buka: false, tinggi: 0 };
 const simpanDraf = () => { try { localStorage.setItem(KUNCI, JSON.stringify(v.draf)); } catch { /* penyimpanan penuh atau diblokir: draf tetap ada selama halaman terbuka */ } };
@@ -26,7 +26,7 @@ const wajib = (w) => v.draf.wajib[w.id] ?? w.wajib_ronda;
 const peserta = () => store.db.warga.filter((w) => pesertaRonda({ status: w.status, wajib_ronda: wajib(w) }));
 /** Draf selalu dicocokkan dengan Data Warga terbaru: yang keluar dilepas, yang baru masuk antrean. */
 function draf() {
-  if (!v.draf) { let d = null; try { d = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* rusak: buat baru */ } v.draf = sahDraf(d) ? d : drafBaru(); }
+  if (!v.draf) { let d = null; try { d = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* rusak: buat baru */ } v.draf = sahDraf(d) ? d : drafBaru(); v.draf.setelan.rt.jabatan = rapiJabatan(v.draf.setelan.rt.jabatan); }
   const d = v.draf; for (const id of Object.keys(d.wajib)) if (!rumah(id)) delete d.wajib[id];
   const p = peserta();
   if (d.mode === 'target') d.jumlah = reguDariTarget(p.length, d.target);

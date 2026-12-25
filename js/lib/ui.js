@@ -92,5 +92,6 @@ export const subTab = (dasar, aktif, daftar) => html`<nav class="subtab" aria-la
 export const kepala = (judul, ket, aksi) => html`<div class="kepala-hal"><div><h1>${judul}</h1>${ket && html`<p>${ket}</p>`}</div>${aksi && html`<div class="aksi-hal">${aksi}</div>`}</div>`;
 /** Kotak cari warga; perubahan masuk ke `ubah.cari` halaman. */
 export const cariKotak = (id, nilai) => html`<input id="${id}" type="search" class="isian kotak-cari" placeholder="Cari nama atau alamat" aria-label="Cari warga" data-ketik="cari" value="${nilai}">`;
-export const pilih = (id, act, nilai, opsi, label) => html`<select id="${id}" class="isian isian-kecil" data-ubah="${act}" aria-label="${label}">${opsi.map(([k, l]) => html`<option value="${k}" ${String(k) === String(nilai) && html`selected`}>${l}</option>`)}</select>`;
+// Tampil sebagai pilihan aktif bila sedang menyaring; pilihan "Semua" (nilai kosong) tetap netral.
+export const pilih = (id, act, nilai, opsi, label) => html`<select id="${id}" class="isian isian-kecil ${String(nilai ?? '') && 'isian-aktif'}" data-ubah="${act}" aria-label="${label}">${opsi.map(([k, l]) => html`<option value="${k}" ${String(k) === String(nilai) && html`selected`}>${l}</option>`)}</select>`;
 export { esc };
