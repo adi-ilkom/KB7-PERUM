@@ -1,13 +1,13 @@
-import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, alamat, labelAlamat, namaRumah, salin } from '../lib/util.js?v=20261225-21';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-21';
-import { store, hariIni, muatTahun, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261225-21';
-import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261225-21';
-import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-21';
-import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-21';
-import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261225-21';
-import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-21';
-import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-21';
-import acak from './acak-ronda.js?v=20261225-21';
+import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, alamat, labelAlamat, namaRumah, salin } from '../lib/util.js?v=20261225-22';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-22';
+import { store, hariIni, muatTahun, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261225-22';
+import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261225-22';
+import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-22';
+import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-22';
+import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261225-22';
+import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-22';
+import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-22';
+import acak from './acak-ronda.js?v=20261225-22';
 
 const v = { tinggi: 0, malam: null, tahun: null, tahunUang: null, draf: {}, umum: {}, nama: '', hari: '', geser: 0 };
 /** Pengurus berizin bisa mengisi kapan saja; warga hanya selama jendela Minggu 00.00–09.00 WIB. */
@@ -95,8 +95,8 @@ const setDraf = (id, isi) => { const p = petugasMalam(store.db, v.malam).find((x
 const cari = (b) => store.db.anggota.find((a) => a.id === b.dataset.id);
 function poster() {
   const db = store.db, lama = jadwalPada(db, hariIni()) !== jadwalAktif(db);
-  return html`<div class="flex flex-wrap gap-2 mb-3"><button class="tombol tombol-utama" data-act="posterPng">${ikon('image-down')}Unduh PNG (HD)</button><button class="tombol tombol-garis" data-act="posterPdf">${ikon('file-down')}Unduh PDF (Cetak)</button></div>
-    ${lama && html`<div class="catatan mb-3">Poster ini berlaku mulai ${tglHari(jadwalAktif(db).mulai)}. Sebelum tanggal itu, ronda masih memakai susunan lama di tab Jadwal.</div>`}
+  return html`<div class="unduh-poster"><button class="tombol tombol-utama" data-act="posterPng">${ikon('image-down')}Unduh PNG (HD)</button><button class="tombol tombol-garis" data-act="posterPdf">${ikon('file-down')}Unduh PDF (Cetak)</button></div>
+    ${lama && html`<div class="catatan catatan-poster">Poster ini berlaku mulai ${tglHari(jadwalAktif(db).mulai)}. Sebelum tanggal itu, ronda masih memakai susunan lama di tab Jadwal.</div>`}
     <div id="poster-aktif" class="bingkai-poster mx-auto max-w-[760px]" role="img" aria-label="Poster jadwal ronda. Isi yang sama ada di Daftar & Jadwal." style="height:${v.tinggi}px"></div>`;
 }
 const siapLapor = (t) => { if (adaDraf(t)) throw new Error('Simpan absensi dulu agar laporannya sesuai.'); return t; };

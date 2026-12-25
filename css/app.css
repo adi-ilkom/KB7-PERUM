@@ -151,6 +151,12 @@ svg.lucide { flex:none; }
 
 /* Ronda: tab utama, poster, dan pembuat jadwal */
 .tab-utama { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin-bottom:14px; border-radius:12px; background:var(--halus-2); max-width:460px; } .tab-utama a { display:flex; align-items:center; justify-content:center; gap:8px; min-height:42px; border-radius:9px; border:1px solid transparent; font-weight:600; font-size:15px; color:var(--teks-2); } .tab-utama [aria-current] { background:var(--active-bg); color:var(--active-text); border-color:var(--active-border); box-shadow:var(--active-shadow); font-weight:700; }
+.unduh-poster { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; } .catatan-poster { margin-bottom:12px; }
+/* HP: bagian atas halaman Ronda dipadatkan supaya poster dan jadwal langsung terlihat. */
+@media (max-width:768px) { .utama:has(> .tab-utama) { padding-top:10px; }
+  .utama:has(> .tab-utama) .kepala-hal { gap:7px; margin-bottom:9px; } .utama:has(> .tab-utama) .kepala-hal h1 { font-size:20px; line-height:1.2; } .utama:has(> .tab-utama) .kepala-hal p { margin-top:2px; font-size:13px; line-height:1.35; } .utama:has(> .tab-utama) .aksi-hal .tombol { min-height:38px; padding-block:6px; font-size:14px; }
+  .utama > .tab-utama { margin-bottom:9px; padding:3px; } .utama > .tab-utama a { min-height:36px; padding-block:5px; } .tab-utama ~ .subtab { margin-bottom:10px; padding-bottom:8px; } .tab-utama ~ .subtab a { padding-block:6px; }
+  .unduh-poster { display:grid; grid-template-columns:1fr 1fr; width:100%; margin-bottom:9px; } .unduh-poster .tombol { min-width:0; min-height:40px; padding:6px; gap:6px; font-size:clamp(12.5px,3.6vw,13.5px); white-space:nowrap; } .unduh-poster svg { width:16px; height:16px; } .catatan-poster { margin-bottom:9px; padding:8px 11px; font-size:13px; line-height:1.4; } }
 .bingkai-poster { width:100%; overflow:hidden; border-radius:10px; background:#EEF2F8; box-shadow:0 0 0 1px var(--garis),var(--bayang); }
 .tata-acak { display:grid; gap:12px; align-items:start; } @media (min-width:1200px) { .tata-acak { grid-template-columns:minmax(0,1fr) 380px; } .tata-acak aside { position:sticky; top:calc(var(--atas,65px) + 15px); max-height:calc(100dvh - var(--atas,65px) - 105px); overflow-y:auto; } }
 .nomor-langkah { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--utama); color:#fff; font-size:14px; flex:none; }
