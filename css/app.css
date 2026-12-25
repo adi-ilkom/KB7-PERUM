@@ -55,6 +55,9 @@ svg.lucide { flex:none; }
 /* Semua ikon menu menempati kotak yang sama; teks "Masuk sebagai" mulai tepat di tepi kiri ikon (13px + garis 1px). */
 .menu svg { flex:none; width:20px; height:20px; } .menu-ket { padding:4px 14px 8px; font-size:14px; line-height:1.45; color:var(--redup); } .menu-ket b { color:var(--judul); }
 .menu a:hover,.menu button:hover { background:var(--halus); } .menu [aria-current],.menu [aria-current]:hover { background:var(--active-bg); color:var(--active-text); border-color:var(--active-border); box-shadow:var(--active-shadow); font-weight:700; }
+/* Mode Uji Coba di menu garis tiga: amber supaya langsung berbeda dari menu lain. */
+.laci .menu [data-act=ujiMulai] { color:#D97706; background:rgb(245 158 11/.1); border-color:rgb(245 158 11/.4); } .laci .menu [data-act=ujiMulai]:hover { background:rgb(245 158 11/.18); }
+@media screen { :root[data-tema=gelap] .laci .menu [data-act=ujiMulai] { color:#FBBF24; } }
 .menu .hitungan { margin-left:auto; }
 .hitungan { background:var(--emas); color:#241A02; font-size:12px; font-weight:700; border-radius:99px; padding:1px 8px; }
 @media (min-width:1024px) {
