@@ -1,10 +1,10 @@
-import { html, ikon, rp, tgl, dua, namaBulan, bulanPendek, BULAN_PENDEK, rangkumBulan, tambahBulan, bulanDari, linkWA, alamat, labelAlamat, alamatNama, sebutWarga, cocokWarga } from '../lib/util.js?v=20261225-25';
-import { kepala, subTab, kosong, pilih, cariKotak, dialog, formulir, toast, sibuk, kolom } from '../lib/ui.js?v=20261225-25';
-import { rincianIpl, aksiRincian } from './rincian-ipl.js?v=20261225-25';
-import { store, hariIni, bolehKeuangan, muatTahun } from '../data/store.js?v=20261225-25';
-import { app, kerjakan, tanggalInput, bulanKini, tahunAda, daftarTahun, perluTahun } from '../lib/app.js?v=20261225-25';
-import { jepitMulai, statusIpl, iplDari, sudahLunas, tunggakan, wajibIpl, rekapIpl, terkunci, tarifIpl, jumlahTarif } from '../lib/logic.js?v=20261225-25';
-import { pdfKuitansi, pdfLaporanBulanan } from '../lib/pdf.js?v=20261225-25';
+import { html, ikon, rp, tgl, dua, namaBulan, bulanPendek, BULAN_PENDEK, rangkumBulan, tambahBulan, bulanDari, linkWA, alamat, labelAlamat, alamatNama, sebutWarga, cocokWarga } from '../lib/util.js?v=20261225-27';
+import { kepala, subTab, kosong, pilih, cariKotak, dialog, formulir, toast, sibuk, kolom } from '../lib/ui.js?v=20261225-27';
+import { rincianIpl, aksiRincian } from './rincian-ipl.js?v=20261225-27';
+import { store, hariIni, bolehKeuangan, muatTahun } from '../data/store.js?v=20261225-27';
+import { app, kerjakan, tanggalInput, batasDepan, bulanKini, tahunAda, daftarTahun, perluTahun } from '../lib/app.js?v=20261225-27';
+import { jepitMulai, statusIpl, iplDari, sudahLunas, tunggakan, wajibIpl, rekapIpl, terkunci, tarifIpl, jumlahTarif } from '../lib/logic.js?v=20261225-27';
+import { pdfKuitansi, pdfLaporanBulanan } from '../lib/pdf.js?v=20261225-27';
 
 const v = { tahun: null, cari: '', saring: '' };
 const TANDA = { lunas: '✓', menunggak: '!', belum: '·', netral: '–' }, NAMA = { lunas: 'Lunas', menunggak: 'Menunggak', belum: 'Belum jatuh tempo', netral: 'Tidak wajib IPL' };
@@ -34,11 +34,12 @@ export async function bukaKuitansi(no, baru) {
     aksi: { pdf: () => pdfKuitansi(store.db, no), batal: (_, d) => { d.close(); formulir({ judul: 'Batalkan pembayaran IPL', bahaya: true, tombol: 'Batalkan pembayaran', fields: [{ nama: 'cakupan', label: 'Bulan yang dibatalkan', tipe: 'select', lebar: 1, opsi: [...(isi.length > 1 ? [['', `Seluruh kuitansi (${isi.length} bulan)`]] : []), ...isi.map((i) => [i.id, namaBulan(i.bulan)])] }, { nama: 'alasan', label: 'Alasan', wajib: 1, lebar: 1, bantuan: 'Tercatat permanen di Riwayat Perubahan.' }], simpan: (n) => kerjakan('batal_ipl', { p_ids: n.cakupan ? [n.cakupan] : isi.map((i) => i.id), p_alasan: n.alasan }, 'Pembayaran IPL dibatalkan.') }); } } });
 }
 function formBayar(w, awal) {
-  const db = store.db, s = db.settings, h = hariIni(), kini = bulanKini(), pilihan = [];
-  for (let b = jepitMulai(w.mulai_ipl, db), akhir = tambahBulan(kini, 12) > (awal || '') ? tambahBulan(kini, 12) : awal; b <= akhir; b = tambahBulan(b, 1)) if (wajibIpl(db, w, b) && !sudahLunas(db, w, b)) pilihan.push([b, statusIpl(db, w, b, h)]);
+  const db = store.db, s = db.settings, h = hariIni(), pilihan = [];
+  const akhir = bulanDari(batasDepan()); if (awal > akhir) throw new Error(`IPL paling jauh dibayar untuk ${namaBulan(akhir)}.`);
+  for (let b = jepitMulai(w.mulai_ipl, db); b <= akhir; b = tambahBulan(b, 1)) if (wajibIpl(db, w, b) && !sudahLunas(db, w, b)) pilihan.push([b, statusIpl(db, w, b, h)]);
   const t = pilihan.filter((p) => p[1] === 'menunggak').map((p) => p[0]), cek = new Set(awal ? [awal] : t.length ? t : pilihan.slice(0, 1).map((p) => p[0]));
   const hitung = (d) => { const n = d.querySelectorAll('[name=bulan]:checked').length, j = jumlahTarif(db, [...d.querySelectorAll('[name=bulan]:checked')].map((x) => x.value)); d.querySelector('[data-total]').innerHTML = n ? html`<b class="text-xl text-navy angka">${rp(j.total)}</b> untuk ${n} bulan<br><span class="text-sm">Otomatis dipecah: Kas ${rp(j.kas)}, Sampah ${rp(j.sampah)}, Rukem ${rp(j.rukem)}</span>` : 'Pilih minimal satu bulan.'; d.querySelector('[data-act=simpan]').disabled = !n; };
-  const d = dialog({ judul: `Bayar IPL ${alamatNama(w.no_rumah, w.nama, ', ')}`, isi: html`<p class="font-semibold mb-2">Pilih bulan yang dibayar</p><div class="pil-bulan">${pilihan.map(([b, st]) => html`<label class="${st === 'menunggak' && 'nunggak'}"><input type="checkbox" name="bulan" value="${b}" ${cek.has(b) && html`checked`}><span>${bulanPendek(b)}${st === 'menunggak' && html`<small>Menunggak</small>`}</span></label>`)}</div><div class="form-grid mt-4">${kolom({ nama: 'tanggal', label: 'Tanggal bayar', tipe: 'date', min: s.periode_mulai + '-01' }, tanggalInput())}${kolom({ nama: 'metode', label: 'Cara bayar', tipe: 'select', opsi: ['Tunai', 'Transfer', 'QRIS'] })}${kolom({ nama: 'catatan', label: 'Catatan (opsional)', lebar: 1 })}</div><p class="catatan mt-4" data-total aria-live="polite"></p>`,
+  const d = dialog({ judul: `Bayar IPL ${alamatNama(w.no_rumah, w.nama, ', ')}`, isi: html`<p class="font-semibold mb-2">Pilih bulan yang dibayar</p><div class="pil-bulan">${pilihan.map(([b, st]) => html`<label class="${st === 'menunggak' && 'nunggak'}"><input type="checkbox" name="bulan" value="${b}" ${cek.has(b) && html`checked`}><span>${bulanPendek(b)}${st === 'menunggak' && html`<small>Menunggak</small>`}</span></label>`)}</div><div class="form-grid mt-4">${kolom({ nama: 'tanggal', label: 'Tanggal bayar', tipe: 'date', min: s.periode_mulai + '-01', maks: batasDepan() }, tanggalInput())}${kolom({ nama: 'metode', label: 'Cara bayar', tipe: 'select', opsi: ['Tunai', 'Transfer', 'QRIS'] })}${kolom({ nama: 'catatan', label: 'Catatan (opsional)', lebar: 1 })}</div><p class="catatan mt-4" data-total aria-live="polite"></p>`,
     kaki: html`<button class="tombol tombol-garis" data-tutup>Batal</button><button class="tombol tombol-hijau" data-act="simpan">${ikon('check')}Tandai Lunas</button>`, saatInput: (_, el) => hitung(el),
     aksi: { simpan: async (_, el) => { const g = (n) => el.querySelector(`[name=${n}]`).value; const no = await kerjakan('bayar_ipl', { p_warga_id: w.id, p_bulan: [...el.querySelectorAll('[name=bulan]:checked')].map((x) => x.value), p_tanggal: g('tanggal'), p_metode: g('metode'), p_catatan: g('catatan') }); el.close(); await bukaKuitansi(no, true); } } });
   hitung(d);

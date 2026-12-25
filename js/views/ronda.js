@@ -1,19 +1,23 @@
-import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, selisihHari, alamat, labelAlamat, namaRumah, salin } from '../lib/util.js?v=20261225-25';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-25';
-import { store, hariIni, muatTahun, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261225-25';
-import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261225-25';
-import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, akhirJadwal, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-25';
-import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-25';
-import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261225-25';
-import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-25';
-import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-25';
-import acak from './acak-ronda.js?v=20261225-25';
+import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, selisihHari, alamat, labelAlamat, namaRumah, salin } from '../lib/util.js?v=20261225-27';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-27';
+import { store, hariIni, muatData, muatTahun, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261225-27';
+import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261225-27';
+import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, akhirJadwal, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-27';
+import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-27';
+import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261225-27';
+import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-27';
+import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-27';
+import acak from './acak-ronda.js?v=20261225-27';
 
 const v = { tinggi: 0, malam: null, tahun: null, tahunUang: null, draf: {}, umum: {}, nama: '', hari: '', geser: 0, periode: '' };
 /** Pengurus berizin bisa mengisi kapan saja; warga hanya selama jendela Minggu 00.00–09.00 WIB. */
 const bisaEdit = (t) => !!jadwalPada(store.db, t) && (bolehAbsensi() || absensiBuka(t));
-const umumBerubah = (t) => v.umum[t] != null && v.umum[t].trim() !== malamRonda(store.db, t).catatan_umum;
-const adaDraf = (t) => bisaEdit(t) && (Object.keys(v.draf[t] || {}).length > 0 || umumBerubah(t));
+/** Warga hanya mengisi yang masih kosong; yang sudah tersimpan hanya bisa diubah pengurus. */
+const terisi = (t) => new Set(bolehAbsensi() ? [] : petugasMalam(store.db, t).filter((p) => p.status).map((p) => p.anggota_id));
+const drafSah = (t) => { const x = terisi(t); return Object.entries(v.draf[t] || {}).filter(([id]) => !x.has(id)); };
+const umumTerkunci = (t) => !bolehAbsensi() && !!malamRonda(store.db, t).catatan_umum;
+const umumBerubah = (t) => v.umum[t] != null && !umumTerkunci(t) && v.umum[t].trim() !== malamRonda(store.db, t).catatan_umum;
+const adaDraf = (t) => bisaEdit(t) && (drafSah(t).length > 0 || umumBerubah(t));
 const pilihTahun = (id, act, nilai) => pilih(id, act, nilai, daftarTahun('ronda').map((t) => [t, t]), 'Pilih tahun');
 const pilihMalam = () => { const h = hariIni(), dekat = mingguTerdekat(h), akhir = dekat < JANGKAR_RONDA ? JANGKAR_RONDA : dekat, daftar = []; for (let t = akhir; t >= JANGKAR_RONDA; t = tambahHari(t, -7)) daftar.push(t);
   if (v.hari !== h && !(v.malam && adaDraf(v.malam))) { v.hari = h; v.malam = null; }
@@ -51,8 +55,8 @@ function jadwal() {
     ${daftar.some((j) => j.grup) ? html`<div class="daftar">${daftar.map((j) => !j.grup ? html`<div class="${j.tanggal === dekat && 'bg-[var(--kini)]'}"><span class="tanpa-regu">${ikon('calendar-days', 'w-5 h-5')}</span><div class="min-w-0"><p class="font-bold text-navy">${tglHari(j.tanggal)}</p><p class="text-[15px] text-slate-600">Jadwal belum tersedia</p></div></div>` : html`<div class="!items-start ${j.tanggal === dekat && 'bg-[var(--kini)]'}"><span class="w-11 h-11 rounded-xl bg-navy text-white font-extrabold text-lg grid place-items-center flex-none">${j.grup}</span><div class="min-w-0"><p class="font-bold text-navy">${tglHari(j.tanggal)} ${j.tanggal === dekat && html`<span class="cap cap-emas">Terdekat</span>`}</p><p class="text-[15px] text-slate-600">${anggotaPada(store.db, j.tanggal).map((a, i) => html`${i ? ', ' : ''}${namaRumah(a.nama, a.warga?.no_rumah)}${a.is_ketua && html` <span class="cap cap-navy !py-0">Ketua</span>`}`)}</p>${j.tanggal <= tambahHari(hariIni(), 1) && html`<div class="flex flex-wrap gap-2 mt-2"><button class="tombol tombol-garis tombol-kecil" data-act="bukaAbsen" data-t="${j.tanggal}">${ikon('clipboard-check')}${bisaEdit(j.tanggal) ? 'Isi absensi' : 'Lihat absensi'}</button>${tombolLapor(j.tanggal, 'tombol-kecil')}</div>`}</div></div>`)}</div>` : periodeKosong(mulai, tambahHari(mulai, 49))}</section>${aturan()}</div>`;
 }
 /** Petugas satu malam dengan perubahan yang belum disimpan. */
-const isiMalam = (t) => { const draf = bisaEdit(t) ? v.draf[t] || {} : {}; return petugasMalam(store.db, t).map((p) => { const status = draf[p.anggota_id]?.status ?? p.status; return { ...p, status, catatan: draf[p.anggota_id]?.catatan ?? p.catatan, nominal: status === 'Kompensasi' && p.status === status ? p.nominal : 0 }; }); };
-const infoDraf = (t) => { const n = Object.keys(v.draf[t] || {}).length + umumBerubah(t); return n ? `${n} perubahan belum disimpan` : 'Semua perubahan tersimpan'; };
+const isiMalam = (t) => { const draf = bisaEdit(t) ? Object.fromEntries(drafSah(t)) : {}; return petugasMalam(store.db, t).map((p) => { const status = draf[p.anggota_id]?.status ?? p.status; return { ...p, status, catatan: draf[p.anggota_id]?.catatan ?? p.catatan, nominal: status === 'Kompensasi' && p.status === status ? p.nominal : 0 }; }); };
+const infoDraf = (t) => { const n = drafSah(t).length + umumBerubah(t); return n ? `${n} perubahan belum disimpan` : 'Semua perubahan tersimpan'; };
 function kartuRekap(isi, m) {
   const r = rekapMalam(store.db, isi);
   return html`<section class="kartu mt-3" aria-label="Rekapitulasi Ronda"><h2>Rekapitulasi Ronda</h2><div class="rekap-ronda">${[...STATUS_RONDA.map((s) => [s, r.jumlah[s], { Hadir: 'cap-hijau', Alfa: 'cap-merah', Kompensasi: 'cap-emas' }[s] || 'cap-navy']), ['Belum diisi', r.belum, '']].map(([l, n, c]) => html`<div class="cap ${c}"><b class="angka">${n}</b>${l}</div>`)}</div>
@@ -64,14 +68,14 @@ function absensi() {
   const pil = pilihMalam(), t = v.malam;
   if (!jadwalPada(store.db, t)) return html`<div class="flex flex-wrap gap-2 mb-3">${pil}</div><div class="kartu kartu-rapat">${kosong('calendar-days', 'Jadwal ronda untuk tanggal ini belum tersedia', `${tglHari(t)} berada di luar periode jadwal resmi, jadi absensinya belum bisa diisi.`)}</div>`;
   const tunggu = perluTahun(t.slice(0, 4)); if (tunggu) return html`<div class="flex flex-wrap gap-2 mb-3">${pil}</div>${tunggu}`;
-  const db = store.db, pengurus = bolehAbsensi(), warga = !pengurus && absensiBuka(t), edit = pengurus || warga, isi = isiMalam(t), m = malamRonda(db, t);
+  const db = store.db, pengurus = bolehAbsensi(), warga = !pengurus && absensiBuka(t), edit = pengurus || warga, isi = isiMalam(t), m = malamRonda(db, t), beku = terisi(t);
   return html`<div class="flex flex-wrap gap-2 mb-3">${pil}${tombolLapor(t)}${edit && html`<button class="tombol tombol-garis" data-act="semuaHadir">${ikon('check-check')}Isi sisanya Hadir</button>`}</div>
     ${!db.absen_siap && adalahAdmin() ? html`<div class="siaga mb-3"><b>Database belum diperbarui.</b> Jalankan migrasi-absensi-ronda-warga.sql di SQL Editor Supabase agar warga bisa mengisi absensi.</div>` : ''}
-    ${warga ? html`<div class="absen-buka mb-3"><p>${ikon('lock-open', 'w-5 h-5')}<span><b>Pengisian warga sedang dibuka sampai pukul 09.00 WIB.</b> Isi atau lengkapi kehadiran seluruh anggota, lalu tulis nama pencatat.</span></p></div>` : !edit && html`<div class="absen-kunci mb-3">${ikon('lock', 'w-5 h-5')}<span><b>Absensi terkunci.</b> ${INFO_WARGA}.</span></div>`}
+    ${warga ? html`<div class="absen-buka mb-3"><p>${ikon('lock-open', 'w-5 h-5')}<span><b>Pengisian warga sedang dibuka sampai pukul 09.00 WIB.</b> Isi kehadiran yang masih kosong, lalu tulis nama pencatat. Setelah disimpan, perubahan hanya bisa dilakukan pengurus.</span></p></div>` : !edit && html`<div class="absen-kunci mb-3">${ikon('lock', 'w-5 h-5')}<span><b>Absensi terkunci.</b> ${INFO_WARGA}.</span></div>`}
     <div class="kartu kartu-rapat"><div class="p-4 border-b border-slate-200"><h2>Group ${grupPada(db, t)}, ${tglHari(t)}</h2></div>
-    ${isi.length ? html`<div class="daftar">${isi.map((p) => { const kunci = p.setoran?.status === DITERIMA; return html`<div class="flex-wrap"><div class="flex-1 min-w-[150px]"><p class="font-semibold">${p.nama} ${p.ketua && html`<span class="cap cap-navy">Ketua</span>`} ${tandaRumah(p.warga)}</p>${p.warga?.no_rumah && html`<p class="text-sm text-slate-600">${alamat(p.warga.no_rumah)}</p>`}${p.status === 'Kompensasi' && html`<p class="text-sm text-slate-600">${rp(p.nominal || db.settings.kompensasi_ronda)}${p.setoran && `: ${p.setoran.status}`}</p>`}${!edit && p.catatan && html`<p class="text-sm text-slate-600 break-words">${p.catatan}</p>`}</div>
-      ${edit ? html`<div class="grid gap-2 w-full lg:w-auto"><div class="pil-status" role="radiogroup" aria-label="Status ${p.nama}">${STATUS_RONDA.map((s) => html`<label class="s-${s.replace(' ', '')}"><input type="radio" id="st-${p.anggota_id}-${s.replace(' ', '')}" name="st-${p.anggota_id}" value="${s}" data-ubah="status" data-id="${p.anggota_id}" ${p.status === s && html`checked`} ${kunci && html`disabled`}><span>${s}</span></label>`)}</div>${p.status && html`<input class="isian !min-h-[40px]" id="ct-${p.anggota_id}" maxlength="200" placeholder="Keterangan (opsional)" aria-label="Keterangan ${p.nama}" value="${p.catatan}" data-ketik="catatan" data-id="${p.anggota_id}">`}</div>` : html`<span class="cap ${{ Hadir: 'cap-hijau', Alfa: 'cap-merah', Kompensasi: 'cap-emas' }[p.status] || ''}">${p.status || 'Belum diisi'}</span>`}</div>`; })}</div>` : kosong('users', 'Belum ada anggota di group ini')}
-    ${edit && html`${db.absen_siap && html`<div class="p-4 border-t border-slate-200 grid gap-3"><div class="kolom"><label for="catatan-umum">Catatan Umum Ronda (opsional)</label><textarea id="catatan-umum" class="isian" rows="2" maxlength="1000" placeholder="mis. kondisi keamanan malam itu, titipan uang kompensasi" data-ketik="umum">${v.umum[t] ?? m.catatan_umum}</textarea></div>
+    ${isi.length ? html`<div class="daftar">${isi.map((p) => { const kunci = p.setoran?.status === DITERIMA, ubah = edit && !beku.has(p.anggota_id); return html`<div class="flex-wrap"><div class="flex-1 min-w-[150px]"><p class="font-semibold">${p.nama} ${p.ketua && html`<span class="cap cap-navy">Ketua</span>`} ${tandaRumah(p.warga)}</p>${p.warga?.no_rumah && html`<p class="text-sm text-slate-600">${alamat(p.warga.no_rumah)}</p>`}${p.status === 'Kompensasi' && html`<p class="text-sm text-slate-600">${rp(p.nominal || db.settings.kompensasi_ronda)}${p.setoran && `: ${p.setoran.status}`}</p>`}${!ubah && p.catatan && html`<p class="text-sm text-slate-600 break-words">${p.catatan}</p>`}</div>
+      ${ubah ? html`<div class="grid gap-2 w-full lg:w-auto"><div class="pil-status" role="radiogroup" aria-label="Status ${p.nama}">${STATUS_RONDA.map((s) => html`<label class="s-${s.replace(' ', '')}"><input type="radio" id="st-${p.anggota_id}-${s.replace(' ', '')}" name="st-${p.anggota_id}" value="${s}" data-ubah="status" data-id="${p.anggota_id}" ${p.status === s && html`checked`} ${kunci && html`disabled`}><span>${s}</span></label>`)}</div>${p.status && html`<input class="isian !min-h-[40px]" id="ct-${p.anggota_id}" maxlength="200" placeholder="Keterangan (opsional)" aria-label="Keterangan ${p.nama}" value="${p.catatan}" data-ketik="catatan" data-id="${p.anggota_id}">`}</div>` : html`<span class="cap ${{ Hadir: 'cap-hijau', Alfa: 'cap-merah', Kompensasi: 'cap-emas' }[p.status] || ''}">${p.status || 'Belum diisi'}</span>`}</div>`; })}</div>` : kosong('users', 'Belum ada anggota di group ini')}
+    ${edit && html`${db.absen_siap && html`<div class="p-4 border-t border-slate-200 grid gap-3">${umumTerkunci(t) ? html`<p class="catatan whitespace-pre-line break-words"><b>Catatan umum:</b> ${m.catatan_umum}</p>` : html`<div class="kolom"><label for="catatan-umum">Catatan Umum Ronda (opsional)</label><textarea id="catatan-umum" class="isian" rows="2" maxlength="1000" placeholder="mis. kondisi keamanan malam itu, titipan uang kompensasi" data-ketik="umum">${v.umum[t] ?? m.catatan_umum}</textarea></div>`}
       ${warga && html`<div class="kolom"><label for="nama-pencatat">Nama Pengisi / Pencatat <span class="text-red-700" aria-hidden="true">*</span></label><input id="nama-pencatat" class="isian" maxlength="60" autocomplete="name" required placeholder="mis. Hengki" value="${v.nama}" data-ketik="nama"><p class="bantuan">Nama ini tampil di halaman dan laporan PDF.</p></div>`}</div>`}
     <div class="p-4 border-t border-slate-200 flex flex-wrap items-center gap-3 sticky bottom-[70px] lg:bottom-0 bg-white"><button class="tombol tombol-utama" id="simpan-absen" data-act="simpanAbsen" ${!adaDraf(t) && html`disabled`}>${ikon('save')}Simpan absensi</button><span class="text-sm text-slate-600" id="info-draf">${infoDraf(t)}</span></div>`}</div>
     ${kartuRekap(isi, m)}
@@ -146,10 +150,14 @@ export default {
     keAktif() { const d = mingguTerdekat(hariIni()); v.geser = jadwalPada(store.db, d) ? 0 : Math.round(selisihHari(periodeAktif(d).mulai, jendelaAwal(d)) / 56); app.gambar(); }, terima: terimaSetoran,
     semuaHadir() { for (const p of petugasMalam(store.db, v.malam)) if (!p.status && !v.draf[v.malam]?.[p.anggota_id]) setDraf(p.anggota_id, { status: 'Hadir' }); app.gambar(); },
     async simpanAbsen() {
-      const m = v.malam, warga = !bolehAbsensi(), args = { p_tanggal: m, p_baris: Object.entries(v.draf[m] || {}).filter(([, x]) => x.status).map(([anggota_id, x]) => ({ anggota_id, ...x })) };
+      const m = v.malam, warga = !bolehAbsensi(), args = { p_tanggal: m, p_baris: drafSah(m).filter(([, x]) => x.status).map(([anggota_id, x]) => ({ anggota_id, ...x })) };
       if (umumBerubah(m)) args.p_catatan_umum = v.umum[m].trim();
       if (warga) { args.p_nama = v.nama.trim(); args.p_token = store.backend.token?.() ?? null; if (!/\p{L}.*\p{L}/u.test(args.p_nama)) { document.getElementById('nama-pencatat')?.focus(); throw new Error('Isi dulu Nama Pengisi / Pencatat, minimal 2 huruf.'); } }
-      await kerjakan(warga ? 'simpan_absensi_ronda_warga' : 'simpan_absensi', args, 'Absensi ronda tersimpan.'); delete v.draf[m]; delete v.umum[m]; app.gambar();
+      try { await kerjakan(warga ? 'simpan_absensi_ronda_warga' : 'simpan_absensi', args, 'Absensi ronda tersimpan.'); } catch (e) {
+        // Warga lain mungkin baru saja mengisi: tampilkan isian terbaru, sisakan draf yang masih kosong.
+        if (warga && /sudah/.test(e.message)) { await muatData().catch(() => {}); app.gambar(); } throw e;
+      }
+      delete v.draf[m]; delete v.umum[m]; app.gambar();
     },
     bukaAbsen(b) { v.malam = b.dataset.t; v.hari = hariIni(); app.pergi('ronda/absensi'); },
     async pdfAbsen(b) { await muatTahun(b.dataset.t.slice(0, 4)); await pdfAbsensi(store.db, siapLapor(b.dataset.t)); },

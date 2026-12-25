@@ -5,12 +5,14 @@
 
 Versi berbentuk TTTTBBHH-N (tanggal WIB). Sumbernya <meta name="versi"> di index.html; nomor yang sama
 dipasang sebagai ?v= pada CSS/JS lokal di index.html dan semua import antarmodul di js/, serta menjadi
-nama cache di sw.js.
+nama cache di sw.js. css/tailwind.css ikut dibuat ulang (alat/css.py).
 Semua import WAJIB memakai nomor yang sama, karena alamat berbeda dianggap modul berbeda oleh browser.
 """
 import re, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+import css
 
 AKAR = Path(__file__).resolve().parent.parent
 INDEX = AKAR / 'index.html'
@@ -49,6 +51,11 @@ def utama():
     versi = m[2] if cek else berikutnya(m[2])
     berkas = [INDEX, SW, *(p for p in sorted((AKAR / 'js').rglob('*.js')) if '.asli.' not in p.name)]
     beda = []
+    gaya = css.bangun()
+    if not css.HASIL.exists() or css.HASIL.read_bytes().replace(b'\r\n', b'\n') != gaya:
+        beda.append('css/tailwind.css')
+        if not cek:
+            css.HASIL.write_bytes(gaya)
     for p in berkas:
         lama = baca(p)
         baru = pasang(p, lama, versi)
@@ -57,7 +64,7 @@ def utama():
             if not cek:
                 p.write_bytes(baru.encode('utf-8'))
     if cek and beda:
-        sys.exit(f'Versi {versi} belum seragam di: ' + ', '.join(beda))
+        sys.exit(f'Versi {versi} belum seragam atau belum terbaru di: ' + ', '.join(beda))
     print(f'Versi {versi} seragam.' if cek else f'Versi {m[2] or "-"} menjadi {versi} ({len(beda)} berkas).')
 
 

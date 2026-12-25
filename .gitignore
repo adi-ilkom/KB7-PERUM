@@ -10,6 +10,8 @@ assets/Jadwal Ronda*
 *.pdf
 
 # Berkas besar / sumber
+alat/.tailwind/
+__pycache__/
 assets/sumber/
 
 # Uji & sementara

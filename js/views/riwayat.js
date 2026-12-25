@@ -1,9 +1,9 @@
-import { html, ikon, waktuWIB } from '../lib/util.js?v=20261225-25';
-import { kepala, kosong, pilih, sibuk } from '../lib/ui.js?v=20261225-25';
-import { store } from '../data/store.js?v=20261225-25';
-import { app } from '../lib/app.js?v=20261225-25';
+import { html, ikon, waktuWIB } from '../lib/util.js?v=20261225-27';
+import { kepala, kosong, pilih, sibuk } from '../lib/ui.js?v=20261225-27';
+import { store } from '../data/store.js?v=20261225-27';
+import { app } from '../lib/app.js?v=20261225-27';
 const v = { daftar: [], untuk: null, habis: false, pelaku: '', galat: '', cari: '' }, N = 100;
-const CAP = { Hapus: 'cap-merah', 'Buka Buku': 'cap-merah', 'Batal Konfirmasi': 'cap-merah', Ubah: 'cap-emas', Tambah: 'cap-hijau', Konfirmasi: 'cap-hijau' };
+const CAP = { Hapus: 'cap-merah', Peringatan: 'cap-merah', 'Buka Buku': 'cap-merah', 'Batal Konfirmasi': 'cap-merah', Ubah: 'cap-emas', Tambah: 'cap-hijau', Konfirmasi: 'cap-hijau' };
 async function muat(lanjut) {
   const db = store.db; try { const d = await store.backend.audit(lanjut ? v.daftar.at(-1).id : null, N); v.daftar = lanjut ? [...v.daftar, ...d] : d; v.habis = d.length < N; v.galat = ''; } catch (e) { v.galat = e.message; }
   v.untuk = db; app.gambar();

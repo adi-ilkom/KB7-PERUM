@@ -1,5 +1,5 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261225-25';
+import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261225-27';
 
 export const KANTONG = {
   kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },
@@ -230,7 +230,9 @@ export function targetSampah(db, bulan, hariIni) {
   const target = terkumpul + (r.menunggak.length + r.belum.length) * tarifIpl(db, bulan).sampah;
   return { terkumpul, target, persen: target ? Math.round(terkumpul / target * 100) : 0, lunas: r.lunas.length, wajib: r.wajib, disetor: db.kewajiban.find((k) => k.jenis === 'sampah' && k.bulan === bulan) };
 }
-export const terkunci = (db, bulan) => db.lintas ? db.lintas.bulan_tutup.includes(bulan) : db.tutup_buku.some((t) => t.bulan === bulan);
+export const bulanTutup = (db) => db.lintas ? db.lintas.bulan_tutup : db.tutup_buku.map((t) => t.bulan).sort();
+/** Bulan sebelum bulan terakhir yang ditutup ikut terkunci, karena mengubahnya menggeser saldo yang sudah ditutup. */
+export const terkunci = (db, bulan) => bulan <= (bulanTutup(db).at(-1) || '');
 
 // ---------- Ronda ----------
 // Tiap jadwal yang diterapkan tersimpan di db.jadwal (urut tanggal mulai). Jadwal yang sudah

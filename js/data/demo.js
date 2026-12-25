@@ -1,8 +1,8 @@
 // Backend lokal dengan aturan yang sama seperti RPC di supabase/schema.sql. Dipakai dua kali:
 // Mode Preview (tersimpan di localStorage) dan Mode Uji Coba (hanya di memori, lihat views/uji.js).
-import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261225-25';
-import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai } from '../lib/logic.js?v=20261225-25';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261225-25';
+import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261225-27';
+import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai } from '../lib/logic.js?v=20261225-27';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261225-27';
 
 const KUNCI = 'kb7c_demo_v4', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
@@ -16,7 +16,7 @@ export async function buat(uji) {
   let db = uji?.db || null;
   if (!uji) try { db = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* data rusak: buat ulang */ }
   const simpan = () => uji || localStorage.setItem(KUNCI, JSON.stringify(db));
-  const seed = async () => { db = (await import('../demo/seed.js?v=20261225-25')).buatSeed(hariIni()); simpan(); };
+  const seed = async () => { db = (await import('../demo/seed.js?v=20261225-27')).buatSeed(hariIni()); simpan(); };
   if (!db?.settings) await seed(); lengkapiIpl(lengkapiRonda(db));
 
   let sesi = uji?.sesi || null; if (!uji) try { sesi = JSON.parse(sessionStorage.getItem(KUNCI_SESI)); } catch { /* abaikan */ }
@@ -39,7 +39,11 @@ export async function buat(uji) {
     if (!t) gagal('Tanggal wajib diisi.'); const b = bulanDari(t);
     if (b < db.settings.periode_mulai) gagal(`Tanggal sebelum periode pembukuan dimulai (${db.settings.periode_mulai}).`);
     if (db.tutup_buku.some((x) => x.bulan === b)) gagal(`Buku bulan ${b} sudah ditutup. Hanya Admin yang bisa membukanya kembali.`);
+    const tutup = bulanTutup(db).at(-1); if (b < tutup) gagal(`Buku sudah ditutup sampai bulan ${tutup}, jadi bulan ${b} tidak bisa diubah lagi.`);
   };
+  /** Padanan privat.batas_depan dan privat.cek_tanggal: paling jauh 12 bulan, hanya untuk catatan baru. */
+  const batasDepan = () => { const a = db.settings.periode_mulai + '-01', h = hariIni() < a ? a : hariIni(), b = tambahBulan(bulanDari(h), 12), z = akhirBulan(b), t = `${b}-${h.slice(8)}`; return z < t ? z : t; };
+  const cekTanggal = (t) => { if (t > batasDepan()) gagal(`Tanggal ${t.split('-').reverse().join('-')} terlalu jauh ke depan. Paling lambat ${batasDepan().split('-').reverse().join('-')}.`); };
   const cari = (t, id, m) => db[t].find((x) => x.id === id) || gagal(m || 'Data tidak ditemukan.');
   const buang = (t, id) => { db[t] = db[t].filter((x) => x.id !== id); };
   /** Padanan privat.tulis_warga: tidak pernah mengubah regu ronda. */
@@ -84,6 +88,7 @@ export async function buat(uji) {
       const a = cari('anggota', b.anggota_id, 'Anggota ronda tidak ditemukan.'); let r = db.absensi.find((x) => x.tanggal === tanggal && x.anggota_id === a.id); const lama = r?.status;
       if (!r && !bertugas(a)) gagal(`${a.nama} bukan anggota Group ${g} yang bertugas.`);
       if (r && lama === b.status && r.catatan === catatan) continue;
+      if (r && !pengurus) gagal(`Absensi ${a.nama} sudah dicatat oleh ${r.dicatat_oleh}. Perubahan hanya bisa dilakukan pengurus.`);
       if (lama === 'Kompensasi' && b.status !== 'Kompensasi') {
         const s = db.setoran.find((x) => x.absensi_id === r.id); if (s?.status === DITERIMA) gagal(`Kompensasi ${a.nama} sudah diterima Bendahara. Minta Bendahara membatalkan konfirmasi terlebih dahulu.`); if (s) buang('setoran', s.id);
       }
@@ -92,10 +97,11 @@ export async function buat(uji) {
       if (titip) db.setoran.push({ id: idBaru(), absensi_id: r.id, tanggal_ronda: tanggal, nama: a.nama, grup: g, nominal: tarif, status: TITIP, tanggal_terima: null, diterima_oleh: '' });
       log.push(`${a.nama}: ${lama || '(kosong)'} → ${b.status}${titip ? ` (${rp(tarif)} ${TITIP})` : ''}`);
     }
-    const m = malamRonda(db, tanggal), saat = kini().toISOString(); if (umum != null && umum !== m.catatan_umum) log.push('catatan umum diperbarui'); if (!log.length) return '';
-    // Nama pencatat pertama tetap tampil; perubahan pengurus dicatat sebagai koreksi.
-    const koreksi = pengurus && !['', pencatat].includes(m.diisi_oleh);
-    db.ronda_malam = [...db.ronda_malam.filter((x) => x.tanggal !== tanggal), { ...m, catatan_umum: umum ?? m.catatan_umum, ...(koreksi ? { dikoreksi_oleh: pencatat, dikoreksi_pada: saat } : { diisi_oleh: pencatat, diisi_pada: saat }) }];
+    const m = malamRonda(db, tanggal), saat = kini().toISOString(); if (!pengurus && m.catatan_umum && umum != null && umum !== m.catatan_umum) gagal('Catatan umum sudah diisi. Perubahan hanya bisa dilakukan pengurus.');
+    if (umum != null && umum !== m.catatan_umum) log.push('catatan umum diperbarui'); if (!log.length) return '';
+    // Nama pencatat pertama tetap tampil: warga yang melengkapi ditambahkan, perubahan pengurus dicatat sebagai koreksi.
+    const koreksi = pengurus && !['', pencatat].includes(m.diisi_oleh), pengisi = pengurus || !m.diisi_oleh ? pencatat : m.diisi_oleh.includes(pencatat) || m.diisi_oleh.length > 150 ? m.diisi_oleh : `${m.diisi_oleh}, ${pencatat}`;
+    db.ronda_malam = [...db.ronda_malam.filter((x) => x.tanggal !== tanggal), { ...m, catatan_umum: umum ?? m.catatan_umum, ...(koreksi ? { dikoreksi_oleh: pencatat, dikoreksi_pada: saat } : { diisi_oleh: pengisi, diisi_pada: saat }) }];
     return `Ronda ${tanggal} Group ${g} — ${log.join('; ')}`;
   };
 
@@ -109,11 +115,12 @@ export async function buat(uji) {
       buang('warga', p_id); catat('Hapus', 'Data Warga', `Rumah ${sebutWarga(w)} — ${w.nama} (${w.status})`);
     },
     bayar_ipl({ p_warga_id, p_bulan, p_tanggal, p_metode = 'Tunai', p_catatan = '' }) {
-      wajibIzin('keuangan_ipl'); cekBuku(p_tanggal); const w = cari('warga', p_warga_id), bulan = [...new Set(p_bulan)].sort();
+      wajibIzin('keuangan_ipl'); cekBuku(p_tanggal); cekTanggal(p_tanggal); const w = cari('warga', p_warga_id), bulan = [...new Set(p_bulan)].sort();
       if (w.status !== 'Aktif') gagal(`Rumah ${sebutWarga(w)} berstatus ${w.status} sehingga tidak ditagih IPL.`);
       if (!bulan.length) gagal('Pilih minimal satu bulan.'); if (bulan.length > 24) gagal('Maksimal 24 bulan per transaksi.');
       const no_kuitansi = `IPL-${p_tanggal.slice(0, 7).replace('-', '')}-${String(++db.noKuitansi).padStart(5, '0')}`;
       for (const b of bulan) {
+        if (b > bulanDari(batasDepan())) gagal(`IPL paling jauh dibayar untuk bulan ${bulanDari(batasDepan())}.`);
         if (b < jepitMulai(w.mulai_ipl, db)) gagal(`Rumah ${sebutWarga(w)} belum wajib IPL pada bulan ${b}.`);
         if (db.ipl.some((i) => i.warga_id === w.id && i.bulan === b)) gagal(`IPL ${sebutWarga(w)} bulan ${b} sudah lunas.`);
         const t = tarifIpl(db, b);
@@ -143,7 +150,7 @@ export async function buat(uji) {
       catat('Ubah', 'Rincian IPL', `Berlaku mulai ${b}: total ${rp(lama.total)} → ${rp(totalPos(pos))} (${pos.map((x) => `${x.nama} ${rp(x.nominal)}`).join(', ')})`);
     },
     simpan_transaksi({ p }) {
-      wajibIzin('keuangan_ipl'); cekBuku(p.tanggal); if (!teks(p.keterangan)) gagal('Keterangan wajib diisi.'); if (!(p.jumlah > 0)) gagal('Jumlah harus lebih dari 0.');
+      wajibIzin('keuangan_ipl'); cekBuku(p.tanggal); cekTanggal(p.tanggal); if (!teks(p.keterangan)) gagal('Keterangan wajib diisi.'); if (!Number.isInteger(p.jumlah) || p.jumlah < 1 || p.jumlah > 2e9) gagal('Jumlah harus angka bulat Rp1 sampai Rp2.000.000.000.');
       const isi = { tanggal: p.tanggal, jenis: p.jenis, kantong: p.kantong, kategori: p.kategori || 'Lainnya', keterangan: teks(p.keterangan), jumlah: p.jumlah };
       if (!p.id) { const t = { id: idBaru(), ...isi, kewajiban_id: null, dicatat_oleh: oleh() }; db.transaksi.push(t); catat('Tambah', 'Keuangan', `${t.jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran'} ${rp(t.jumlah)} dari/ke ${KANTONG[t.kantong].nama} tanggal ${t.tanggal}: ${t.keterangan}`); return t.id; }
       const t = cari('transaksi', p.id); if (t.kewajiban_id) gagal('Transaksi ini berasal dari Kewajiban Rutin. Batalkan dari panel Kewajiban.'); cekBuku(t.tanggal);
@@ -155,7 +162,7 @@ export async function buat(uji) {
       cekBuku(t.tanggal); buang('transaksi', p_id); catat('Hapus', 'Keuangan', `${t.jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran'} ${rp(t.jumlah)} (${KANTONG[t.kantong].nama}) tanggal ${t.tanggal}: ${t.keterangan}`);
     },
     bayar_kewajiban({ p_jenis, p_bulan, p_tanggal, p_jumlah = null, p_nama = null }) {
-      wajibIzin('keuangan_ipl'); cekBuku(p_tanggal); const s = db.settings;
+      wajibIzin('keuangan_ipl'); cekBuku(p_tanggal); cekTanggal(p_tanggal); const s = db.settings;
       if (p_bulan < s.periode_mulai) gagal('Bulan sebelum periode pembukuan.');
       if (db.kewajiban.some((k) => k.jenis === p_jenis && k.bulan === p_bulan)) gagal(`Kewajiban ini sudah dibayar untuk bulan ${p_bulan}.`);
       const kantong = p_jenis === 'gaji' ? 'kas' : p_jenis, total = p_jenis === 'gaji' ? totalGaji(s) : p_jumlah ?? hitungSetoran(db, p_jenis, p_bulan).total;
@@ -173,13 +180,16 @@ export async function buat(uji) {
       catat('Hapus', 'Kewajiban Rutin', `${{ gaji: 'Gaji Keamanan', sampah: 'Setor Sampah', rukem: 'Setor Rukem' }[k.jenis]} bulan ${k.bulan}: Lunas ${rp(k.total)} → Dibatalkan`);
     },
     tutup_buku({ p_bulan }) {
-      wajib('master_admin', 'bendahara'); wajibIzin('keuangan_ipl'); cekBuku(p_bulan + '-01'); if (p_bulan > bulanDari(hariIni())) gagal(`Bulan ${p_bulan} belum berjalan.`);
+      wajib('master_admin', 'bendahara'); wajibIzin('keuangan_ipl'); if (p_bulan < db.settings.periode_mulai) gagal('Bulan sebelum periode pembukuan.');
+      if (db.tutup_buku.some((t) => t.bulan === p_bulan)) gagal(`Buku bulan ${p_bulan} sudah ditutup.`); if (p_bulan > bulanDari(hariIni())) gagal(`Bulan ${p_bulan} belum berjalan.`);
+      for (let b = db.settings.periode_mulai; b < p_bulan; b = tambahBulan(b, 1)) if (!db.tutup_buku.some((t) => t.bulan === b)) gagal(`Tutup buku harus berurutan. Tutup dulu bulan ${b}.`);
       siapkan(db); const s = Object.fromEntries(Object.keys(KANTONG).map((k) => [k, saldo(db, k, akhirBulan(p_bulan))]));
       db.tutup_buku.push({ bulan: p_bulan, saldo: s, ditutup_oleh: oleh(), ditutup_pada: kini().toISOString() });
       catat('Tutup Buku', 'Tutup Buku', `Buku ${p_bulan}: Terbuka → Ditutup. Saldo Kas ${rp(s.kas)}, Sampah ${rp(s.sampah)}, Rukem ${rp(s.rukem)}, Ronda ${rp(s.ronda)}`);
     },
     buka_buku({ p_bulan, p_alasan }) {
       wajib('master_admin'); if (!teks(p_alasan)) gagal('Alasan membuka buku wajib diisi.'); if (!db.tutup_buku.some((t) => t.bulan === p_bulan)) gagal(`Buku bulan ${p_bulan} tidak sedang ditutup.`);
+      const ujung = bulanTutup(db).at(-1); if (p_bulan < ujung) gagal(`Buka buku harus dari bulan terakhir yang ditutup (${ujung}).`);
       db.tutup_buku = db.tutup_buku.filter((t) => t.bulan !== p_bulan); catat('Buka Buku', 'Tutup Buku', `Buku ${p_bulan}: Ditutup → Terbuka. Alasan: ${teks(p_alasan)}`);
     },
     simpan_anggota({ p }) {
@@ -232,7 +242,7 @@ export async function buat(uji) {
       catat('Terapkan', 'Ronda', `Jadwal ronda baru mulai ${mulai}: ${n} regu, ${semua.length} orang`);
     },
     konfirmasi_setoran({ p_ids, p_tanggal }) {
-      wajibIzin('keuangan_ipl'); cekBuku(p_tanggal); const s = db.setoran.filter((x) => p_ids.includes(x.id) && x.status === TITIP); if (!s.length) gagal('Setoran sudah dikonfirmasi atau tidak ditemukan.');
+      wajibIzin('keuangan_ipl'); cekBuku(p_tanggal); cekTanggal(p_tanggal); const s = db.setoran.filter((x) => p_ids.includes(x.id) && x.status === TITIP); if (!s.length) gagal('Setoran sudah dikonfirmasi atau tidak ditemukan.');
       s.forEach((x) => Object.assign(x, { status: DITERIMA, tanggal_terima: p_tanggal, diterima_oleh: oleh() }));
       catat('Konfirmasi', 'Ronda', `Kompensasi ronda ${s.map((x) => `${x.nama} (${x.tanggal_ronda})`).join(', ')}: ${TITIP} → ${DITERIMA}, ${rp(s.reduce((a, x) => a + x.nominal, 0))} masuk Kas Khusus Ronda`); return s.length;
     },
@@ -311,7 +321,7 @@ export async function buat(uji) {
     data: async () => ringkasPortal(await lengkap(), hariIni()),
     tahun: async (t) => isiTahun(await lengkap(), t),
     lengkap,
-    async audit(sebelum, batas) { return db.audit.filter((a) => (!sebelum || a.id < sebelum)).reverse().slice(0, batas); },
+    async audit(sebelum, batas) { return db.audit.filter((a) => (!sebelum || a.id < sebelum) && (sesi?.peran !== 'warga' || a.modul !== 'Keamanan')).reverse().slice(0, batas); },
     async masukPin(pin) { if (pin !== db.pin) gagal('PIN salah. Tanyakan PIN terbaru kepada pengurus.'); setSesi({ peran: 'warga', nama: '' }); },
     async masukStaff(user, password) { const u = user.trim().toLowerCase().split('@')[0], a = db.staff.find((x) => x.username === u && x.password === password && x.aktif) || gagal('Username atau password salah.'); setSesi({ peran: a.peran, nama: a.nama, username: a.username }); },
     async keluar() { setSesi(null); },

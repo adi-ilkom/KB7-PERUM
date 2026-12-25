@@ -11,6 +11,8 @@ python alat/versi.py --cek
 
 - Skrip menaikkan `<meta name="versi">` di `index.html` dan memasang `?v=` yang sama pada CSS/JS lokal dan semua import antarmodul di `js/`. Commit semua berkas yang ikut berubah. Jangan mengubah nomornya dengan tangan.
 - Import baru cukup ditulis biasa (`from './x.js'`); skrip yang menambahkan `?v=`. Dua nomor berbeda membuat modul yang sama dimuat dua kali dan datanya terpisah.
+- `css/tailwind.css` dibuat otomatis oleh skrip yang sama dari kelas yang tertulis di `index.html` dan `js/` (`alat/css.py`, setelan di `alat/tailwind.config.js`). Jangan menyuntingnya dengan tangan dan jangan kembali ke CDN Tailwind. Nama kelas harus tertulis utuh di kode, bukan disusun dari potongan.
+- `index.html` memasang Content-Security-Policy: tidak boleh ada skrip sisipan atau `onclick=`. Pustaka luar baru harus memakai SRI di `js/lib/cdn.js` dan alamat lengkapnya ditambahkan ke `script-src`.
 - Untuk mengembalikan kode lama, tetap naikkan versinya. Browser hanya menerima versi yang lebih besar.
 - `js/versi.js` memuat ulang halaman saat ada versi baru. Jangan pernah membuatnya menghapus `localStorage` atau sesi masuk. Halaman yang menyimpan isian hanya di memori harus menyediakan `belumSimpan()`.
 - `sw.js` (Service Worker) wajib tetap Network-First dan hanya menyimpan berkas portal sendiri, tidak pernah jawaban Supabase. Nama cache-nya ikut dinaikkan oleh skrip yang sama. Memuat ulang halaman tetap tugas `js/versi.js`; jangan menambah pemuatan ulang lewat `controllerchange`.

@@ -1,22 +1,22 @@
-import { html, ikon, tgl } from './lib/util.js?v=20261225-25';
-import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261225-25';
-import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261225-25';
-import { jam, jalankanJam } from './lib/jam.js?v=20261225-25';
-import { tombolTema, gantiTema, warnaStatus } from './lib/tema.js?v=20261225-25';
-import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261225-25';
-import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-25';
-import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-25';
-import { pitaUji, tombolUji, aksiUji } from './views/uji.js?v=20261225-25';
-import gerbang from './views/gerbang.js?v=20261225-25';
-import beranda from './views/beranda.js?v=20261225-25';
-import keuangan from './views/keuangan.js?v=20261225-25';
-import ipl from './views/ipl.js?v=20261225-25';
-import warga from './views/warga.js?v=20261225-25';
-import ronda from './views/ronda.js?v=20261225-25';
-import kegiatan from './views/kegiatan.js?v=20261225-25';
-import pembayaran from './views/pembayaran.js?v=20261225-25';
-import riwayat from './views/riwayat.js?v=20261225-25';
-import pengaturan from './views/pengaturan.js?v=20261225-25';
+import { html, ikon, tgl } from './lib/util.js?v=20261225-27';
+import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261225-27';
+import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261225-27';
+import { jam, jalankanJam } from './lib/jam.js?v=20261225-27';
+import { tombolTema, gantiTema, warnaStatus } from './lib/tema.js?v=20261225-27';
+import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261225-27';
+import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-27';
+import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-27';
+import { pitaUji, tombolUji, aksiUji } from './views/uji.js?v=20261225-27';
+import gerbang from './views/gerbang.js?v=20261225-27';
+import beranda from './views/beranda.js?v=20261225-27';
+import keuangan from './views/keuangan.js?v=20261225-27';
+import ipl from './views/ipl.js?v=20261225-27';
+import warga from './views/warga.js?v=20261225-27';
+import ronda from './views/ronda.js?v=20261225-27';
+import kegiatan from './views/kegiatan.js?v=20261225-27';
+import pembayaran from './views/pembayaran.js?v=20261225-27';
+import riwayat from './views/riwayat.js?v=20261225-27';
+import pengaturan from './views/pengaturan.js?v=20261225-27';
 
 const RUTE = { beranda, ipl, keuangan, ronda, warga, kegiatan, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['kegiatan', 'Kegiatan', 'megaphone'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
@@ -86,7 +86,7 @@ if (window.PORTAL) window.PORTAL.belumSimpan = () => store.uji || Object.values(
 const UMUM = {
   tema: gantiTema, ...aksiUji, ulangTahun, pasang: () => pasangAplikasi(),
   tentang() { bukaTentang(); },
-  async keluar() { if (store.uji) return aksiUji.ujiKeluar(); document.querySelector('dialog[open]')?.close(); await keluar(); history.replaceState(null, '', location.pathname); gambar(); },
+  async keluar() { if (store.uji) return aksiUji.ujiKeluar(); document.querySelector('dialog[open]')?.close(); akar.replaceChildren(); try { await keluar(); } finally { history.replaceState(null, '', location.pathname); location.reload(); } },
   menu() {
     const d = dialog({ judul: 'Menu', lebar: 'laci', isi: html`<div class="flex flex-col min-h-full">${menu(jalur().r)}</div>`, aksi: { keluar: UMUM.keluar, ujiMulai: UMUM.ujiMulai, pasang: (_, laci) => { laci.close(); return pasangAplikasi(); } } });
     d.addEventListener('click', (e) => { if (e.target.closest('a')) d.close(); });

@@ -1,31 +1,54 @@
 // Backend Supabase. Semua tulis lewat RPC. Baca: get_portal_ringkas (tahun berjalan) dan get_data_tahun (tahun yang
 // dipilih). get_portal_data mengirim semua tahun, jadi hanya untuk Backup Excel dan salinan Mode Uji Coba.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261225-25';
-import { muat } from '../lib/cdn.js?v=20261225-25';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261225-25';
-import { hariIniWIB } from '../lib/util.js?v=20261225-25';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261225-27';
+import { muat } from '../lib/cdn.js?v=20261225-27';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261225-27';
+import { hariIniWIB } from '../lib/util.js?v=20261225-27';
 
 const KUNCI = 'kb7c_token_warga';
+/** Batas menunggu jawaban server: singkat untuk menyimpan dan masuk, lebih longgar untuk membaca. */
+const BATAS_TULIS = 20000, BATAS_BACA = 45000, BATAS_SEMUA = 90000;
+const batas = (url) => /\/rpc\/get_portal_data/.test(url) ? BATAS_SEMUA : /\/rpc\/get_/.test(url) ? BATAS_BACA : BATAS_TULIS;
+/** fetch dengan batas waktu, dipakai semua permintaan Supabase termasuk penyegaran sesi. */
+async function ambil(url, opsi = {}) {
+  const c = new AbortController(); let habis = false;
+  // Pewaktu sengaja tidak dihentikan setelah kepala jawaban tiba, supaya isi yang macet juga terputus.
+  setTimeout(() => { habis = true; c.abort(); }, batas(String(url?.url || url)));
+  opsi.signal?.addEventListener('abort', () => c.abort());
+  try { return await fetch(url, { ...opsi, signal: c.signal }); } catch (e) { throw habis ? new Error('BATAS_WAKTU') : e; }
+}
+const PUTUS = /BATAS_WAKTU|aborted|failed to fetch|networkerror|load failed|fetch failed|network request failed/i;
+/** Galat server yang ditulis untuk pengguna (raise exception, kode P0001) diteruskan apa adanya; sisanya tidak pernah ditampilkan mentah. */
+const KODE = {
+  22003: 'Angkanya terlalu besar. Periksa kembali nominalnya.', 22007: 'Tanggal tidak valid. Periksa kembali tanggalnya.', 22008: 'Tanggal tidak valid. Periksa kembali tanggalnya.',
+  '22P02': 'Ada isian yang formatnya tidak sesuai. Periksa kembali angka dan tanggalnya.', 23502: 'Masih ada isian wajib yang kosong.', 23503: 'Data ini masih terhubung dengan catatan lain.',
+  23505: 'Data sudah pernah dicatat.', 23514: 'Ada isian yang tidak sesuai aturan. Periksa kembali nominal dan pilihannya.', 42501: 'Akun ini tidak berhak melakukan aksi ini.',
+  57014: 'Server terlalu lama memproses permintaan ini. Coba lagi sebentar.', 40001: 'Data sedang diubah orang lain. Coba lagi sebentar.', '40P01': 'Data sedang diubah orang lain. Coba lagi sebentar.', '55P03': 'Data sedang diubah orang lain. Coba lagi sebentar.',
+};
 const terjemah = (e) => {
   const m = e?.message || String(e);
+  if (e?.code === 'P0001') return m;
+  if (/BATAS_WAKTU|aborted/i.test(m)) return 'Server terlalu lama menjawab. Periksa koneksi internet Anda, lalu coba lagi.';
   if (/invalid login credentials/i.test(m)) return 'Username atau password salah.';
-  if (/failed to fetch|networkerror|load failed/i.test(m)) return 'Tidak bisa terhubung ke server. Periksa koneksi internet Anda.';
+  if (PUTUS.test(m)) return 'Tidak bisa terhubung ke server. Periksa koneksi internet Anda.';
   if (/JWT|refresh token|suitable key|wrong key type/i.test(m)) return 'Sesi berakhir. Silakan masuk kembali.';
   if (/could not find the function/i.test(m)) return 'Database belum diperbarui untuk fitur ini. Jalankan skrip migrasi terbaru di SQL Editor Supabase.';
   if (/duplicate key/i.test(m)) return 'Data sudah pernah dicatat.';
   if (/too many|rate limit/i.test(m)) return 'Terlalu banyak percobaan. Coba lagi beberapa menit.';
-  return m;
+  return KODE[e?.code] || 'Server tidak bisa memproses permintaan ini. Coba lagi. Bila terus berulang, hubungi pengurus.';
 };
 export async function buat() {
   await muat('supabase');
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: ambil } });
   let dikunci = false, penuh = null;   // penuh: seluruh data dari database yang belum menjalankan migrasi-filter-tahun-saldo-awal.sql
   const panggil = async (nama, args) => {
     if (dikunci) throw new Error('Mode Uji Coba aktif: tidak ada yang dikirim ke Supabase.');
+    const tulis = !/^(get_|verify_|akhiri_)/.test(nama);
+    if (tulis && navigator.onLine === false) throw new Error('Tidak ada koneksi internet. Belum ada yang dikirim. Coba lagi setelah tersambung.');
     let { data, error, status } = await sb.rpc(nama, args);
     // Jam HP yang tertinggal membuat browser mengira sesi pengurus masih berlaku. Permintaan yang ditolak (401) belum dijalankan server, jadi aman diulang.
     if (error && status === 401 && !(await sb.auth.refreshSession()).error) ({ data, error, status } = await sb.rpc(nama, args));
-    if (error) throw Object.assign(new Error(terjemah(error)), { status, takAda: error.code === 'PGRST202' }); return data; };
+    if (error) throw Object.assign(new Error(terjemah(error)), { status, takAda: error.code === 'PGRST202', takPasti: tulis && (PUTUS.test(error.message || '') || status >= 502) }); return data; };
   const token = () => localStorage.getItem(KUNCI);
   return {
     online: true,

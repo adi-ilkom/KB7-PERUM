@@ -1,14 +1,14 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-25';
-import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, jadwalPada, LABEL_PERAN } from '../lib/logic.js?v=20261225-25';
-import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261225-25';
-import { TABEL_TAHUN } from '../lib/tahun.js?v=20261225-25';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-27';
+import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, jadwalPada, LABEL_PERAN } from '../lib/logic.js?v=20261225-27';
+import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261225-27';
+import { TABEL_TAHUN } from '../lib/tahun.js?v=20261225-27';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
 export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null, uji: false };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js?v=20261225-25')).buat() : await (await import('./demo.js?v=20261225-25')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261225-27')).buat() : await (await import('./demo.js?v=20261225-27')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 
@@ -81,7 +81,12 @@ export async function dataLengkap() {
   return siapkan(olah(d));
 }
 export const rpc = (nama, args = {}) => store.backend.rpc(nama, args);
-export async function keluar() { await store.backend.keluar(); store.db = null; store.peran = null; }
+/** Mengakhiri sesi dan mengosongkan data. Halaman lalu dimuat ulang oleh main.js supaya sisa di memori modul ikut hilang. */
+export async function keluar() {
+  try { await store.backend.keluar(); } finally {
+    Object.assign(store, { db: null, peran: null, jabatan: '', permissions: null, nama: '' }); store.perlu.clear(); bagian = new Map(); sedang = new Map();
+  }
+}
 
 // Hak akses tampilan (tabel HAK di lib/logic.js). Batas sebenarnya dijaga RPC di supabase/schema.sql.
 const punya = (hak) => () => berhak(store, hak);

@@ -43,7 +43,7 @@ Akun contoh ini tidak ada di mode online.
    ```
 
    Kunci ini memang aman terlihat publik. **Jangan pernah** memakai kunci `service_role` / `secret`.
-6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun pengurus, isi Saldo Awal, nama pejabat, dan rekening.
+6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun pengurus, isi Saldo Awal, nama pejabat, dan rekening. Warga belum bisa masuk selama PIN masih bawaan.
 7. Di **Data Warga**, klik **Download Template Excel**. Nama 67 anggota ronda sudah terisi di dalamnya; lengkapi kolom **Blok** (mis. `C1`) dan **Nomor Rumah** (mis. `11`) bila sudah diketahui (boleh kosong dulu), lalu **Impor**. Alamat tampil seragam sebagai `Blok C1 No. 11`. Anggota ronda yang namanya sama tertaut otomatis; group ronda hanya diatur di **Menu Ronda**.
 
 Akun utama `bendahara` dan `rt` dibuat lewat SQL Editor dengan perintah yang sama, peran `'bendahara'` atau `'rt'`.
@@ -94,7 +94,9 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 
 ## Aturan yang perlu diketahui pengurus
 
-- **Tutup buku** mengunci berdasarkan tanggal uang dicatat. Tunggakan Januari tetap bisa dibayar di Maret dan masuk ke buku Maret.
+- **Tutup buku** mengunci berdasarkan tanggal uang dicatat. Tunggakan Januari tetap bisa dibayar di Maret dan masuk ke buku Maret. Penutupan harus berurutan dari bulan paling awal, dan pembukaan kembali dari bulan terakhir, supaya saldo yang sudah ditutup tidak bergeser.
+- **Tanggal ke depan** dibatasi 12 bulan untuk transaksi, IPL, kewajiban, dan konfirmasi setoran.
+- **Kiriman ulang aman**: tiap formulir baru membawa `client_request_id`. Bila sinyal putus dan tombol simpan ditekan lagi, server mengenali kiriman yang sama dan tidak mencatatnya dua kali.
 - **Setor sampah/Rukem** dihitung dari porsi IPL s/d bulan itu dikurangi yang sudah disetor. IPL telat ikut ke setoran berikutnya; IPL di muka disimpan untuk bulannya.
 - **Saldo awal** terkunci setelah ada buku yang ditutup.
 - **Hak akses** dijaga di database, bukan hanya di tampilan:
@@ -110,7 +112,7 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 - **Akun pengurus** dibuat di **Pengaturan > Akun Pengurus**. Klik sebuah akun untuk memeriksa wewenangnya atau mengubah izinnya. Jabatan hanya nama: akun tambahan berjabatan "RT" tetap tidak bisa mengubah tarif IPL.
 - **Jadwal ronda** dibuat Admin lewat **Ronda > Buat / Acak Jadwal Baru**. Semua berjalan di draf sampai ditekan "Terapkan sebagai Jadwal Aktif". Peserta diambil dari Data Warga: rumah Aktif yang tidak ditandai Bebas Ronda. Malam ronda sebelum tanggal mulai tetap memakai susunan lama.
 - **Poster Jadwal** selalu mengikuti jadwal aktif dan bisa diunduh sebagai PNG atau PDF oleh semua peran.
-- **Absensi ronda** boleh diisi siapa pun yang sudah masuk portal, hanya pada Minggu jadwal itu pukul 00.00–09.00 WIB menurut jam server. Di luar jam itu hanya Admin, RT, atau akun berizin Absensi Ronda yang bisa mengisi dan mengoreksi. Tarif kompensasi hanya diubah Admin di Pengaturan, dan nominalnya disalin ke tiap absensi sehingga laporan lama tidak berubah; "Titip di Ketua Ronda" tetap berarti uangnya masih dipegang Ketua Ronda.
+- **Absensi ronda** boleh diisi siapa pun yang sudah masuk portal, hanya pada Minggu jadwal itu pukul 00.00–09.00 WIB menurut jam server. Warga hanya mengisi yang masih kosong; setelah tersimpan, perubahan hanya oleh pengurus. Di luar jam itu hanya Admin, RT, atau akun berizin Absensi Ronda yang bisa mengisi dan mengoreksi. Tarif kompensasi hanya diubah Admin di Pengaturan, dan nominalnya disalin ke tiap absensi sehingga laporan lama tidak berubah; "Titip di Ketua Ronda" tetap berarti uangnya masih dipegang Ketua Ronda.
 - **Mode Uji Coba** (Pengaturan atau Menu, khusus Admin) menyalin data ke memori browser dan mengunci koneksi Supabase. Admin bisa mencoba semua fitur, termasuk sebagai warga pada jam simulasi. Keluar atau muat ulang halaman menghapus semua percobaan.
 - **Data dimuat per tahun.** Halaman hanya menarik tahun berjalan (`get_portal_ringkas`); tahun lain baru diminta saat dipilih (`get_data_tahun`). Riwayat Perubahan dimuat per 100 catatan. Hanya Backup Excel dan Mode Uji Coba yang menarik semua tahun.
 - **Jam portal mengikuti server (WIB)**, bukan jam HP: dari `waktu` di setiap muatan data, dan dari kepala `Date` situs di halaman masuk atau saat jam HP berubah. Tahun yang tidak tersedia jatuh ke tahun terdekat (`tahunAda` di `js/lib/app.js`).
@@ -124,7 +126,9 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 
 ## Keamanan
 
-- Peran publik (`anon`) tidak punya akses ke tabel mana pun. Warga membaca lewat fungsi baca (`get_portal_ringkas`, `get_data_tahun`) memakai token dari `verify_warga_pin`, yang membatasi percobaan PIN salah.
+- Peran publik (`anon`) tidak punya akses ke tabel mana pun. Warga membaca lewat fungsi baca (`get_portal_ringkas`, `get_data_tahun`) memakai token dari `verify_warga_pin`, yang membatasi percobaan PIN salah per jaringan. Serangan dari banyak jaringan memperketat batas itu dan mencatat peringatan di Riwayat Perubahan, tanpa mengunci warga lain.
+- `index.html` memasang Content-Security-Policy. Menambah pustaka, gambar, atau alamat Supabase baru harus disertai perubahan di sana.
+- Catatan modul Keamanan (akun, izin, PIN) di Riwayat Perubahan hanya dikirim ke pengurus.
 - No. HP tidak pernah dikirim ke sesi warga, bukan sekadar disembunyikan di layar.
 - Semua perubahan lewat fungsi database yang memeriksa peran, kunci buku, dan menulis `audit_logs`. Aplikasi tidak bisa mengubah atau menghapus log. Pemilik proyek Supabase secara teknis tetap punya kendali penuh atas database.
 

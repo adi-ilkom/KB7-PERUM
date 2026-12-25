@@ -1,5 +1,5 @@
 // Komponen antarmuka bersama: ikon, toast, dialog, formulir.
-import { html, esc, ikon, angka, alamat, labelAlamat, namaBulan } from './util.js?v=20261225-25';
+import { html, esc, ikon, angka, alamat, labelAlamat, namaBulan, tgl } from './util.js?v=20261225-27';
 
 export const gambarIkon = (akar = document) => window.lucide?.createIcons({ root: akar, attrs: { 'stroke-width': 1.9 } });
 
@@ -63,18 +63,23 @@ export function bacaForm(form, fields) {
   for (const f of fields) { const el = form.elements[f.nama]; if (el) o[f.nama] = f.tipe === 'cek' ? el.checked : f.tipe === 'rupiah' || f.tipe === 'angka' ? angka(el.value) : el.value.trim(); }
   return o;
 }
-/** Dialog formulir. simpan(nilai) melempar Error bila gagal; galat tampil di dalam form. */
+/** Kode unik satu formulir. Dikirim ulang apa adanya saat tombol simpan ditekan lagi, sehingga server mengenali kiriman kembar. */
+const kodeKirim = () => crypto.randomUUID?.() ?? [...crypto.getRandomValues(new Uint8Array(16))].map((b, i) => (i === 6 ? b & 15 | 64 : i === 8 ? b & 63 | 128 : b).toString(16).padStart(2, '0') + ([3, 5, 7, 9].includes(i) ? '-' : '')).join('');
+const MAKS_RUPIAH = 2e9;
+/** Dialog formulir. simpan(nilai, kode) melempar Error bila gagal; galat tampil di dalam form. */
 export function formulir({ judul, fields, nilai = {}, simpan, tombol = 'Simpan', pengantar, saatInput, bahaya }) {
   const d = dialog({ judul, saatInput: saatInput && ((e) => saatInput(e, d.querySelector('form'))),
     isi: html`${pengantar}<form id="form-dialog" class="form-grid" novalidate>${fields.map((f) => kolom(f, nilai[f.nama]))}</form><p class="galat" role="alert" hidden></p>`,
     kaki: html`<button type="button" class="tombol tombol-garis" data-tutup>Batal</button><button type="submit" form="form-dialog" class="tombol ${bahaya ? 'tombol-bahaya' : 'tombol-utama'}">${tombol}</button>` });
-  const form = d.querySelector('form'), galat = d.querySelector('.galat'), kirim = d.querySelector('[type=submit]');
+  const kode = kodeKirim(), form = d.querySelector('form'), galat = d.querySelector('.galat'), kirim = d.querySelector('[type=submit]');
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); if (kirim.disabled) return; galat.hidden = true;
     const salah = [...form.elements].find((el) => !el.checkValidity());
-    if (salah) { galat.textContent = `${form.querySelector(`label[for="${salah.id}"]`)?.textContent.replace('*', '').trim() || salah.dataset.label || 'Isian'}: ${salah.validity.valueMissing ? 'wajib diisi.' : salah.validity.rangeUnderflow && salah.type === 'month' ? `paling awal ${namaBulan(salah.min)}.` : 'format belum sesuai.'}`; galat.hidden = false; salah.focus(); return; }
+    if (salah) { galat.textContent = `${form.querySelector(`label[for="${salah.id}"]`)?.textContent.replace('*', '').trim() || salah.dataset.label || 'Isian'}: ${salah.validity.valueMissing ? 'wajib diisi.' : salah.validity.rangeUnderflow && salah.type === 'month' ? `paling awal ${namaBulan(salah.min)}.` : salah.validity.rangeUnderflow && salah.type === 'date' ? `paling awal ${tgl(salah.min)}.` : salah.validity.rangeOverflow && salah.type === 'date' ? `paling lambat ${tgl(salah.max)}.` : 'format belum sesuai.'}`; galat.hidden = false; salah.focus(); return; }
+    const besar = [...form.querySelectorAll('[data-rupiah]')].find((el) => angka(el.value) > MAKS_RUPIAH);
+    if (besar) { galat.textContent = `${form.querySelector(`label[for="${besar.id}"]`)?.textContent.replace('*', '').trim() || 'Nominal'}: paling besar Rp2.000.000.000.`; galat.hidden = false; besar.focus(); return; }
     kirim.disabled = true; kirim.setAttribute('aria-busy', 'true');
-    try { await simpan(bacaForm(form, fields)); d.close(); } catch (err) { galat.textContent = err.message; galat.hidden = false; } finally { kirim.disabled = false; kirim.removeAttribute('aria-busy'); }
+    try { await simpan(bacaForm(form, fields), kode); d.close(); } catch (err) { galat.textContent = err.message; galat.hidden = false; } finally { kirim.disabled = false; kirim.removeAttribute('aria-busy'); }
   });
   return d;
 }

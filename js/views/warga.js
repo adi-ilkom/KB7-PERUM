@@ -1,9 +1,9 @@
-import { html, ikon, namaBulan, bulanPendek, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261225-25';
-import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk } from '../lib/ui.js?v=20261225-25';
-import { store, hariIni, bolehWarga, bolehStatusRonda, adalahAdmin } from '../data/store.js?v=20261225-25';
-import { app, kerjakan } from '../lib/app.js?v=20261225-25';
-import { daftarGrup, pesertaRonda, hitungMulaiIpl, jepitMulai } from '../lib/logic.js?v=20261225-25';
-import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261225-25';
+import { html, ikon, namaBulan, bulanPendek, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261225-27';
+import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk } from '../lib/ui.js?v=20261225-27';
+import { store, hariIni, bolehWarga, bolehStatusRonda, adalahAdmin } from '../data/store.js?v=20261225-27';
+import { app, kerjakan } from '../lib/app.js?v=20261225-27';
+import { daftarGrup, pesertaRonda, hitungMulaiIpl, jepitMulai } from '../lib/logic.js?v=20261225-27';
+import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261225-27';
 
 const v = { cari: '', status: '', grup: '' }, CAP = { Aktif: 'cap-hijau', Kosong: '', Pindah: 'cap-emas' };
 const regu = (w) => w.grup_ronda ? html`<span class="cap cap-navy">${ikon('shield', 'w-3.5 h-3.5')}Group ${w.grup_ronda}</span>` : pesertaRonda(w) ? html`<span class="cap">Belum masuk regu</span>` : w.status === 'Aktif' && html`<span class="cap cap-emas">Bebas Ronda</span>`;
@@ -22,13 +22,13 @@ function form(w) {
       bolehStatusRonda() && { nama: 'wajib_ronda', label: 'Wajib Ronda', tipe: 'cek', sakelar: 1, lebar: 1, bantuan: 'Matikan bila dibebaskan, misalnya janda, lansia, atau kondisi khusus. IPL tetap ditagih.' },
       w && { tipe: 'info', isi: html`<div class="catatan flex gap-2.5 items-start">${ikon('shield', 'w-5 h-5 mt-px')}<p>${w.grup_ronda ? html`<b>Group Ronda: Group ${w.grup_ronda}</b><br>Dikelola dan disinkronkan otomatis dari Menu Ronda.` : pesertaRonda(w) ? html`<b>Belum masuk regu ronda</b><br>Regu diatur di Menu Ronda.` : html`<b>Tidak dijadwalkan ronda</b><br>${w.status === 'Aktif' ? 'Warga ini ditandai Bebas Ronda.' : `Rumah berstatus ${w.status}.`}`}</p></div>` },
     ].filter(Boolean),
-    simpan(n) {
+    simpan(n, kode) {
       const blok = rapiBlok(n.blok), nomor = rapiNomor(n.nomor), no_rumah = blok || nomor ? `${blok}/${nomor}` : '', lama = n.kategori === 'lama';
       if (no_rumah && !uraiRumah(no_rumah)) throw new Error(blok && nomor ? 'Periksa Blok dan Nomor Rumah. Contoh: Blok C1, nomor 11.' : 'Isi Blok dan Nomor Rumah keduanya, atau kosongkan keduanya.');
       if (!no_rumah && !n.nama) throw new Error('Isi nama kepala keluarga, atau Blok dan Nomor Rumah.');
       if (n.status === 'Aktif' && !lama && !n.tanggal_masuk) throw new Error('Isi tanggal masuk untuk Warga Baru.');
       // grup_ronda dikirim apa adanya; database mengabaikannya karena regu hanya diatur di Menu Ronda.
-      return kerjakan('simpan_warga', { p: { id: w?.id, nama: n.nama, no_rumah, no_hp: n.no_hp, status: n.status, tanggal_masuk: lama ? null : n.tanggal_masuk || null, mulai_ipl: jepitMulai(n.mulai_ipl, db), wajib_ronda: n.wajib_ronda, grup_ronda: w?.grup_ronda || null } }, 'Data warga tersimpan.');
+      return kerjakan('simpan_warga', { p: { id: w?.id, nama: n.nama, no_rumah, no_hp: n.no_hp, status: n.status, tanggal_masuk: lama ? null : n.tanggal_masuk || null, mulai_ipl: jepitMulai(n.mulai_ipl, db), wajib_ronda: n.wajib_ronda, grup_ronda: w?.grup_ronda || null, client_request_id: w ? undefined : kode } }, 'Data warga tersimpan.');
     } });
   function sesuaikan(e, f) {
     const x = f.elements, dari = e?.target?.name;

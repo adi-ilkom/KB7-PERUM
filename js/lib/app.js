@@ -1,11 +1,23 @@
 // Penghubung tampilan <-> data, dipasang oleh main.js.
-import { store, rpc, muatData, muatTahun, tahunSiap, hariIni } from '../data/store.js?v=20261225-25';
-import { toast, kosong } from './ui.js?v=20261225-25';
-import { html, bulanDari, tambahBulan } from './util.js?v=20261225-25';
+import { store, rpc, muatData, muatTahun, tahunSiap, hariIni } from '../data/store.js?v=20261225-27';
+import { toast, kosong } from './ui.js?v=20261225-27';
+import { html, bulanDari, tambahBulan, akhirBulan } from './util.js?v=20261225-27';
 export const app = { gambar() {}, pergi: (h) => { location.hash = '#/' + h; } };
 /** Jalankan RPC lalu muat ulang data & layar. Galat dilempar ke pemanggil. */
 export async function kerjakan(nama, args, pesan, aksi) {
-  const h = await rpc(nama, args); await muatData(); app.gambar(); if (pesan) toast(pesan, 'ok', aksi); return h;
+  let h;
+  try { h = await rpc(nama, args); } catch (e) {
+    if (!e.takPasti) throw e;
+    // Jawaban hilang di jalan: server mungkin sudah menyimpan. Mengulang hanya aman bila server mengenali kode kirimannya.
+    throw new Error(args?.p?.client_request_id && store.db?.settings.anti_dobel === true
+      ? 'Jawaban server tidak sampai, jadi datanya mungkin sudah tersimpan. Periksa koneksi, lalu tekan tombol simpan lagi. Kiriman yang sama tidak akan tercatat dua kali.'
+      : 'Jawaban server tidak sampai, jadi datanya mungkin sudah tersimpan. Muat ulang halaman dan periksa daftarnya dulu sebelum menyimpan lagi.');
+  }
+  // Mulai di sini data sudah tersimpan. Gagal menyegarkan tampilan tidak boleh terlihat seperti gagal menyimpan.
+  try { await muatData(); } catch {
+    toast('Sudah tersimpan, tetapi tampilan belum diperbarui karena koneksi terputus.', 'ok', { label: 'Muat ulang', klik: () => location.reload() }); return h;
+  }
+  app.gambar(); if (pesan) toast(pesan, 'ok', aksi); return h;
 }
 /** Hari ini, tapi tidak sebelum pembukuan dimulai. */
 const hariBuku = () => { const a = store.db.settings.periode_mulai + '-01', h = hariIni(); return h < a ? a : h; };
@@ -14,6 +26,8 @@ export const tahunBergeser = () => +hariBuku().slice(0, 4) !== store.db.lintas.t
 /** Tanggal isian bawaan. Selalu di dalam tahun berjalan kiriman server, karena hanya tahun itu yang pasti sudah dimuat. */
 export const tanggalInput = () => { const h = hariBuku(), t = store.db.lintas.tahun, th = +h.slice(0, 4); return th > t ? `${t}-12-31` : th < t ? `${t}-01-01` : h; };
 export const bulanKini = () => bulanDari(tanggalInput());
+/** Batas tanggal ke depan (12 bulan), sama dengan privat.batas_depan() di server. */
+export const batasDepan = () => { const h = hariBuku(), b = tambahBulan(bulanDari(h), 12), z = akhirBulan(b); return z < `${b}-${h.slice(8)}` ? z : `${b}-${h.slice(8)}`; };
 export const tahunKini = () => bulanKini().slice(0, 4);
 /** Bulan-bulan pembukuan dalam satu tahun, terbaru dulu. Tahun berjalan berhenti di bulan ini. */
 export function daftarBulan(tahun) {

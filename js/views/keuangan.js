@@ -1,9 +1,9 @@
-import { alamatNama, html, ikon, rp, tglPendek, namaBulan, rangkumBulan, waktuWIB, bulanDari } from '../lib/util.js?v=20261225-25';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi } from '../lib/ui.js?v=20261225-25';
-import { store, hariIni, muatTahun, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261225-25';
-import { app, kerjakan, tanggalInput, tahunKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261225-25';
-import { KANTONG, POS, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, kewajibanBulan, saldo, terkunci, totalGaji } from '../lib/logic.js?v=20261225-25';
-import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261225-25';
+import { alamatNama, html, ikon, rp, tglPendek, namaBulan, rangkumBulan, waktuWIB, bulanDari, tambahBulan } from '../lib/util.js?v=20261225-27';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi } from '../lib/ui.js?v=20261225-27';
+import { store, hariIni, muatTahun, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261225-27';
+import { app, kerjakan, tanggalInput, batasDepan, tahunKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261225-27';
+import { KANTONG, POS, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, kewajibanBulan, saldo, terkunci, bulanTutup, totalGaji } from '../lib/logic.js?v=20261225-27';
+import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261225-27';
 
 const v = { tahun: null, bulan: '', kantong: '', urut: '', tampil: 50 };
 const KATEGORI = ['Gaji Keamanan', 'Lampu Jalan', 'Fasum', 'Kebersihan', 'Acara Warga', 'Sosial', 'Donasi', 'Operasional Ronda', 'Administrasi', 'Lainnya'];
@@ -41,19 +41,20 @@ function kewajiban() {
 }
 const tutup = () => {
   const db = store.db, saring = html`<div class="saring-kas">${pilihTahun()}</div>`, tunggu = perluTahun(tahun()); if (tunggu) return html`${saring}${tunggu}`;
-  return html`${saring}<p class="catatan mb-3">Menutup buku mengunci semua transaksi dan pembayaran IPL yang dicatat pada bulan itu. Tunggakan bulan tertutup tetap bisa dibayar dan masuk ke bulan yang masih terbuka. Hanya Admin yang bisa membuka kembali.</p>
+  const sudah = bulanTutup(db), ujung = sudah.at(-1); let giliran = db.settings.periode_mulai; while (sudah.includes(giliran)) giliran = tambahBulan(giliran, 1);
+  return html`${saring}<p class="catatan mb-3">Menutup buku mengunci semua transaksi dan pembayaran IPL yang dicatat pada bulan itu. Tunggakan bulan tertutup tetap bisa dibayar dan masuk ke bulan yang masih terbuka. Penutupan harus berurutan dari bulan paling awal. Hanya Admin yang bisa membuka kembali, mulai dari bulan terakhir yang ditutup.</p>
   <div class="kartu kartu-rapat daftar">${daftarBulan(tahun()).map((b) => { const t = db.tutup_buku.find((x) => x.bulan === b); return html`<div class="flex-wrap"><div class="flex-1 min-w-[180px]"><p class="font-bold text-navy">${namaBulan(b)}</p><p class="text-sm text-slate-600">${t ? `Ditutup oleh ${t.ditutup_oleh}, ${waktuWIB(t.ditutup_pada)}` : 'Masih terbuka'}</p></div><button class="tombol tombol-garis tombol-kecil" data-act="laporan" data-bulan="${b}">${ikon('file-down')}PDF</button>
-    ${t ? adalahAdmin() ? html`<button class="tombol tombol-garis tombol-kecil" data-act="bukaBuku" data-bulan="${b}">${ikon('lock-open')}Buka kembali</button>` : html`<span class="cap cap-navy">${ikon('lock', 'w-4 h-4')}Terkunci</span>` : bolehTutupBuku() && html`<button class="tombol tombol-utama tombol-kecil" data-act="tutupBuku" data-bulan="${b}">${ikon('lock')}Tutup Buku</button>`}</div>`; })}</div>`;
+    ${t ? adalahAdmin() && b === ujung ? html`<button class="tombol tombol-garis tombol-kecil" data-act="bukaBuku" data-bulan="${b}">${ikon('lock-open')}Buka kembali</button>` : html`<span class="cap cap-navy">${ikon('lock', 'w-4 h-4')}Terkunci</span>` : bolehTutupBuku() && b === giliran && html`<button class="tombol tombol-utama tombol-kecil" data-act="tutupBuku" data-bulan="${b}">${ikon('lock')}Tutup Buku</button>`}</div>`; })}</div>`;
 };
 function formTransaksi(t, jenis) {
   const j = t?.jenis || jenis;
   formulir({ judul: `${t ? 'Ubah' : 'Catat'} ${j === 'masuk' ? 'Pemasukan' : 'Pengeluaran'}`, nilai: t || { tanggal: tanggalInput(), kantong: v.kantong || 'kas', kategori: 'Lainnya' },
     pengantar: !t && j === 'masuk' && html`<p class="catatan mb-4">Untuk pemasukan selain IPL. Pembayaran IPL dicatat dari menu IPL Warga supaya pecahannya otomatis.</p>`,
-    fields: [{ nama: 'tanggal', label: 'Tanggal', tipe: 'date', wajib: 1, min: store.db.settings.periode_mulai + '-01' }, { nama: 'jumlah', label: 'Jumlah', tipe: 'rupiah', wajib: 1 }, { nama: 'kantong', label: j === 'masuk' ? 'Masuk ke kantong' : 'Diambil dari kantong', tipe: 'select', opsi: POS.map((k) => [k, KANTONG[k].nama]) }, { nama: 'kategori', label: 'Kategori', daftar: KATEGORI }, { nama: 'keterangan', label: 'Keterangan', wajib: 1, lebar: 1, contoh: j === 'masuk' ? 'mis. Donasi warga untuk acara 17 Agustus' : 'mis. Ganti lampu jalan C3' }],
-    simpan: async (n) => {
+    fields: [{ nama: 'tanggal', label: 'Tanggal', tipe: 'date', wajib: 1, min: store.db.settings.periode_mulai + '-01', maks: batasDepan() }, { nama: 'jumlah', label: 'Jumlah', tipe: 'rupiah', wajib: 1 }, { nama: 'kantong', label: j === 'masuk' ? 'Masuk ke kantong' : 'Diambil dari kantong', tipe: 'select', opsi: POS.map((k) => [k, KANTONG[k].nama]) }, { nama: 'kategori', label: 'Kategori', daftar: KATEGORI }, { nama: 'keterangan', label: 'Keterangan', wajib: 1, lebar: 1, contoh: j === 'masuk' ? 'mis. Donasi warga untuk acara 17 Agustus' : 'mis. Ganti lampu jalan C3' }],
+    simpan: async (n, kode) => {
       const sisa = saldo(store.db, n.kantong) + (t && t.kantong === n.kantong ? t.jumlah : 0);
       if (j === 'keluar' && n.jumlah > sisa && !await konfirmasi('Saldo tidak cukup', `Saldo ${KANTONG[n.kantong].nama} hanya ${rp(sisa)}. Setelah dicatat, saldonya menjadi minus.`, { ya: 'Tetap catat', bahaya: true })) throw new Error('Belum disimpan. Periksa kembali jumlah atau kantong dananya.');
-      await kerjakan('simpan_transaksi', { p: { ...n, id: t?.id, jenis: j } }, 'Transaksi tersimpan.');
+      await kerjakan('simpan_transaksi', { p: { ...n, id: t?.id, jenis: j, client_request_id: t ? undefined : kode } }, 'Transaksi tersimpan.');
     } });
 }
 export default {
@@ -70,7 +71,7 @@ export default {
     /** Tanpa bulan terpilih, laporannya setahun penuh. */
     async laporan(b) { const bl = b.dataset.bulan, th = tahun(); await muatTahun(th); return bl ? pdfLaporanBulanan(store.db, bl, hariIni()) : pdfLaporanTahunan(store.db, th, hariIni()); },
     bayarKewajiban(b) {
-      const jenis = b.dataset.jenis, bl = bulan(), k = kewajibanBulan(store.db, bl).find((x) => x.jenis === jenis), s = store.db.settings, tanggal = { nama: 'tanggal', label: 'Tanggal bayar', tipe: 'date', wajib: 1, min: s.periode_mulai + '-01' };
+      const jenis = b.dataset.jenis, bl = bulan(), k = kewajibanBulan(store.db, bl).find((x) => x.jenis === jenis), s = store.db.settings, tanggal = { nama: 'tanggal', label: 'Tanggal bayar', tipe: 'date', wajib: 1, min: s.periode_mulai + '-01', maks: batasDepan() };
       if (jenis === 'gaji') formulir({ judul: `Bayar Gaji Keamanan ${namaBulan(bl)}`, nilai: { tanggal: tanggalInput(), mode: 'paket' }, tombol: `Bayar ${rp(totalGaji(s))}`,
         fields: [tanggal, { nama: 'mode', label: 'Cara mencatat', tipe: 'select', opsi: [['paket', '1 baris (satu paket)'], ['pisah', 'Pisah per nama petugas']] }, ...Array.from({ length: s.jumlah_petugas }, (_, i) => ({ nama: 'p' + i, label: `Nama petugas ${i + 1}` }))],
         saatInput: (e, f) => { for (let i = 0; i < s.jumlah_petugas; i++) f.elements['p' + i].closest('.kolom').hidden = f.elements.mode.value !== 'pisah'; },
