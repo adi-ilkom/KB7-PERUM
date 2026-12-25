@@ -1,5 +1,5 @@
 // Jam WIB berjalan dan sapaan menurut waktu. jam() dipakai di dalam portal, waktuMasuk() di halaman masuk.
-import { html, tglHari, hariIniWIB, kini, pukulWIB as pukul } from './util.js?v=20261225-13';
+import { html, tglHari, hariIniWIB, kini, pukulWIB as pukul } from './util.js?v=20261225-15';
 
 export const teksJam = (d = kini()) => `${tglHari(hariIniWIB(d))} • ${pukul(d)} WIB`;
 export function teksSapaan(d = kini()) {

@@ -1,10 +1,10 @@
-import { html, ikon, rp, tgl, dua, namaBulan, bulanPendek, BULAN_PENDEK, rangkumBulan, tambahBulan, bulanDari, linkWA, alamat, labelAlamat, alamatNama, sebutWarga, cocokWarga } from '../lib/util.js?v=20261225-13';
-import { kepala, subTab, kosong, pilih, cariKotak, dialog, formulir, toast, sibuk, kolom } from '../lib/ui.js?v=20261225-13';
-import { rincianIpl, aksiRincian } from './rincian-ipl.js?v=20261225-13';
-import { store, hariIni, bolehKeuangan, muatTahun } from '../data/store.js?v=20261225-13';
-import { app, kerjakan, tanggalInput, bulanKini, daftarTahun, perluTahun } from '../lib/app.js?v=20261225-13';
-import { jepitMulai, statusIpl, iplDari, sudahLunas, tunggakan, wajibIpl, rekapIpl, terkunci, tarifIpl, jumlahTarif } from '../lib/logic.js?v=20261225-13';
-import { pdfKuitansi, pdfLaporanBulanan } from '../lib/pdf.js?v=20261225-13';
+import { html, ikon, rp, tgl, dua, namaBulan, bulanPendek, BULAN_PENDEK, rangkumBulan, tambahBulan, bulanDari, linkWA, alamat, labelAlamat, alamatNama, sebutWarga, cocokWarga } from '../lib/util.js?v=20261225-15';
+import { kepala, subTab, kosong, pilih, cariKotak, dialog, formulir, toast, sibuk, kolom } from '../lib/ui.js?v=20261225-15';
+import { rincianIpl, aksiRincian } from './rincian-ipl.js?v=20261225-15';
+import { store, hariIni, bolehKeuangan, muatTahun } from '../data/store.js?v=20261225-15';
+import { app, kerjakan, tanggalInput, bulanKini, daftarTahun, perluTahun } from '../lib/app.js?v=20261225-15';
+import { jepitMulai, statusIpl, iplDari, sudahLunas, tunggakan, wajibIpl, rekapIpl, terkunci, tarifIpl, jumlahTarif } from '../lib/logic.js?v=20261225-15';
+import { pdfKuitansi, pdfLaporanBulanan } from '../lib/pdf.js?v=20261225-15';
 
 const v = { tahun: null, cari: '', saring: '' };
 const TANDA = { lunas: '✓', menunggak: '!', belum: '·', netral: '–' }, NAMA = { lunas: 'Lunas', menunggak: 'Menunggak', belum: 'Belum jatuh tempo', netral: 'Tidak wajib IPL' };

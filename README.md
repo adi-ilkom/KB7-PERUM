@@ -114,6 +114,7 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 - **Mode Uji Coba** (Pengaturan atau Menu, khusus Admin) menyalin data ke memori browser dan mengunci koneksi Supabase. Admin bisa mencoba semua fitur, termasuk sebagai warga pada jam simulasi. Keluar atau muat ulang halaman menghapus semua percobaan.
 - **Data dimuat per tahun.** Halaman hanya menarik tahun berjalan (`get_portal_ringkas`); tahun lain baru diminta saat dipilih (`get_data_tahun`). Riwayat Perubahan dimuat per 100 catatan. Hanya Backup Excel dan Mode Uji Coba yang menarik semua tahun.
 - **Saldo Awal Tahun** dihitung server dari seluruh catatan sebelum 1 Januari ditambah Saldo Awal di Pengaturan (sekali saja). Angkanya tidak disimpan, jadi koreksi di tahun lama langsung mengubah saldo tahun-tahun sesudahnya. Aturan yang sama ada di `privat.ringkasan_kas` (database) dan `js/lib/tahun.js` (mesin lokal); ubah keduanya bersamaan.
+- **Kapasitas Server** (Pengaturan, khusus Admin) menampilkan pemakaian Database dan Storage Supabase. Perlu `supabase/migrasi-monitor-kapasitas-db.sql`.
 - **QRIS dinamis** dibuat dari QRIS statis. Coba bayar nominal kecil lebih dulu, karena penerimaannya bergantung pada penerbit QRIS dan aplikasi bank.
 - **Ganti PIN** langsung mengeluarkan semua warga yang sedang masuk.
 - Unduh **Backup Excel** tiap bulan dan simpan di tempat pribadi.
