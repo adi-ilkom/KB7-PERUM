@@ -1,13 +1,13 @@
-import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, alamat, labelAlamat, namaRumah, salin } from '../lib/util.js?v=20261225-6';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-6';
-import { store, hariIni, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261225-6';
-import { app, kerjakan } from '../lib/app.js?v=20261225-6';
-import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-6';
-import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-6';
-import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261225-6';
-import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-6';
-import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-6';
-import acak from './acak-ronda.js?v=20261225-6';
+import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, alamat, labelAlamat, namaRumah, salin } from '../lib/util.js?v=20261225-8';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-8';
+import { store, hariIni, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261225-8';
+import { app, kerjakan } from '../lib/app.js?v=20261225-8';
+import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-8';
+import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-8';
+import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261225-8';
+import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-8';
+import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-8';
+import acak from './acak-ronda.js?v=20261225-8';
 
 const v = { tinggi: 0, malam: null, tahun: null, draf: {}, umum: {}, nama: '', hari: '', geser: 0 };
 /** Pengurus berizin bisa mengisi kapan saja; warga hanya selama jendela Minggu 00.00–09.00 WIB. */
