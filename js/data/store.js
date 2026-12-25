@@ -1,14 +1,14 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-19';
-import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, LABEL_PERAN } from '../lib/logic.js?v=20261225-19';
-import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261225-19';
-import { TABEL_TAHUN } from '../lib/tahun.js?v=20261225-19';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-20';
+import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, LABEL_PERAN } from '../lib/logic.js?v=20261225-20';
+import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261225-20';
+import { TABEL_TAHUN } from '../lib/tahun.js?v=20261225-20';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
 export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null, uji: false };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js?v=20261225-19')).buat() : await (await import('./demo.js?v=20261225-19')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261225-20')).buat() : await (await import('./demo.js?v=20261225-20')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 
@@ -46,13 +46,13 @@ async function ambilTahun(tahun) {
 }
 let sinkron = 0;   // bertambah tiap kali jam disamakan, supaya jawaban yang datang terlambat tidak menimpanya
 const samakan = (server, perangkat) => { const s = server - perangkat; aturSelisih(Math.abs(s) > 3000 ? s : 0); sinkron++; };
-/** Menyamakan jam lewat kepala Date server situs. Dipakai di halaman masuk (belum ada data) dan saat jam HP berubah. */
+/** Menyamakan jam lewat kepala Date server situs (di GitHub Pages selalu waktu kini, walaupun Age berkasnya besar). Dipakai di halaman masuk (belum ada data) dan saat jam HP berubah. */
 export async function sinkronJam() {
   if (!ONLINE || store.uji) return false;
   const n = sinkron, mulai = Date.now();
   try {
     const r = await fetch(`${location.pathname}?jam=${mulai}`, { method: 'HEAD', cache: 'no-store' }), t = Date.parse(r.headers.get('date'));
-    if (!t || +r.headers.get('age') > 2 || n !== sinkron || store.uji) return false;
+    if (!t || n !== sinkron || store.uji) return false;
     samakan(t + 500, (mulai + Date.now()) / 2); return true;
   } catch { return false; }   // luring: tetap memakai jam terakhir
 }
