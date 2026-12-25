@@ -1,9 +1,9 @@
 // Poster Jadwal Ronda: templat HTML/CSS murni, pratinjau, serta ekspor PNG dan PDF.
 // Poster hidup di Shadow DOM dengan gaya sendiri, jadi warnanya tidak pernah ikut Mode Gelap
 // dan isi yang diekspor sama persis dengan yang tampil di layar.
-import { muat } from './cdn.js?v=20261225-23';
-import { html, tambahHari, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua } from './util.js?v=20261225-23';
-import { HURUF, awalPutaran, daftarGrup, anggotaGrup } from './logic.js?v=20261225-23';
+import { muat } from './cdn.js?v=20261225-24';
+import { html, tambahHari, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua } from './util.js?v=20261225-24';
+import { HURUF, awalPutaran, daftarGrup, anggotaGrup } from './logic.js?v=20261225-24';
 
 const LEBAR = 1200, LOGO = 'assets/logo-blok-c.png', FONT = 'assets/arimo-latin.woff2';
 const ATURAN = `1. Ronda dilakukan setiap malam minggu

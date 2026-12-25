@@ -1,13 +1,13 @@
-import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, alamat, labelAlamat, namaRumah, salin } from '../lib/util.js?v=20261225-23';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-23';
-import { store, hariIni, muatTahun, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261225-23';
-import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261225-23';
-import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-23';
-import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-23';
-import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261225-23';
-import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-23';
-import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-23';
-import acak from './acak-ronda.js?v=20261225-23';
+import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, alamat, labelAlamat, namaRumah, salin } from '../lib/util.js?v=20261225-24';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-24';
+import { store, hariIni, muatTahun, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261225-24';
+import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261225-24';
+import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-24';
+import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-24';
+import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261225-24';
+import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-24';
+import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-24';
+import acak from './acak-ronda.js?v=20261225-24';
 
 const v = { tinggi: 0, malam: null, tahun: null, tahunUang: null, draf: {}, umum: {}, nama: '', hari: '', geser: 0 };
 /** Pengurus berizin bisa mengisi kapan saja; warga hanya selama jendela Minggu 00.00–09.00 WIB. */
