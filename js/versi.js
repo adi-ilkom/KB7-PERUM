@@ -26,7 +26,7 @@
     if (tulis({ versi: baru, waktu: Date.now() })) location.reload();
   }
   async function periksa() {
-    if (document.hidden || baru || !angka(sekarang) || Date.now() - cekTerakhir < TENANG) return;
+    if (document.hidden || baru || !angka(sekarang) || Math.abs(Date.now() - cekTerakhir) < TENANG) return;
     cekTerakhir = Date.now();
     try {
       // no-cache: selalu bertanya ke server, sekaligus menyegarkan salinan index.html di browser.

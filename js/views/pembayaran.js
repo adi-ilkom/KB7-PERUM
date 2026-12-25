@@ -1,10 +1,10 @@
-import { html, ikon, rp, rangkumBulan, tambahBulan, linkWA, salin, unduhBlob, alamat, alamatNama } from '../lib/util.js?v=20261225-17';
-import { kepala, kosong, toast } from '../lib/ui.js?v=20261225-17';
-import { store, adalahAdmin } from '../data/store.js?v=20261225-17';
-import { app, bulanKini } from '../lib/app.js?v=20261225-17';
-import { jepitMulai, wajibIpl, sudahLunas, jumlahTarif } from '../lib/logic.js?v=20261225-17';
-import { qrisDinamis, periksaQris } from '../lib/qris.js?v=20261225-17';
-import { muat } from '../lib/cdn.js?v=20261225-17';
+import { html, ikon, rp, rangkumBulan, tambahBulan, linkWA, salin, unduhBlob, alamat, alamatNama } from '../lib/util.js?v=20261225-19';
+import { kepala, kosong, toast } from '../lib/ui.js?v=20261225-19';
+import { store, adalahAdmin } from '../data/store.js?v=20261225-19';
+import { app, bulanKini } from '../lib/app.js?v=20261225-19';
+import { jepitMulai, wajibIpl, sudahLunas, jumlahTarif } from '../lib/logic.js?v=20261225-19';
+import { qrisDinamis, periksaQris } from '../lib/qris.js?v=20261225-19';
+import { muat } from '../lib/cdn.js?v=20261225-19';
 
 const v = { rumah: '', jenis: 'ipl', n: 1 };
 const nominal = () => v.jenis === 'ipl' ? jumlahTarif(store.db, bulanBayar()).total : store.db.settings.kompensasi_ronda;

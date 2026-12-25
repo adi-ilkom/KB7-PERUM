@@ -1,21 +1,21 @@
-import { html, ikon, tgl } from './lib/util.js?v=20261225-17';
-import { gambarIkon, dialog, sibuk, toast } from './lib/ui.js?v=20261225-17';
-import { app, tahunKini, ulangTahun } from './lib/app.js?v=20261225-17';
-import { jam, jalankanJam } from './lib/jam.js?v=20261225-17';
-import { tombolTema, gantiTema } from './lib/tema.js?v=20261225-17';
-import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-17';
-import { store, ONLINE, mulaiStore, muatData, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-17';
-import { pitaUji, tombolUji, aksiUji } from './views/uji.js?v=20261225-17';
-import gerbang from './views/gerbang.js?v=20261225-17';
-import beranda from './views/beranda.js?v=20261225-17';
-import keuangan from './views/keuangan.js?v=20261225-17';
-import ipl from './views/ipl.js?v=20261225-17';
-import warga from './views/warga.js?v=20261225-17';
-import ronda from './views/ronda.js?v=20261225-17';
-import kegiatan from './views/kegiatan.js?v=20261225-17';
-import pembayaran from './views/pembayaran.js?v=20261225-17';
-import riwayat from './views/riwayat.js?v=20261225-17';
-import pengaturan from './views/pengaturan.js?v=20261225-17';
+import { html, ikon, tgl } from './lib/util.js?v=20261225-19';
+import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261225-19';
+import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261225-19';
+import { jam, jalankanJam } from './lib/jam.js?v=20261225-19';
+import { tombolTema, gantiTema } from './lib/tema.js?v=20261225-19';
+import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261225-19';
+import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261225-19';
+import { pitaUji, tombolUji, aksiUji } from './views/uji.js?v=20261225-19';
+import gerbang from './views/gerbang.js?v=20261225-19';
+import beranda from './views/beranda.js?v=20261225-19';
+import keuangan from './views/keuangan.js?v=20261225-19';
+import ipl from './views/ipl.js?v=20261225-19';
+import warga from './views/warga.js?v=20261225-19';
+import ronda from './views/ronda.js?v=20261225-19';
+import kegiatan from './views/kegiatan.js?v=20261225-19';
+import pembayaran from './views/pembayaran.js?v=20261225-19';
+import riwayat from './views/riwayat.js?v=20261225-19';
+import pengaturan from './views/pengaturan.js?v=20261225-19';
 
 const RUTE = { beranda, ipl, keuangan, ronda, warga, kegiatan, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['kegiatan', 'Kegiatan', 'megaphone'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
@@ -47,10 +47,19 @@ function kunciLayar(kunci) {
 /** Halaman yang dibiarkan terbuka melewati Tahun Baru mengambil data tahun yang baru. */
 let cekGanti = 0;
 function gantiTahun() {
-  if (!store.db || +tahunKini() === store.db.lintas.tahun || Date.now() - cekGanti < 60000) return;
+  if (!store.db || !tahunBergeser() || Math.abs(Date.now() - cekGanti) < 60000) return;
   cekGanti = Date.now(); muatData().then(gambar).catch(() => {});
 }
 
+/** Jam HP berubah selagi portal terbuka: samakan lagi dengan server, lalu gambar ulang bila tidak ada isian yang terganggu. */
+async function jamBerubah() { if (await sinkronJam() && store.db && !document.querySelector('dialog[open]') && !window.PORTAL?.belumSimpan?.()) gambar(); }
+/** Satu halaman yang galat tidak boleh mengosongkan seluruh portal: menu tetap tampil dan ada tombol muat ulang. */
+function isiHalaman(sub) {
+  try { return tampil.render(sub); } catch (e) {
+    console.error(e); tampil = { aksi: { muatUlang: () => location.reload() } };
+    return html`<div class="kartu">${kosong('circle-alert', 'Halaman ini gagal ditampilkan', e.message, html`<button class="tombol tombol-garis mt-3" data-act="muatUlang">Muat ulang</button>`)}</div>`;
+  }
+}
 function gambar() {
   // Pertahankan fokus & posisi kursor saat layar digambar ulang.
   const f = document.activeElement, fokus = f?.id && akar.contains(f) ? [f.id, f.selectionStart] : null;
@@ -61,10 +70,10 @@ function gambar() {
     const bawah = MENU.slice(0, 4).map(([a, b, c]) => [a, b === 'IPL Warga' ? 'IPL' : b, c]);
     akar.innerHTML = html`${pita()}${kopCetak()}<header class="atas">${pitaUji()}<div class="atas-isi"><img src="assets/logo-blok-c.png" alt="Logo Blok C" width="42" height="42"><div><strong>Kutabumi 7 Astina Blok C</strong><small>RT 002 / RW 016, Sukatani, Rajeg</small></div>
       ${jam('jam-atas')}${tombolTema()}<button type="button" class="tombol-ikon khusus-hp" data-act="menu" aria-label="Buka menu">${ikon('menu')}</button></div></header>
-      <div class="rangka"><aside class="sisi">${menu(r)}</aside><div><main class="utama" id="utama" tabindex="-1">${tampil.render(sub)}</main><footer class="kaki">${kredit()} <span class="whitespace-nowrap">• ${tautanTentang()}</span></footer>${kakiCetak()}</div></div>
+      <div class="rangka"><aside class="sisi">${menu(r)}</aside><div><main class="utama" id="utama" tabindex="-1">${isiHalaman(sub)}</main><footer class="kaki">${kredit()} <span class="whitespace-nowrap">• ${tautanTentang()}</span></footer>${kakiCetak()}</div></div>
       <nav class="bawah" aria-label="Navigasi bawah">${bawah.map(([a, l, i]) => html`<a href="#/${a}" ${a === r && html`aria-current="page"`}>${ikon(i, 'w-6 h-6')}${l}</a>`)}<button type="button" data-act="menu">${ikon('menu', 'w-6 h-6')}Menu</button></nav>`;
   }
-  kunciLayar(!store.db); gambarIkon(akar); ukurKepala(); jalankanJam(); tampil.setelah?.(akar);
+  kunciLayar(!store.db); gambarIkon(akar); ukurKepala(); jalankanJam(jamBerubah); tampil.setelah?.(akar);
   const tab = akar.querySelector('.subtab [aria-current]'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;
   for (const e of akar.querySelectorAll('[data-gulir]')) if (gulir[e.dataset.gulir] != null) [e.scrollLeft, e.scrollTop] = gulir[e.dataset.gulir];
   if (fokus) { const e = document.getElementById(fokus[0]); e?.focus({ preventScroll: true }); if (fokus[1] != null) try { e.setSelectionRange(fokus[1], fokus[1]); } catch { /* bukan isian teks */ } }
@@ -94,12 +103,13 @@ window.addEventListener('hashchange', () => { document.querySelector('dialog[ope
 // Segarkan otomatis saat kembali ke aplikasi, kecuali ada formulir terbuka / absensi belum disimpan.
 let terakhir = Date.now();
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden || !ONLINE || !store.db || Date.now() - terakhir < 60000 || document.querySelector('dialog[open]') || tampil.kotor?.()) return;
+  if (document.hidden || !ONLINE || !store.db || Math.abs(Date.now() - terakhir) < 60000 || document.querySelector('dialog[open]') || tampil.kotor?.()) return;
   terakhir = Date.now(); try { await muatData(); gambar(); } catch { /* tetap tampilkan data terakhir */ }
 });
 
 async function mulai() {
-  try { await mulaiStore(); await muatData(); if (document.readyState === 'loading') await new Promise((ok) => document.addEventListener('DOMContentLoaded', ok)); gambar(); window.PORTAL?.siap?.(toast); } catch (e) {
+  const jam = sinkronJam();   // tidak ditunggu: jam halaman masuk membetulkan diri begitu jawabannya tiba
+  try { await mulaiStore(); if (await muatData() && !store.db.waktu) await jam; if (document.readyState === 'loading') await new Promise((ok) => document.addEventListener('DOMContentLoaded', ok)); gambar(); window.PORTAL?.siap?.(toast); } catch (e) {
     console.error(e);
     akar.innerHTML = html`<div class="memuat"><img src="assets/logo-blok-c.png" width="96" height="96" alt=""><p class="text-center px-6">${e.message}</p><button class="tombol tombol-utama" id="ulang">Coba lagi</button></div>`;
     document.getElementById('ulang').onclick = () => location.reload();

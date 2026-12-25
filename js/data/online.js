@@ -1,9 +1,9 @@
 // Backend Supabase. Semua tulis lewat RPC. Baca: get_portal_ringkas (tahun berjalan) dan get_data_tahun (tahun yang
 // dipilih). get_portal_data mengirim semua tahun, jadi hanya untuk Backup Excel dan salinan Mode Uji Coba.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261225-17';
-import { muat } from '../lib/cdn.js?v=20261225-17';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261225-17';
-import { hariIniWIB } from '../lib/util.js?v=20261225-17';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261225-19';
+import { muat } from '../lib/cdn.js?v=20261225-19';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261225-19';
+import { hariIniWIB } from '../lib/util.js?v=20261225-19';
 
 const KUNCI = 'kb7c_token_warga';
 const terjemah = (e) => {
@@ -22,7 +22,10 @@ export async function buat() {
   let dikunci = false, penuh = null;   // penuh: seluruh data dari database yang belum menjalankan migrasi-filter-tahun-saldo-awal.sql
   const panggil = async (nama, args) => {
     if (dikunci) throw new Error('Mode Uji Coba aktif: tidak ada yang dikirim ke Supabase.');
-    const { data, error, status } = await sb.rpc(nama, args); if (error) throw Object.assign(new Error(terjemah(error)), { status, takAda: error.code === 'PGRST202' }); return data; };
+    let { data, error, status } = await sb.rpc(nama, args);
+    // Jam HP yang tertinggal membuat browser mengira sesi pengurus masih berlaku. Permintaan yang ditolak (401) belum dijalankan server, jadi aman diulang.
+    if (error && status === 401 && !(await sb.auth.refreshSession()).error) ({ data, error, status } = await sb.rpc(nama, args));
+    if (error) throw Object.assign(new Error(terjemah(error)), { status, takAda: error.code === 'PGRST202' }); return data; };
   const token = () => localStorage.getItem(KUNCI);
   return {
     online: true,
@@ -37,7 +40,7 @@ export async function buat() {
       const p = { p_token: session ? null : token() };
       try {
         if (!penuh) try { d = await panggil('get_portal_ringkas', p); } catch (e) { if (!e.takAda) throw e; }
-        if (!d) { penuh = await panggil('get_portal_data', p); d = ringkasPortal(penuh, hariIniWIB()); }
+        if (!d) { penuh = await panggil('get_portal_data', p); d = ringkasPortal(penuh, hariIniWIB(penuh.waktu ? new Date(penuh.waktu) : undefined)); }
       } catch (e) {
         // Sesi ditolak server (mis. kunci JWT dirotasi): kembali ke gerbang, jangan buntu di layar galat.
         if (!session || e.status !== 401) throw e;

@@ -1,13 +1,13 @@
-import { alamatNama, html, ikon, rp, tglPendek, namaBulan, rangkumBulan, waktuWIB, bulanDari } from '../lib/util.js?v=20261225-17';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi } from '../lib/ui.js?v=20261225-17';
-import { store, hariIni, muatTahun, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261225-17';
-import { app, kerjakan, tanggalInput, tahunKini, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261225-17';
-import { KANTONG, POS, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, kewajibanBulan, saldo, terkunci, totalGaji } from '../lib/logic.js?v=20261225-17';
-import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261225-17';
+import { alamatNama, html, ikon, rp, tglPendek, namaBulan, rangkumBulan, waktuWIB, bulanDari } from '../lib/util.js?v=20261225-19';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi } from '../lib/ui.js?v=20261225-19';
+import { store, hariIni, muatTahun, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261225-19';
+import { app, kerjakan, tanggalInput, tahunKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261225-19';
+import { KANTONG, POS, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, kewajibanBulan, saldo, terkunci, totalGaji } from '../lib/logic.js?v=20261225-19';
+import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261225-19';
 
 const v = { tahun: null, bulan: '', kantong: '', urut: '', tampil: 50 };
 const KATEGORI = ['Gaji Keamanan', 'Lampu Jalan', 'Fasum', 'Kebersihan', 'Acara Warga', 'Sosial', 'Donasi', 'Operasional Ronda', 'Administrasi', 'Lainnya'];
-const tahun = () => v.tahun ??= tahunKini();
+const tahun = () => v.tahun = tahunAda('kas', v.tahun);
 /** Bulan untuk Kewajiban Rutin: selalu satu bulan, bawaannya yang terbaru di tahun terpilih. */
 const bulan = () => v.bulan || daftarBulan(tahun())[0];
 const pilihTahun = () => pilih('pilih-tahun', 'tahun', tahun(), daftarTahun('kas').map((t) => [t, t]), 'Pilih tahun');

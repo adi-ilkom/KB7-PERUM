@@ -1,14 +1,14 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-17';
-import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, LABEL_PERAN } from '../lib/logic.js?v=20261225-17';
-import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261225-17';
-import { TABEL_TAHUN } from '../lib/tahun.js?v=20261225-17';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-19';
+import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, LABEL_PERAN } from '../lib/logic.js?v=20261225-19';
+import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261225-19';
+import { TABEL_TAHUN } from '../lib/tahun.js?v=20261225-19';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
 export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null, uji: false };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js?v=20261225-17')).buat() : await (await import('./demo.js?v=20261225-17')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261225-19')).buat() : await (await import('./demo.js?v=20261225-19')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 
@@ -44,12 +44,24 @@ function olah(d) {
 async function ambilTahun(tahun) {
   const b = await store.backend.tahun(tahun); if (!b?.ok) throw new Error('Sesi berakhir. Silakan masuk kembali.'); return b;
 }
+let sinkron = 0;   // bertambah tiap kali jam disamakan, supaya jawaban yang datang terlambat tidak menimpanya
+const samakan = (server, perangkat) => { const s = server - perangkat; aturSelisih(Math.abs(s) > 3000 ? s : 0); sinkron++; };
+/** Menyamakan jam lewat kepala Date server situs. Dipakai di halaman masuk (belum ada data) dan saat jam HP berubah. */
+export async function sinkronJam() {
+  if (!ONLINE || store.uji) return false;
+  const n = sinkron, mulai = Date.now();
+  try {
+    const r = await fetch(`${location.pathname}?jam=${mulai}`, { method: 'HEAD', cache: 'no-store' }), t = Date.parse(r.headers.get('date'));
+    if (!t || +r.headers.get('age') > 2 || n !== sinkron || store.uji) return false;
+    samakan(t + 500, (mulai + Date.now()) / 2); return true;
+  } catch { return false; }   // luring: tetap memakai jam terakhir
+}
 export async function muatData() {
   const mulai = Date.now(), lain = store.db ? [...store.perlu].filter((t) => t !== store.db.lintas.tahun) : [];
   const [d, ...tambahan] = await Promise.all([store.backend.data(), ...lain.map((t) => ambilTahun(t).catch(() => null))]);
   if (!d?.ok) { store.db = null; store.peran = null; return false; }
   // Jam portal mengikuti jam server, bukan jam HP.
-  if (d.waktu) { const s = Date.parse(d.waktu) - (mulai + Date.now()) / 2; aturSelisih(Math.abs(s) > 3000 ? s : 0); }
+  if (d.waktu) samakan(Date.parse(d.waktu), (mulai + Date.now()) / 2);
   d.absen_siap = !!d.isi.ronda_malam;   // migrasi-absensi-ronda-warga.sql
   bagian = new Map([...tambahan.filter(Boolean), d.isi].map((b) => [b.tahun, b])); sedang = new Map(); delete d.isi;
   store.db = gabung(olah(d)); store.peran = d.peran; store.nama = d.nama; store.permissions = d.izin || null; store.jabatan = d.jabatan || LABEL_PERAN[d.peran];

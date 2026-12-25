@@ -1,10 +1,10 @@
-import { html, ikon, rp, tgl, dua, namaBulan, bulanPendek, BULAN_PENDEK, rangkumBulan, tambahBulan, bulanDari, linkWA, alamat, labelAlamat, alamatNama, sebutWarga, cocokWarga } from '../lib/util.js?v=20261225-17';
-import { kepala, subTab, kosong, pilih, cariKotak, dialog, formulir, toast, sibuk, kolom } from '../lib/ui.js?v=20261225-17';
-import { rincianIpl, aksiRincian } from './rincian-ipl.js?v=20261225-17';
-import { store, hariIni, bolehKeuangan, muatTahun } from '../data/store.js?v=20261225-17';
-import { app, kerjakan, tanggalInput, bulanKini, daftarTahun, perluTahun } from '../lib/app.js?v=20261225-17';
-import { jepitMulai, statusIpl, iplDari, sudahLunas, tunggakan, wajibIpl, rekapIpl, terkunci, tarifIpl, jumlahTarif } from '../lib/logic.js?v=20261225-17';
-import { pdfKuitansi, pdfLaporanBulanan } from '../lib/pdf.js?v=20261225-17';
+import { html, ikon, rp, tgl, dua, namaBulan, bulanPendek, BULAN_PENDEK, rangkumBulan, tambahBulan, bulanDari, linkWA, alamat, labelAlamat, alamatNama, sebutWarga, cocokWarga } from '../lib/util.js?v=20261225-19';
+import { kepala, subTab, kosong, pilih, cariKotak, dialog, formulir, toast, sibuk, kolom } from '../lib/ui.js?v=20261225-19';
+import { rincianIpl, aksiRincian } from './rincian-ipl.js?v=20261225-19';
+import { store, hariIni, bolehKeuangan, muatTahun } from '../data/store.js?v=20261225-19';
+import { app, kerjakan, tanggalInput, bulanKini, tahunAda, daftarTahun, perluTahun } from '../lib/app.js?v=20261225-19';
+import { jepitMulai, statusIpl, iplDari, sudahLunas, tunggakan, wajibIpl, rekapIpl, terkunci, tarifIpl, jumlahTarif } from '../lib/logic.js?v=20261225-19';
+import { pdfKuitansi, pdfLaporanBulanan } from '../lib/pdf.js?v=20261225-19';
 
 const v = { tahun: null, cari: '', saring: '' };
 const TANDA = { lunas: '✓', menunggak: '!', belum: '·', netral: '–' }, NAMA = { lunas: 'Lunas', menunggak: 'Menunggak', belum: 'Belum jatuh tempo', netral: 'Tidak wajib IPL' };
@@ -12,7 +12,7 @@ const cocok = (w) => cocokWarga(w, v.cari);
 const cari = () => cariKotak('cari-ipl', v.cari);
 
 function matriks() {
-  const db = store.db, h = hariIni(), th = v.tahun ??= bulanKini().slice(0, 4), bulan = Array.from({ length: 12 }, (_, i) => `${th}-${dua(i + 1)}`), kini = bulanDari(h), tunggu = perluTahun(th);
+  const db = store.db, h = hariIni(), th = v.tahun = tahunAda('ipl', v.tahun), bulan = Array.from({ length: 12 }, (_, i) => `${th}-${dua(i + 1)}`), kini = bulanDari(h), tunggu = perluTahun(th);
   const daftar = db.warga.filter((w) => cocok(w) && (!v.saring || (v.saring === 'menunggak') === (tunggakan(db, w, h).length > 0) && w.status === 'Aktif'));
   return html`<div class="saringan">${cari()}${pilih('tahun-ipl', 'tahun', th, daftarTahun('ipl').map((t) => [t, t]), 'Pilih tahun')}${pilih('saring-ipl', 'saring', v.saring, [['', 'Semua rumah'], ['menunggak', 'Yang menunggak'], ['lancar', 'Tanpa tunggakan']], 'Saring status')}</div>
     <div class="flex flex-wrap gap-x-4 gap-y-2 mb-3 text-sm">${Object.keys(TANDA).map((k) => html`<span class="flex items-center gap-2"><span class="sel sel-${k} !w-7 !h-6 !text-sm">${TANDA[k]}</span>${k === 'netral' ? 'Kosong / belum wajib' : NAMA[k]}</span>`)}</div>

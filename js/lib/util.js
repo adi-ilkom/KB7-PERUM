@@ -28,6 +28,12 @@ export const bulanDari = (t) => t.slice(0, 7);
 let selisih = 0;
 export const aturSelisih = (ms) => { selisih = ms; };
 export const selisihJam = () => selisih;
+// Jam HP yang diubah selagi portal terbuka terlihat dari selisihnya dengan jam monoton browser.
+let jangkar = [Date.now(), performance.now()];
+/** Benar sekali tiap jam perangkat melompat lebih dari 5 detik (diubah pengguna, atau HP baru bangun dari tidur). */
+export function jamMelompat() {
+  const a = [Date.now(), performance.now()], beda = Math.abs((a[0] - jangkar[0]) - (a[1] - jangkar[1])); jangkar = a; return beda > 5000;
+}
 export const kini = () => new Date(Date.now() + selisih);
 const JAM = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
 /** Jam WIB 'HH:MM:SS'. */

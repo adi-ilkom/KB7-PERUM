@@ -1,5 +1,5 @@
 // Jam WIB berjalan dan sapaan menurut waktu. jam() dipakai di dalam portal, waktuMasuk() di halaman masuk.
-import { html, tglHari, hariIniWIB, kini, pukulWIB as pukul } from './util.js?v=20261225-17';
+import { html, tglHari, hariIniWIB, kini, pukulWIB as pukul, jamMelompat } from './util.js?v=20261225-19';
 
 export const teksJam = (d = kini()) => `${tglHari(hariIniWIB(d))} • ${pukul(d)} WIB`;
 export function teksSapaan(d = kini()) {
@@ -17,8 +17,8 @@ function detak() {
 }
 let berjalan = false;
 /** Berdetak tepat di pergantian detik agar tidak ada detik yang terlewat. */
-export function jalankanJam() {
+export function jalankanJam(saatMelompat) {
   if (berjalan) return; berjalan = true;
-  const lagi = () => setTimeout(() => { detak(); lagi(); }, 1005 - Date.now() % 1000);
+  const lagi = () => setTimeout(() => { if (jamMelompat()) saatMelompat?.(); detak(); lagi(); }, 1005 - Date.now() % 1000);
   lagi(); document.addEventListener('visibilitychange', () => { if (!document.hidden) detak(); });
 }
