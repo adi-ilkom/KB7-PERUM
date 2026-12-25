@@ -34,7 +34,7 @@ const pita = () => !ONLINE && html`<div class="pita">Mode Preview Lokal (Hubungk
 function gambar() {
   // Pertahankan fokus & posisi kursor saat layar digambar ulang.
   const f = document.activeElement, fokus = f?.id && akar.contains(f) ? [f.id, f.selectionStart] : null;
-  const gulir = Object.fromEntries([...akar.querySelectorAll('[data-gulir]')].map((e) => [e.dataset.gulir, e.scrollLeft]));
+  const gulir = Object.fromEntries([...akar.querySelectorAll('[data-gulir]')].map((e) => [e.dataset.gulir, [e.scrollLeft, e.scrollTop]]));
   if (!store.db) { tampil = gerbang; akar.innerHTML = html`${pita()}${gerbang.render()}`; } else {
     const { r, sub } = jalur(); tampil = RUTE[r];
     const bawah = MENU.slice(0, 4).map(([a, b, c]) => [a, b === 'IPL Warga' ? 'IPL' : b, c]);
@@ -45,7 +45,7 @@ function gambar() {
   }
   gambarIkon(akar); jalankanJam(); tampil.setelah?.(akar);
   const tab = akar.querySelector('.subtab [aria-current]'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;
-  for (const e of akar.querySelectorAll('[data-gulir]')) if (gulir[e.dataset.gulir] != null) e.scrollLeft = gulir[e.dataset.gulir];
+  for (const e of akar.querySelectorAll('[data-gulir]')) if (gulir[e.dataset.gulir] != null) [e.scrollLeft, e.scrollTop] = gulir[e.dataset.gulir];
   if (fokus) { const e = document.getElementById(fokus[0]); e?.focus({ preventScroll: true }); if (fokus[1] != null) try { e.setSelectionRange(fokus[1], fokus[1]); } catch { /* bukan isian teks */ } }
 }
 app.gambar = gambar;

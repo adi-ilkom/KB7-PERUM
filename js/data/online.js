@@ -8,6 +8,7 @@ const terjemah = (e) => {
   if (/invalid login credentials/i.test(m)) return 'Username atau password salah.';
   if (/failed to fetch|networkerror|load failed/i.test(m)) return 'Tidak bisa terhubung ke server. Periksa koneksi internet Anda.';
   if (/JWT|refresh token|suitable key|wrong key type/i.test(m)) return 'Sesi berakhir. Silakan masuk kembali.';
+  if (/could not find the function/i.test(m)) return 'Database belum diperbarui untuk fitur ini. Jalankan skrip migrasi terbaru di SQL Editor Supabase.';
   if (/duplicate key/i.test(m)) return 'Data sudah pernah dicatat.';
   if (/too many|rate limit/i.test(m)) return 'Terlalu banyak percobaan. Coba lagi beberapa menit.';
   return m;

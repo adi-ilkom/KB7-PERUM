@@ -1,6 +1,8 @@
 # Data pribadi warga: JANGAN diunggah
 supabase/
 js/demo/seed.asli.js
+# Acuan desain poster: memuat nama asli warga
+assets/Jadwal Ronda*
 *.asli.*
 *.xlsx
 *.xls

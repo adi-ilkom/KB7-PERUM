@@ -106,6 +106,8 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
   | RT | Ronda (absensi, anggota) dan Data Warga (tambah, ubah, impor; tidak bisa menghapus) |
   | Warga (PIN) | Tidak ada, hanya melihat dan mengunduh PDF |
 
+- **Jadwal ronda** dibuat Admin lewat **Ronda > Buat / Acak Jadwal Baru**. Semua berjalan di draf sampai ditekan "Terapkan sebagai Jadwal Aktif". Peserta diambil dari Data Warga: rumah Aktif yang tidak ditandai Bebas Ronda. Malam ronda sebelum tanggal mulai tetap memakai susunan lama.
+- **Poster Jadwal** selalu mengikuti jadwal aktif dan bisa diunduh sebagai PNG atau PDF oleh semua peran.
 - **Ketua Ronda** tidak punya akun. Absensi dicatat oleh RT atau Admin; "Titip di Ketua Ronda" tetap berarti uangnya masih dipegang Ketua Ronda.
 - **QRIS dinamis** dibuat dari QRIS statis. Coba bayar nominal kecil lebih dulu, karena penerimaannya bergantung pada penerbit QRIS dan aplikasi bank.
 - **Ganti PIN** langsung mengeluarkan semua warga yang sedang masuk.

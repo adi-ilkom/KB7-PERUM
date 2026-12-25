@@ -19,7 +19,7 @@ export function buatSeed(hariIni) {
   let benih = 7016; const acak = () => { benih = (benih * 1103515245 + 12345) % 2147483648; return benih / 2147483648; };
   let n = 0; const id = () => `demo-${++n}`;
   const s = PENGATURAN, kini = bulanDari(hariIni);
-  const db = { settings: { ...s }, warga: [], anggota: [], ipl: [], transaksi: [], kewajiban: [], tutup_buku: [], absensi: [], setoran: [], kegiatan: [], video: [], audit: [], pin: '123456', noKuitansi: 0,
+  const db = { settings: { ...s }, jadwal: [{ mulai: JANGKAR_RONDA, jumlah_regu: 8, susunan: null }], poster: null, warga: [], anggota: [], ipl: [], transaksi: [], kewajiban: [], tutup_buku: [], absensi: [], setoran: [], kegiatan: [], video: [], audit: [], pin: '123456', noKuitansi: 0,
     staff: [
       { username: 'admin', nama: 'Admin Contoh', peran: 'master_admin', aktif: true, password: 'admin123' },
       { username: 'bendahara', nama: 'Bendahara Blok C', peran: 'bendahara', aktif: true, password: 'bendahara123' },
@@ -67,7 +67,7 @@ export function buatSeed(hariIni) {
   }
 
   // Absensi ronda s/d Minggu terakhir; dua malam terakhir masih titip
-  for (let t = JANGKAR_RONDA; t <= hariIni; t = tambahHari(t, 7)) for (const a of db.anggota.filter((x) => x.grup === grupPada(t))) {
+  for (let t = JANGKAR_RONDA; t <= hariIni; t = tambahHari(t, 7)) for (const a of db.anggota.filter((x) => x.grup === grupPada(db, t))) {
     const r = acak(), status = STATUS_RONDA[r < .72 ? 0 : r < .87 ? 1 : r < .92 ? 2 : r < .97 ? 3 : 4];
     const ab = { id: id(), tanggal: t, anggota_id: a.id, nama: a.nama, grup: a.grup, status, catatan: status === 'Izin Kerja' ? 'Masuk shift malam' : '', dicatat_oleh: 'RT' };
     db.absensi.push(ab); if (status !== 'Kompensasi') continue;
