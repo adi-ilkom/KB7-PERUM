@@ -1,13 +1,13 @@
-import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, selisihHari, alamat, labelAlamat, namaRumah, salin } from '../lib/util.js?v=20261225-27';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-27';
-import { store, hariIni, muatData, muatTahun, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261225-27';
-import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261225-27';
-import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, akhirJadwal, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-27';
-import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-27';
-import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261225-27';
-import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-27';
-import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-27';
-import acak from './acak-ronda.js?v=20261225-27';
+import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, selisihHari, alamat, labelAlamat, namaRumah, salin } from '../lib/util.js?v=20261225-29';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261225-29';
+import { store, hariIni, muatData, muatTahun, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261225-29';
+import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261225-29';
+import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, akhirJadwal, jadwalRonda, mingguTerdekat, grupPada, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, terkunci } from '../lib/logic.js?v=20261225-29';
+import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261225-29';
+import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261225-29';
+import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261225-29';
+import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261225-29';
+import acak from './acak-ronda.js?v=20261225-29';
 
 const v = { tinggi: 0, malam: null, tahun: null, tahunUang: null, draf: {}, umum: {}, nama: '', hari: '', geser: 0, periode: '' };
 /** Pengurus berizin bisa mengisi kapan saja; warga hanya selama jendela Minggu 00.00–09.00 WIB. */
@@ -77,7 +77,7 @@ function absensi() {
       ${ubah ? html`<div class="grid gap-2 w-full lg:w-auto"><div class="pil-status" role="radiogroup" aria-label="Status ${p.nama}">${STATUS_RONDA.map((s) => html`<label class="s-${s.replace(' ', '')}"><input type="radio" id="st-${p.anggota_id}-${s.replace(' ', '')}" name="st-${p.anggota_id}" value="${s}" data-ubah="status" data-id="${p.anggota_id}" ${p.status === s && html`checked`} ${kunci && html`disabled`}><span>${s}</span></label>`)}</div>${p.status && html`<input class="isian !min-h-[40px]" id="ct-${p.anggota_id}" maxlength="200" placeholder="Keterangan (opsional)" aria-label="Keterangan ${p.nama}" value="${p.catatan}" data-ketik="catatan" data-id="${p.anggota_id}">`}</div>` : html`<span class="cap ${{ Hadir: 'cap-hijau', Alfa: 'cap-merah', Kompensasi: 'cap-emas' }[p.status] || ''}">${p.status || 'Belum diisi'}</span>`}</div>`; })}</div>` : kosong('users', 'Belum ada anggota di group ini')}
     ${edit && html`${db.absen_siap && html`<div class="p-4 border-t border-slate-200 grid gap-3">${umumTerkunci(t) ? html`<p class="catatan whitespace-pre-line break-words"><b>Catatan umum:</b> ${m.catatan_umum}</p>` : html`<div class="kolom"><label for="catatan-umum">Catatan Umum Ronda (opsional)</label><textarea id="catatan-umum" class="isian" rows="2" maxlength="1000" placeholder="mis. kondisi keamanan malam itu, titipan uang kompensasi" data-ketik="umum">${v.umum[t] ?? m.catatan_umum}</textarea></div>`}
       ${warga && html`<div class="kolom"><label for="nama-pencatat">Nama Pengisi / Pencatat <span class="text-red-700" aria-hidden="true">*</span></label><input id="nama-pencatat" class="isian" maxlength="60" autocomplete="name" required placeholder="mis. Hengki" value="${v.nama}" data-ketik="nama"><p class="bantuan">Nama ini tampil di halaman dan laporan PDF.</p></div>`}</div>`}
-    <div class="p-4 border-t border-slate-200 flex flex-wrap items-center gap-3 sticky bottom-[70px] lg:bottom-0 bg-white"><button class="tombol tombol-utama" id="simpan-absen" data-act="simpanAbsen" ${!adaDraf(t) && html`disabled`}>${ikon('save')}Simpan absensi</button><span class="text-sm text-slate-600" id="info-draf">${infoDraf(t)}</span></div>`}</div>
+    <div class="p-4 border-t border-slate-200 flex flex-wrap items-center gap-3 lg:sticky lg:bottom-0 bg-white"><button class="tombol tombol-utama" id="simpan-absen" data-act="simpanAbsen" ${!adaDraf(t) && html`disabled`}>${ikon('save')}Simpan absensi</button><span class="text-sm text-slate-600" id="info-draf">${infoDraf(t)}</span></div>`}</div>
     ${kartuRekap(isi, m)}
     ${edit && html`<p class="catatan mt-3">Memilih Kompensasi otomatis mencatat ${rp(db.settings.kompensasi_ronda)} berstatus "${TITIP}" sampai Bendahara mengonfirmasi penerimaannya. Nominalnya tidak bisa diubah di sini.</p>`}`;
 }

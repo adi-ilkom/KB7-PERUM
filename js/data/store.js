@@ -1,14 +1,14 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-27';
-import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, jadwalPada, LABEL_PERAN } from '../lib/logic.js?v=20261225-27';
-import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261225-27';
-import { TABEL_TAHUN } from '../lib/tahun.js?v=20261225-27';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261225-29';
+import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, jadwalPada, LABEL_PERAN } from '../lib/logic.js?v=20261225-29';
+import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261225-29';
+import { TABEL_TAHUN } from '../lib/tahun.js?v=20261225-29';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
 export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null, uji: false };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js?v=20261225-27')).buat() : await (await import('./demo.js?v=20261225-27')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261225-29')).buat() : await (await import('./demo.js?v=20261225-29')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 
