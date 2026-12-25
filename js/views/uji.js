@@ -2,15 +2,15 @@
 // Salinannya memuat semua tahun sekaligus, jadi pindah tahun dan saldo pindahan dihitung di memori.
 // Koneksi Supabase dikunci selama mode ini. Status dan data percobaan disimpan di sessionStorage tab ini saja:
 // bertahan saat halaman dimuat ulang, hilang saat tab ditutup atau tombol "Keluar & Reset Uji Coba" ditekan.
-import { html, ikon, hariIniWIB, aturSelisih, selisihJam, tglHari } from '../lib/util.js?v=20261225-31';
-import { toast } from '../lib/ui.js?v=20261225-31';
-import { ONLINE, store, hariIni, muatData, adalahAdmin } from '../data/store.js?v=20261225-31';
-import { app } from '../lib/app.js?v=20261225-31';
-import { mingguTerdekat } from '../lib/logic.js?v=20261225-31';
+import { html, ikon, hariIniWIB, aturSelisih, selisihJam, tglHari } from '../lib/util.js?v=20261225-32';
+import { toast } from '../lib/ui.js?v=20261225-32';
+import { ONLINE, store, hariIni, muatData, adalahAdmin } from '../data/store.js?v=20261225-32';
+import { app } from '../lib/app.js?v=20261225-32';
+import { mingguTerdekat } from '../lib/logic.js?v=20261225-32';
 
 const uji = { sudut: 'admin', jam: 'asli', buka: true, admin: null, selisih: 0, minggu: '' };
 // Status dan data dipisah supaya ganti sudut pandang atau jam tidak menulis ulang seluruh data.
-const KUNCI = 'kb7c_uji', KUNCI_DATA = 'kb7c_uji_data', KUNCI_KELUAR = 'kb7c_uji_keluar';
+const KUNCI = 'kb7c_uji', KUNCI_DATA = 'kb7c_uji_data';
 export const adaUji = () => { try { return !!sessionStorage.getItem(KUNCI); } catch { return false; } };
 let sudahIngatkan = false;
 function tulis(kunci, isi) {
@@ -25,7 +25,7 @@ const simpanData = (db) => tulis(KUNCI_DATA, JSON.stringify(db, (k, x) => ['peta
 const sesiUji = () => uji.sudut === 'warga' ? { peran: 'warga', nama: '' } : uji.admin;
 const pasangJam = () => aturSelisih(uji.jam === 'asli' ? uji.selisih : Date.parse(`${uji.minggu}T${uji.jam}:00+07:00`) - Date.now());
 /** Mesin lokal di atas salinan data. asli hanya dipakai untuk tanggal (Mode Preview punya tanggal simulasi sendiri). */
-const mesin = async (db, asli) => (await import('../data/demo.js?v=20261225-31')).buat({ db, sesi: sesiUji(), simpan: simpanData, hariIni: () => uji.jam === 'asli' ? asli.hariIni?.() ?? hariIniWIB() : hariIniWIB() });
+const mesin = async (db, asli) => (await import('../data/demo.js?v=20261225-32')).buat({ db, sesi: sesiUji(), simpan: simpanData, hariIni: () => uji.jam === 'asli' ? asli.hariIni?.() ?? hariIniWIB() : hariIniWIB() });
 
 /** Dipanggil main.js sebelum backend asli dibuat, jadi klien Supabase tidak pernah dimuat selama uji coba berlanjut. */
 export async function pulihkanUji() {
@@ -33,15 +33,13 @@ export async function pulihkanUji() {
   if (!s?.admin || !db?.settings) throw new Error('Data uji coba di tab ini rusak.');
   Object.assign(uji, { sudut: s.sudut, jam: s.jam, admin: s.admin, selisih: s.selisih, minggu: s.minggu, buka: innerWidth >= 900 });
   store.uji = true; pasangJam();
-  store.backend = await mesin({ ...db, pin: '' }, ONLINE ? {} : await (await import('../data/demo.js?v=20261225-31')).buat());
+  store.backend = await mesin({ ...db, pin: '' }, ONLINE ? {} : await (await import('../data/demo.js?v=20261225-32')).buat());
 }
-/** Menghapus semua percobaan, lalu memuat ulang. Sesi pengurus diakhiri di halaman baru, sesudah mode ini benar-benar selesai. */
+/** Menghapus semua percobaan, lalu memuat ulang ke portal asli. Sesi pengurus yang sedang masuk tidak disentuh. */
 export function keluarUji() {
-  try { for (const k of [KUNCI, KUNCI_DATA]) sessionStorage.removeItem(k); sessionStorage.setItem(KUNCI_KELUAR, '1'); } catch { /* penyimpanan diblokir: tidak ada yang tersimpan */ }
-  history.replaceState(null, '', location.pathname); location.reload();
+  try { for (const k of [KUNCI, KUNCI_DATA]) sessionStorage.removeItem(k); } catch { /* penyimpanan diblokir: tidak ada yang tersimpan */ }
+  location.reload();
 }
-/** Benar satu kali setelah keluarUji(). */
-export function baruKeluarUji() { try { const ya = !!sessionStorage.getItem(KUNCI_KELUAR); sessionStorage.removeItem(KUNCI_KELUAR); return ya; } catch { return false; } }
 
 const SUDUT = [['admin', 'Sebagai Master Admin'], ['warga', 'Simulasi Warga (Tanpa Login)']];
 const JAM = [['asli', 'Waktu Asli'], ['01:00', 'Simulasi Terbuka (Minggu 01.00 WIB)'], ['09:30', 'Simulasi Terkunci (Minggu 09.30 WIB)']];
