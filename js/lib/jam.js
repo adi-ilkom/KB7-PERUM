@@ -1,5 +1,5 @@
 // Jam WIB berjalan. jam() dipakai di dalam portal, waktuMasuk() di halaman masuk.
-import { html, tglHari, hariIniWIB, kini, pukulWIB as pukul, jamMelompat } from './util.js?v=20261225-29';
+import { html, tglHari, hariIniWIB, kini, pukulWIB as pukul, jamMelompat } from './util.js?v=20261225-30';
 
 export const teksJam = (d = kini()) => `${tglHari(hariIniWIB(d))} • ${pukul(d)} WIB`;
 export const jam = (kelas = '') => html`<p class="jam ${kelas}"><span class="titik" aria-hidden="true"></span><time data-jam>${teksJam()}</time></p>`;
