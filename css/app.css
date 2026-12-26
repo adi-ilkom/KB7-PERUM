@@ -93,7 +93,7 @@ svg.lucide { flex:none; }
 }
 
 /* Isian yang sedang diketik tidak berhenti di balik kepala, navigasi bawah, atau bilah simpan. */
-html:not(.login-locked) { scroll-padding-block:calc(var(--atas,65px) + 12px) calc(var(--bawah) + 14px); } @media (min-width:1024px) { html:not(.login-locked) { scroll-padding-bottom:92px; } }
+html:not(.login-locked) { scroll-padding-block:calc(var(--atas,65px) + var(--lekat,0px) + 12px) calc(var(--bawah) + 14px); } @media (min-width:1024px) { html:not(.login-locked) { scroll-padding-bottom:92px; } }
 
 /* Halaman */
 .kepala-hal { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:flex-start; margin-bottom:16px; }
@@ -357,9 +357,15 @@ body.login-locked { height:100dvh; max-height:100dvh; overflow:hidden; overscrol
 .sapaan p { max-width:100%; font-size:17.5px; font-weight:700; line-height:1.45; overflow-wrap:anywhere; text-wrap:balance; animation:asap 8s ease-in-out infinite; } .sapaan.redup p { opacity:.75; animation:none; }
 /* Tajam sekitar 5,8 detik, menguap 1 detik, lalu muncul lagi. Hanya opacity, filter, dan transform, jadi tata letak tidak bergeser. */
 @keyframes asap { 0%,70% { opacity:1; filter:none; transform:none; } 83% { opacity:0; filter:blur(7px); transform:translateY(-6px) scale(1.03); } 84% { opacity:0; filter:blur(6px); transform:translateY(3px) scale(.99); } 97%,100% { opacity:1; filter:none; transform:none; } }
-.sapaan-beranda { min-height:84px; margin-bottom:16px; } .sapaan-coba { min-height:84px; }
+.sapaan-coba { min-height:84px; }
+/* Khusus Beranda: ramping mengikuti isi teks, dan menempel di bawah kepala saat digulir. Pembungkusnya selebar .utama dan sewarna latar, jadi isi
+   halaman tidak tembus di sekelilingnya. --kepala diukur js/main.js; 1px diselipkan ke balik garis emas supaya tidak ada celah. */
+.sapaan-lekat { position:sticky; top:calc(var(--kepala,65px) - 1px); z-index:20; margin:-18px -14px 4px; padding:8px 14px 6px; background:var(--latar); }
+.sapaan-beranda { padding:6px 14px; border-radius:10px; } .sapaan-beranda p { font-size:15.5px; line-height:1.35; }
 .sapaan-masuk { flex:none; width:min(430px,100%); min-height:56px; margin-bottom:14px; padding:11px 16px; } .sapaan-masuk p { font-size:16px; line-height:1.4; }
-@media (min-width:900px) { .sapaan-beranda { min-height:96px; margin-bottom:22px; padding:22px 28px; } .sapaan-beranda p { font-size:21px; } .sapaan-masuk { min-height:68px; margin-bottom:18px; padding:14px 20px; } .sapaan-masuk p { font-size:17.5px; } }
+@media (min-width:900px) { .sapaan-beranda { padding:7px 20px; } .sapaan-beranda p { font-size:17px; } .sapaan-masuk { min-height:68px; margin-bottom:18px; padding:14px 20px; } .sapaan-masuk p { font-size:17.5px; } }
+@media (max-width:349px) { .sapaan-beranda { padding-inline:8px; } .sapaan-beranda p { font-size:14px; } }
+@media (min-width:1024px) { .sapaan-lekat { margin:-26px -30px 8px; padding:10px 30px 8px; } }
 /* HP: pita mendapat barisnya sendiri di antara blok jam dan kartu masuk, sisa ruang tetap dibagi seimbang. */
 @media (max-width:768px) { .gerbang-isi.ada-sapaan { grid-template-rows:minmax(6px,.7fr) auto minmax(8px,.7fr) auto minmax(8px,.5fr) auto minmax(6px,.8fr) auto minmax(6px,.9fr); } .ada-sapaan .waktu-masuk { margin-bottom:0; } .ada-sapaan .sapaan-masuk { grid-row:4; margin:0; } .ada-sapaan .gerbang-kartu { grid-row:6; } .ada-sapaan .kredit-gerbang { grid-row:8; } }
 @media (max-width:768px) and (min-height:740px) { .sapaan-masuk { min-height:66px; padding-block:14px; } }
@@ -381,7 +387,7 @@ body.login-locked { height:100dvh; max-height:100dvh; overflow:hidden; overscrol
 .kop-cetak,.kaki-cetak { display:none; }
 @media print {
   @page { margin:14mm 12mm; }
-  .atas,.sisi,.bawah,.pita,.sapaan,.kaki,.aksi-hal,.subtab,.saringan,.p-aksi,.r-aksi,.ada-aksi .rumah-kepala > :last-child,#toast { display:none!important; } body { background:#fff; }
+  .atas,.sisi,.bawah,.pita,.sapaan-lekat,.sapaan,.kaki,.aksi-hal,.subtab,.saringan,.p-aksi,.r-aksi,.ada-aksi .rumah-kepala > :last-child,#toast { display:none!important; } body { background:#fff; }
   .rangka { display:block; padding:0; } .utama { max-width:none; padding:0; } .kartu { box-shadow:none; } .rumah,.daftar > *,tr { break-inside:avoid; } .gulir { overflow:visible; }
   .kop-cetak { display:flex; align-items:center; gap:14px; border-bottom:2px solid var(--navy); padding-bottom:10px; margin-bottom:16px; color:var(--navy); } .kop-cetak b { font-size:18px; } .kop-cetak p { font-size:12.5px; color:#3F4D63; }
   .kaki-cetak { display:block; margin-top:18px; border-top:1px solid #CBD5E1; padding-top:7px; font-size:10.5px; line-height:1.5; color:#667085; } .kaki-cetak b { color:#3F4D63; }

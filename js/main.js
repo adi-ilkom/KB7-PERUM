@@ -1,27 +1,27 @@
-import { html, ikon, tgl } from './lib/util.js?v=20261227-3';
-import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261227-3';
-import { tambal } from './lib/tambal.js?v=20261227-3';
-import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261227-3';
-import { jam, jalankanJam } from './lib/jam.js?v=20261227-3';
-import { tombolTema, gantiTema, warnaStatus, sinkronWarna } from './lib/tema.js?v=20261227-3';
-import { sinkronSapaan, isiSapaan, segarkanSapaan, tungguSapaan } from './lib/sapaan.js?v=20261227-3';
-import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261227-3';
-import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261227-3';
-import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261227-3';
-import { pitaUji, tombolUji, aksiUji, adaUji, pulihkanUji } from './views/uji.js?v=20261227-3';
-import gerbang from './views/gerbang.js?v=20261227-3';
-import beranda from './views/beranda.js?v=20261227-3';
-import keuangan from './views/keuangan.js?v=20261227-3';
-import ipl from './views/ipl.js?v=20261227-3';
-import warga from './views/warga.js?v=20261227-3';
-import ronda from './views/ronda.js?v=20261227-3';
-import struktur from './views/struktur.js?v=20261227-3';
-import kegiatan from './views/kegiatan.js?v=20261227-3';
-import dokumentasi from './views/dokumentasi.js?v=20261227-3';
-import pembayaran from './views/pembayaran.js?v=20261227-3';
-import riwayat from './views/riwayat.js?v=20261227-3';
-import pengaturan from './views/pengaturan.js?v=20261227-3';
-import { lepasSapaan } from './views/sapaan-momen.js?v=20261227-3';
+import { html, ikon, tgl } from './lib/util.js?v=20261227-5';
+import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261227-5';
+import { tambal } from './lib/tambal.js?v=20261227-5';
+import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261227-5';
+import { jam, jalankanJam } from './lib/jam.js?v=20261227-5';
+import { tombolTema, gantiTema, warnaStatus, sinkronWarna } from './lib/tema.js?v=20261227-5';
+import { sinkronSapaan, isiSapaan, segarkanSapaan, tungguSapaan } from './lib/sapaan.js?v=20261227-5';
+import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261227-5';
+import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261227-5';
+import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261227-5';
+import { pitaUji, tombolUji, aksiUji, adaUji, pulihkanUji } from './views/uji.js?v=20261227-5';
+import gerbang from './views/gerbang.js?v=20261227-5';
+import beranda from './views/beranda.js?v=20261227-5';
+import keuangan from './views/keuangan.js?v=20261227-5';
+import ipl from './views/ipl.js?v=20261227-5';
+import warga from './views/warga.js?v=20261227-5';
+import ronda from './views/ronda.js?v=20261227-5';
+import struktur from './views/struktur.js?v=20261227-5';
+import kegiatan from './views/kegiatan.js?v=20261227-5';
+import dokumentasi from './views/dokumentasi.js?v=20261227-5';
+import pembayaran from './views/pembayaran.js?v=20261227-5';
+import riwayat from './views/riwayat.js?v=20261227-5';
+import pengaturan from './views/pengaturan.js?v=20261227-5';
+import { lepasSapaan } from './views/sapaan-momen.js?v=20261227-5';
 
 const RUTE = { beranda, ipl, keuangan, ronda, warga, struktur, kegiatan, dokumentasi, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['struktur', 'Struktur Pengurus', 'network'], ['kegiatan', 'Kegiatan', 'megaphone'], ['dokumentasi', 'Dokumentasi', 'camera'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
@@ -40,6 +40,13 @@ const pita = () => !ONLINE && html`<div class="pita">Mode Preview Lokal (Hubungk
 /** Tinggi kepala berubah bila pita Mode Uji Coba tampil; menu samping menyesuaikan lewat --atas. */
 const ukurKepala = () => { const h = store.uji && akar.querySelector('.atas')?.offsetHeight; h ? document.documentElement.style.setProperty('--atas', h + 'px') : document.documentElement.style.removeProperty('--atas'); };
 addEventListener('resize', ukurKepala);
+/** Pita sapaan Beranda menempel tepat di bawah kepala. Tingginya diamati, karena bisa berubah saat huruf selesai dimuat atau layar diputar. */
+const ukurLekat = () => {
+  const l = akar.querySelector('.sapaan-lekat'), gaya = document.documentElement.style;
+  for (const [n, e] of [['--kepala', l && akar.querySelector('.atas')], ['--lekat', l]]) e ? gaya.setProperty(n, e.getBoundingClientRect().height + 'px') : gaya.removeProperty(n);
+};
+const pengamat = window.ResizeObserver && new ResizeObserver(ukurLekat);
+function amatiLekat() { ukurLekat(); pengamat?.disconnect(); if (akar.querySelector('.sapaan-lekat')) for (const e of akar.querySelectorAll('.atas,.sapaan-lekat')) pengamat?.observe(e); }
 
 /** Halaman masuk dikunci pas satu layar; begitu masuk portal kuncinya langsung dilepas. */
 function kunciLayar(kunci) {
@@ -80,7 +87,7 @@ function gambar() {
       <div class="rangka"><aside class="sisi">${menu(r)}</aside><div><main class="utama ${['ipl', 'keuangan'].includes(r) && 'rapat'}" id="utama" tabindex="-1">${isiHalaman(sub)}</main><footer class="kaki">${kredit()} <span class="whitespace-nowrap">• ${tautanTentang()}</span></footer>${kakiCetak()}</div></div>
       <nav class="bawah" aria-label="Navigasi bawah">${bawah.map(([a, l, i]) => html`<a href="#/${a}" ${a === r && html`aria-current="page"`}>${ikon(i, 'w-6 h-6')}${l}</a>`)}<button type="button" data-act="menu">${ikon('menu', 'w-6 h-6')}Menu</button></nav>`);
   }
-  isiSapaan(akar); kunciLayar(!store.db); warnaStatus(); gambarIkon(akar); ukurKepala(); jalankanJam(jamBerubah); tampil.setelah?.(akar);
+  isiSapaan(akar); kunciLayar(!store.db); warnaStatus(); gambarIkon(akar); ukurKepala(); amatiLekat(); jalankanJam(jamBerubah); tampil.setelah?.(akar);
   const tab = akar.querySelector('.subtab [aria-current]'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;
   for (const e of akar.querySelectorAll('[data-gulir]')) if (gulir[e.dataset.gulir] != null) [e.scrollLeft, e.scrollTop] = gulir[e.dataset.gulir];
   if (fokus && document.activeElement !== f) { const e = document.getElementById(fokus[0]); if (!e?.matches('select')) e?.focus({ preventScroll: true }); if (fokus[1] != null) try { e.setSelectionRange(fokus[1], fokus[1]); } catch { /* bukan isian teks */ } }

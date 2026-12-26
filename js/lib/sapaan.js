@@ -1,7 +1,7 @@
 // Pita Sapaan Momen: satu kalimat yang ditulis manual oleh Master Admin (settings.sapaan_aktif dan sapaan_teks).
 // Hanya tampil di Beranda dan Halaman Masuk. Teksnya selalu dipasang lewat textContent, bukan disisipkan sebagai HTML.
-import { html } from './util.js?v=20261227-3';
-import { store } from '../data/store.js?v=20261227-3';
+import { html } from './util.js?v=20261227-5';
+import { store } from '../data/store.js?v=20261227-5';
 
 export const MAKS_SAPAAN = 70;
 const KUNCI = 'kb7c_sapaan';
@@ -24,7 +24,7 @@ export const sinkronSapaan = (s, uji) => { if (!uji) catat({ aktif: s.sapaan_akt
 export const kotakSapaan = (tempat) => html`<div class="sapaan sapaan-${tempat}" role="note" aria-label="Sapaan pengurus"><p data-sapaan="${tempat}"></p></div>`;
 const teksUntuk = (tempat) => tempat === 'masuk' ? kini?.teks : store.db?.settings.sapaan_teks;
 export function isiSapaan(akar) { for (const p of akar.querySelectorAll('[data-sapaan=masuk],[data-sapaan=beranda]')) p.textContent = rapiSapaan(teksUntuk(p.dataset.sapaan)); }
-export const sapaanBeranda = () => olah({ aktif: store.db.settings.sapaan_aktif, teks: store.db.settings.sapaan_teks }).aktif && kotakSapaan('beranda');
+export const sapaanBeranda = () => olah({ aktif: store.db.settings.sapaan_aktif, teks: store.db.settings.sapaan_teks }).aktif && html`<div class="sapaan-lekat">${kotakSapaan('beranda')}</div>`;
 export const sapaanMasuk = () => kini?.aktif && kotakSapaan('masuk');
 
 /** Mengganti hanya pita di Halaman Masuk. Halamannya tidak digambar ulang, supaya PIN yang sedang diketik tidak hilang. */
