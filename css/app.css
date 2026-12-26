@@ -82,6 +82,8 @@ svg.lucide { flex:none; }
 /* Mode Uji Coba di menu garis tiga: amber supaya langsung berbeda dari menu lain. */
 .laci .menu [data-act=ujiMulai] { color:#D97706; background:rgb(245 158 11/.1); border-color:rgb(245 158 11/.4); } .laci .menu [data-act=ujiMulai]:hover { background:rgb(245 158 11/.18); }
 @media screen { :root[data-tema=gelap] .laci .menu [data-act=ujiMulai] { color:#FBBF24; } }
+/* Lencana di sudut kanan atas ikon Ronda: melayang, jadi tidak menggeser ikon maupun teksnya. Tepinya sewarna bilah bawah. */
+.hitungan.lencana-bawah { position:absolute; top:3px; left:calc(50% + 3px); min-width:20px; padding:0 3px; border:2px solid var(--kartu); font-size:11px; line-height:16px; text-align:center; font-variant-numeric:tabular-nums; pointer-events:none; }
 .menu .hitungan { margin-left:auto; }
 .hitungan { background:var(--emas); color:#241A02; font-size:12px; font-weight:700; border-radius:99px; padding:1px 8px; }
 @media (min-width:1024px) {
