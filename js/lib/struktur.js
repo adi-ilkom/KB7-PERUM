@@ -1,5 +1,5 @@
 // Aturan Struktur Pengurus yang dipakai halaman (views/struktur.js) dan mesin lokal (data/demo.js).
-import { nomorWA, uraiRumah, alamat } from './util.js?v=20261226-3';
+import { nomorWA, uraiRumah, alamat } from './util.js?v=20261226-4';
 
 /** Kelompok bawaan menurut urutan tampil, beserta saran jabatannya. Admin tetap bebas mengetik nama lain. */
 export const KERANGKA = {

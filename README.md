@@ -42,6 +42,8 @@ Akun contoh ini tidak ada di mode online.
    export const SUPABASE_ANON_KEY = 'kunci anon atau publishable';
    ```
 
+   Alamat yang sama juga ada di `index.html` dan `.github/workflows/keep-alive.yml`; lihat langkah 6 di bagian 6.
+
    Kunci ini memang aman terlihat publik. **Jangan pernah** memakai kunci `service_role` / `secret`.
 6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun pengurus, isi Saldo Awal, nama pejabat, dan rekening. Warga belum bisa masuk selama PIN masih bawaan.
 7. Di **Data Warga**, klik **Download Template Excel**. Nama 67 anggota ronda sudah terisi di dalamnya; lengkapi kolom **Blok** (mis. `C1`) dan **Nomor Rumah** (mis. `11`) bila sudah diketahui (boleh kosong dulu), lalu **Impor**. Alamat tampil seragam sebagai `Blok C1 No. 11`. Anggota ronda yang namanya sama tertaut otomatis; group ronda hanya diatur di **Menu Ronda**.
@@ -65,7 +67,7 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 - `js/demo/seed.asli.js` — salinan data contoh versi asli, tidak dipakai aplikasi.
 - `assets/sumber/` — logo resolusi penuh.
 
-`js/demo/seed.js` yang ada di repositori hanya berisi nama fiktif untuk Mode Preview. Jangan memakai `git add -f` untuk file di atas, dan jangan menyimpan backup Excel di folder ini.
+`js/demo/seed.js` yang ada di repositori hanya berisi nama fiktif untuk Mode Preview. Jangan memakai `git add -f` untuk file di atas, dan jangan menyimpan backup Excel atau JSON di folder ini.
 
 ## 4. Deploy ke GitHub Pages
 
@@ -91,6 +93,48 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 ## 5. Penjaga Supabase tetap aktif
 
 `.github/workflows/keep-alive.yml` mengirim satu kueri ringan ke database tiap 4 hari. Uji manual: tab **Actions > Keep Supabase alive > Run workflow**. Bila gagal, GitHub mengirim email; buka dashboard Supabase dan aktifkan lagi proyeknya bila dijeda.
+
+## 6. Pindah proyek atau pemulihan bencana
+
+Dipakai bila akun GitHub atau proyek Supabase hilang, atau saat pindah ke proyek baru.
+
+**Siapkan dari sekarang.** Simpan di tempat pribadi (mis. Google Drive), di luar folder ini:
+
+- **Salinan seluruh folder proyek**, terutama `supabase/`. Folder itu sengaja diabaikan `.gitignore` karena memuat nama warga, jadi **tidak ada di GitHub** dan tidak bisa diunduh dari sana.
+- **Backup Penuh (JSON)** dari **Pengaturan > Backup Data** (khusus Admin), minimal sebulan sekali. Isinya semua tabel beserta ID dan nomor kuitansi terakhir, tanpa PIN dan password. Backup Excel hanya untuk dibaca, tidak bisa dipulihkan.
+
+**Urutan pemulihan:**
+
+1. Buat proyek Supabase baru, buka **SQL Editor**, lalu jalankan seluruh isi `supabase/schema.sql`. Cukup satu file ini; file `migrasi-*.sql` tidak perlu.
+2. Buka **Authentication > Sign In / Providers**: matikan **Allow new users to sign up**, biarkan login email tetap aktif.
+3. Buat akun Admin (ganti password-nya). Akun lain menyusul di langkah 5:
+
+   ```sql
+   select public.setup_akun_staff('admin', 'PASSWORD-KUAT-ANDA', 'Nama Anda', 'master_admin');
+   ```
+
+4. Di komputer, ubah backup menjadi SQL (cukup Python, tanpa pustaka tambahan):
+
+   ```
+   python alat/pulihkan-dari-json.py "D:\Cadangan\backup-penuh-blokc-2027-03-12.json"
+   ```
+
+5. Jalankan `supabase/hasil-restore.sql` di SQL Editor. Bila backupnya besar, hasilnya beberapa file bernomor: jalankan berurutan. SQL Editor akan memperingatkan adanya perintah hapus; itu untuk membuang data bawaan `schema.sql`. Semua baris hasil harus **OK**. Lalu buat akun pengurus lain dari daftar perintah di bagian paling bawah file itu.
+6. Ganti URL dan kunci Supabase di **tiga file**:
+
+   | File | Yang diganti |
+   |---|---|
+   | `js/config.js` | `SUPABASE_URL` dan `SUPABASE_ANON_KEY` |
+   | `index.html` | alamat Supabase di `connect-src` (baris Content-Security-Policy). Bila terlewat, browser memblokir database |
+   | `.github/workflows/keep-alive.yml` | `SUPABASE_URL` dan `SUPABASE_KEY` |
+
+   Lalu jalankan `python alat/versi.py` dan `python alat/versi.py --cek`.
+7. Unggah ke GitHub dan atur Pages serta DNS seperti bagian 4. Bila nama akun GitHub berubah, ganti target CNAME `blokc`. Jalankan workflow keep-alive sekali dari tab **Actions**.
+8. Masuk sebagai Admin, lalu **Pengaturan > PIN Warga > Ganti PIN**. PIN lama tidak ikut dicadangkan.
+9. Jalankan `supabase/audit-produksi-hanya-baca.sql`. Hasilnya harus tanpa BAHAYA dan PERIKSA.
+10. Hapus `supabase/hasil-restore*.sql`, karena isinya data pribadi warga.
+
+SQL hasil restore menolak berjalan di database yang sudah punya catatan lain, supaya data yang sedang dipakai tidak tertimpa. Portal sengaja tidak punya tombol pemulihan.
 
 ## Aturan yang perlu diketahui pengurus
 
@@ -124,7 +168,7 @@ Repositori ini publik, jadi nama asli warga tidak boleh ikut diunggah. File beri
 - **Pasang Aplikasi**: portal bisa dipasang di layar utama HP. Tombolnya ada di halaman masuk dan menu, lalu hilang sendiri setelah terpasang. Aturan dan panduan per HP ada di `js/lib/pwa.js`; ikonnya `assets/ikon-*.png`.
 - **QRIS dinamis** dibuat dari QRIS statis. Coba bayar nominal kecil lebih dulu, karena penerimaannya bergantung pada penerbit QRIS dan aplikasi bank.
 - **Ganti PIN** langsung mengeluarkan semua warga yang sedang masuk.
-- Unduh **Backup Excel** tiap bulan dan simpan di tempat pribadi.
+- Unduh **Backup Penuh (JSON)** dan **Backup Excel** tiap bulan dan simpan di tempat pribadi. Yang bisa dipulihkan hanya JSON (bagian 6). Perlu `supabase/migrasi-backup-penuh.sql`.
 
 ## Keamanan
 
@@ -148,6 +192,7 @@ js/data/              store, online (Supabase), demo (localStorage)
 js/demo/seed.js       data contoh fiktif
 js/lib/               logic (aturan bisnis), tahun (saringan per tahun), pdf, excel, qris, ui, util, cdn
 js/views/             satu file per halaman
+alat/pulihkan-dari-json.py  mengubah Backup Penuh (JSON) menjadi SQL pemulihan
 alat/versi.py         menaikkan nomor versi (wajib sebelum commit, lihat CLAUDE.md)
 supabase/schema.sql   tabel, RLS, RPC, data awal (hanya lokal, tidak di repositori)
 ```

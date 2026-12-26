@@ -1,15 +1,15 @@
 // Backend Supabase. Semua tulis lewat RPC. Baca: get_portal_ringkas (tahun berjalan) dan get_data_tahun (tahun yang
 // dipilih). get_portal_data mengirim semua tahun, jadi hanya untuk Backup Excel dan salinan Mode Uji Coba.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261226-3';
-import { muat } from '../lib/cdn.js?v=20261226-3';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261226-3';
-import { hariIniWIB } from '../lib/util.js?v=20261226-3';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261226-4';
+import { muat } from '../lib/cdn.js?v=20261226-4';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261226-4';
+import { hariIniWIB } from '../lib/util.js?v=20261226-4';
 
 const KUNCI = 'kb7c_token_warga';
 let dikunci = false;   // Mode Uji Coba aktif di halaman ini
 /** Batas menunggu jawaban server: singkat untuk menyimpan dan masuk, lebih longgar untuk membaca. */
 const BATAS_TULIS = 20000, BATAS_BACA = 45000, BATAS_SEMUA = 90000;
-const batas = (url) => /\/rpc\/get_portal_data/.test(url) ? BATAS_SEMUA : /\/rpc\/get_/.test(url) ? BATAS_BACA : BATAS_TULIS;
+const batas = (url) => /\/rpc\/(get_portal_data|ekspor_)/.test(url) ? BATAS_SEMUA : /\/rpc\/get_/.test(url) ? BATAS_BACA : BATAS_TULIS;
 /** fetch dengan batas waktu, dipakai semua permintaan Supabase termasuk penyegaran sesi. */
 async function ambil(url, opsi = {}) {
   if (dikunci) throw new TypeError('Failed to fetch');   // Mode Uji Coba: penyegaran sesi otomatis pun tidak boleh keluar
@@ -45,7 +45,7 @@ export async function buat() {
   let penuh = null;   // penuh: seluruh data dari database yang belum menjalankan migrasi-filter-tahun-saldo-awal.sql
   const panggil = async (nama, args) => {
     if (dikunci) throw new Error('Mode Uji Coba aktif: tidak ada yang dikirim ke Supabase.');
-    const tulis = !/^(get_|verify_|akhiri_)/.test(nama);
+    const tulis = !/^(get_|ekspor_|verify_|akhiri_)/.test(nama);
     if (tulis && navigator.onLine === false) throw new Error('Tidak ada koneksi internet. Belum ada yang dikirim. Coba lagi setelah tersambung.');
     let { data, error, status } = await sb.rpc(nama, args);
     // Jam HP yang tertinggal membuat browser mengira sesi pengurus masih berlaku. Permintaan yang ditolak (401) belum dijalankan server, jadi aman diulang.

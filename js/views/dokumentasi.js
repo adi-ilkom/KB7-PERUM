@@ -1,8 +1,8 @@
-import { html, ikon, tgl, idYoutube } from '../lib/util.js?v=20261226-3';
-import { kepala, subTab, kosong, formulir, konfirmasi } from '../lib/ui.js?v=20261226-3';
-import { store, hariIni, bolehPengumuman } from '../data/store.js?v=20261226-3';
-import { app, kerjakan } from '../lib/app.js?v=20261226-3';
-import { FOTO_BAWAAN, adalahTelegram, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261226-3';
+import { html, ikon, tgl, idYoutube } from '../lib/util.js?v=20261226-4';
+import { kepala, subTab, kosong, formulir, konfirmasi } from '../lib/ui.js?v=20261226-4';
+import { store, hariIni, bolehPengumuman } from '../data/store.js?v=20261226-4';
+import { app, kerjakan } from '../lib/app.js?v=20261226-4';
+import { FOTO_BAWAAN, adalahTelegram, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261226-4';
 
 // Pemutar YouTube sengaja tidak dimuat: hanya gambar sampul, dan videonya dibuka di YouTube.
 const AWAL = 3, TAMBAH = 6;

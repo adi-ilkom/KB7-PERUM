@@ -1,6 +1,6 @@
 // Service Worker: syarat aplikasi terpasang dan cadangan saat luring. Selalu Network-First, jadi versi baru dari
 // server tidak pernah tertahan cache. Memuat ulang halaman tetap tugas js/versi.js. Nomor versi dinaikkan alat/versi.py.
-const VERSI = '20261226-3';
+const VERSI = '20261226-4';
 const AWALAN = 'blokc-', CACHE = AWALAN + VERSI, AKAR = new URL('./', self.location).pathname;
 
 self.addEventListener('install', (e) => {

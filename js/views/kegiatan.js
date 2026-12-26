@@ -1,7 +1,7 @@
-import { html, ikon, rp, tglHari } from '../lib/util.js?v=20261226-3';
-import { kepala, kosong, formulir, konfirmasi } from '../lib/ui.js?v=20261226-3';
-import { store, hariIni, bolehPengumuman } from '../data/store.js?v=20261226-3';
-import { kerjakan } from '../lib/app.js?v=20261226-3';
+import { html, ikon, rp, tglHari } from '../lib/util.js?v=20261226-4';
+import { kepala, kosong, formulir, konfirmasi } from '../lib/ui.js?v=20261226-4';
+import { store, hariIni, bolehPengumuman } from '../data/store.js?v=20261226-4';
+import { kerjakan } from '../lib/app.js?v=20261226-4';
 
 const tombol = (id, judul) => html`<span class="flex -mr-2 -mt-2"><button class="tombol-ikon" data-act="ubahAgenda" data-id="${id}" aria-label="Ubah ${judul}">${ikon('pencil')}</button><button class="tombol-ikon hapus" data-act="hapusAgenda" data-id="${id}" aria-label="Hapus ${judul}">${ikon('trash-2')}</button></span>`;
 const kartu = (k) => html`<article class="kartu"><div class="flex justify-between gap-2"><h3>${k.judul}</h3>${bolehPengumuman() && tombol(k.id, k.judul)}</div><p class="text-[15px] text-slate-600 mt-1">${tglHari(k.tanggal)}${k.lokasi && `, ${k.lokasi}`}</p>${k.keterangan && html`<p class="mt-2 whitespace-pre-line break-words">${k.keterangan}</p>`}${k.estimasi || k.realisasi ? html`<div class="flex flex-wrap gap-2 mt-3">${k.estimasi ? html`<span class="cap cap-navy">Estimasi ${rp(k.estimasi)}</span>` : ''}${k.realisasi ? html`<span class="cap cap-hijau">Realisasi ${rp(k.realisasi)}</span>` : ''}</div>` : ''}</article>`;

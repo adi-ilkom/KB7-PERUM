@@ -8,6 +8,8 @@ assets/Jadwal Ronda*
 *.xls
 *.csv
 *.pdf
+backup-penuh-*.json
+hasil-restore*.sql
 
 # Berkas besar / sumber
 alat/.tailwind/
