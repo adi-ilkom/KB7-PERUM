@@ -205,6 +205,12 @@ html:has(.peta-penuh) { overflow:hidden; scrollbar-gutter:auto; }
 
 /* Ronda: tab utama, poster, dan pembuat jadwal */
 .tab-utama { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin-bottom:14px; border-radius:12px; background:var(--halus-2); max-width:460px; } .tab-utama a { display:flex; align-items:center; justify-content:center; gap:8px; min-height:42px; border-radius:9px; border:1px solid transparent; font-weight:600; font-size:15px; color:var(--teks-2); } .tab-utama [aria-current] { background:var(--active-bg); color:var(--active-text); border-color:var(--active-border); box-shadow:var(--active-shadow); font-weight:700; }
+/* Tahap jadwal ronda. Warnanya tetap di semua tema supaya artinya tidak berubah: hijau berjalan, oranye menunggu. */
+.cap-ronda { background:#15803D; color:#fff; font-weight:700; animation:goyang 3s ease-in-out infinite; } .cap-menunggu { background:#FDBA4D; color:#4A2300; font-weight:700; }
+.titik-ronda { width:8px; height:8px; border-radius:50%; background:#fff; animation:titik-ronda 1.5s ease-in-out infinite; }
+@keyframes goyang { 0%,60%,100% { transform:none; } 68%,84% { transform:rotate(-2deg); } 76%,92% { transform:rotate(2deg); } } @keyframes titik-ronda { 50% { box-shadow:0 0 0 3px rgb(255 255 255/.35); } }
+@media (prefers-reduced-motion:reduce) { .cap-ronda,.titik-ronda { animation:none; } }
+.lipat-selesai { display:flex; align-items:center; gap:10px; width:100%; min-height:50px; padding:10px 16px; border-top:1px solid var(--garis); background:var(--halus); color:var(--teks-2); font-weight:600; font-size:15px; text-align:left; } .lipat-selesai span { flex:1; } .lipat-selesai:hover { background:var(--halus-2); } .lipat-selesai:focus-visible { outline-offset:-3px; } .daftar-selesai { border-top:1px solid var(--garis); }
 .unduh-poster { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; } .catatan-poster { margin-bottom:12px; }
 /* HP: bagian atas halaman Ronda, Keuangan, dan IPL dipadatkan supaya isinya langsung terlihat. */
 @media (max-width:768px) { .utama:is(.rapat,:has(> .tab-utama)) { padding-top:10px; }

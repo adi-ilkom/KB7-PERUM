@@ -1,5 +1,5 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261227-11';
+import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261227-12';
 
 export const KANTONG = {
   kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },
@@ -286,6 +286,11 @@ export function mingguTerdekat(hariIni) {
   const t = tambahHari(hariIni, (7 - hariKe(hariIni)) % 7);
   return t < JANGKAR_RONDA ? JANGKAR_RONDA : t;
 }
+/**
+ * Tahap satu malam ronda menurut tanggal dan jam WIB ('HH:MM:SS'): mendatang | ronda (00.00–03.59) | menunggu (04.00–08.59) | selesai.
+ * Hari itu juga selesai begitu absensinya terisi, atau tepat pukul 09.00 walaupun belum diisi.
+ */
+export const tahapRonda = (tanggal, hari, jam, terisi) => tanggal > hari ? 'mendatang' : tanggal < hari || terisi || jam >= '09:00' ? 'selesai' : jam < '04:00' ? 'ronda' : 'menunggu';
 export const jadwalRonda = (db, mulai, n) => Array.from({ length: n }, (_, i) => { const tanggal = tambahHari(mulai, i * 7); return { tanggal, grup: grupPada(db, tanggal) }; });
 const urutRegu = (a, b) => b.is_ketua - a.is_ketua || a.urutan - b.urutan || a.nama.localeCompare(b.nama);
 /** Semua yang tercatat di satu regu, termasuk yang sedang Bebas Ronda atau rumahnya Kosong/Pindah. */
