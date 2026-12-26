@@ -1,10 +1,11 @@
 // Backend lokal dengan aturan yang sama seperti RPC di supabase/schema.sql. Dipakai dua kali:
 // Mode Preview (tersimpan di localStorage) dan Mode Uji Coba (tersimpan di sessionStorage tab itu, lihat views/uji.js).
-import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261226-9';
-import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, liburPada, malamTunda, jadwalIkut, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR } from '../lib/logic.js?v=20261226-9';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261226-9';
-import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261226-9';
-import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261226-9';
+import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261226-11';
+import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, liburPada, malamTunda, jadwalIkut, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR } from '../lib/logic.js?v=20261226-11';
+import { namaTema } from '../lib/tema.js?v=20261226-11';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261226-11';
+import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261226-11';
+import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261226-11';
 
 const KUNCI = 'kb7c_demo_v4', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
@@ -18,9 +19,9 @@ export async function buat(uji) {
   let db = uji?.db || null;
   if (!uji) try { db = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* data rusak: buat ulang */ }
   const simpan = () => uji ? uji.simpan(db) : localStorage.setItem(KUNCI, JSON.stringify(db));
-  const seed = async () => { db = (await import('../demo/seed.js?v=20261226-9')).buatSeed(hariIni()); simpan(); };
+  const seed = async () => { db = (await import('../demo/seed.js?v=20261226-11')).buatSeed(hariIni()); simpan(); };
   if (!db?.settings) await seed(); lengkapiIpl(lengkapiRonda(db));
-  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, ...db.settings }; db.struktur ||= (await import('../demo/seed.js?v=20261226-9')).contohStruktur(); }; await isiStruktur();
+  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, tema_warna: 'biru', ...db.settings }; db.struktur ||= (await import('../demo/seed.js?v=20261226-11')).contohStruktur(); }; await isiStruktur();
 
   let sesi = uji?.sesi || null; if (!uji) try { sesi = JSON.parse(sessionStorage.getItem(KUNCI_SESI)); } catch { /* abaikan */ }
   const setSesi = (s) => { sesi = s; if (uji) return; s ? sessionStorage.setItem(KUNCI_SESI, JSON.stringify(s)) : sessionStorage.removeItem(KUNCI_SESI); };
@@ -297,6 +298,11 @@ export async function buat(uji) {
       if (!isi.dok_foto_judul) gagal('Judul wajib diisi.'); if (isi.dok_foto_judul.length > 80) gagal('Judul maksimal 80 huruf.'); if (isi.dok_foto_ket.length > 300) gagal('Keterangan maksimal 300 huruf.');
       const d = [lama.dok_foto_tautan !== isi.dok_foto_tautan && 'Tautan diperbarui', beda(lama, isi, { dok_foto_judul: 'Judul', dok_foto_ket: 'Keterangan' })].filter(Boolean).join('; ');
       db.settings = { ...lama, ...isi }; if (d) catat('Ubah', 'Dokumentasi Foto', d);
+    },
+    simpan_tema_warna({ p_tema }) {
+      wajib('master_admin'); if (!namaTema(p_tema)) gagal('Tema warna tidak dikenal. Pilih salah satu dari 5 tema yang tersedia.');
+      const lama = db.settings.tema_warna; if (lama === p_tema) return;
+      db.settings = { ...db.settings, tema_warna: p_tema }; catat('Ubah', 'Tema Warna', `Tema portal: ${namaTema(lama)} → ${namaTema(p_tema)}`);
     },
     /** Padanan public.simpan_struktur_pengurus, hapus_struktur_pengurus, dan urutkan_struktur_pengurus. */
     simpan_struktur_pengurus({ p }) {

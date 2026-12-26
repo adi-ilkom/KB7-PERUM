@@ -1,25 +1,25 @@
-import { html, ikon, tgl } from './lib/util.js?v=20261226-9';
-import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261226-9';
-import { tambal } from './lib/tambal.js?v=20261226-9';
-import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261226-9';
-import { jam, jalankanJam } from './lib/jam.js?v=20261226-9';
-import { tombolTema, gantiTema, warnaStatus } from './lib/tema.js?v=20261226-9';
-import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261226-9';
-import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261226-9';
-import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261226-9';
-import { pitaUji, tombolUji, aksiUji, adaUji, pulihkanUji } from './views/uji.js?v=20261226-9';
-import gerbang from './views/gerbang.js?v=20261226-9';
-import beranda from './views/beranda.js?v=20261226-9';
-import keuangan from './views/keuangan.js?v=20261226-9';
-import ipl from './views/ipl.js?v=20261226-9';
-import warga from './views/warga.js?v=20261226-9';
-import ronda from './views/ronda.js?v=20261226-9';
-import struktur from './views/struktur.js?v=20261226-9';
-import kegiatan from './views/kegiatan.js?v=20261226-9';
-import dokumentasi from './views/dokumentasi.js?v=20261226-9';
-import pembayaran from './views/pembayaran.js?v=20261226-9';
-import riwayat from './views/riwayat.js?v=20261226-9';
-import pengaturan from './views/pengaturan.js?v=20261226-9';
+import { html, ikon, tgl } from './lib/util.js?v=20261226-11';
+import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261226-11';
+import { tambal } from './lib/tambal.js?v=20261226-11';
+import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261226-11';
+import { jam, jalankanJam } from './lib/jam.js?v=20261226-11';
+import { tombolTema, gantiTema, warnaStatus, sinkronWarna } from './lib/tema.js?v=20261226-11';
+import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261226-11';
+import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261226-11';
+import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261226-11';
+import { pitaUji, tombolUji, aksiUji, adaUji, pulihkanUji } from './views/uji.js?v=20261226-11';
+import gerbang from './views/gerbang.js?v=20261226-11';
+import beranda from './views/beranda.js?v=20261226-11';
+import keuangan from './views/keuangan.js?v=20261226-11';
+import ipl from './views/ipl.js?v=20261226-11';
+import warga from './views/warga.js?v=20261226-11';
+import ronda from './views/ronda.js?v=20261226-11';
+import struktur from './views/struktur.js?v=20261226-11';
+import kegiatan from './views/kegiatan.js?v=20261226-11';
+import dokumentasi from './views/dokumentasi.js?v=20261226-11';
+import pembayaran from './views/pembayaran.js?v=20261226-11';
+import riwayat from './views/riwayat.js?v=20261226-11';
+import pengaturan from './views/pengaturan.js?v=20261226-11';
 
 const RUTE = { beranda, ipl, keuangan, ronda, warga, struktur, kegiatan, dokumentasi, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['struktur', 'Struktur Pengurus', 'network'], ['kegiatan', 'Kegiatan', 'megaphone'], ['dokumentasi', 'Dokumentasi', 'camera'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
@@ -71,7 +71,7 @@ function gambar() {
   const gulir = Object.fromEntries([...akar.querySelectorAll('[data-gulir]')].map((e) => [e.dataset.gulir, [e.scrollLeft, e.scrollTop]]));
   store.perlu.clear(); gantiTahun();
   if (!store.db) { tampil = gerbang; tambal(akar, html`${pita()}${gerbang.render()}`); } else {
-    const { r, sub } = jalur(); tampil = RUTE[r];
+    const { r, sub } = jalur(); tampil = RUTE[r]; sinkronWarna(store.db.settings.tema_warna, store.uji, r === 'pengaturan');
     const bawah = MENU.slice(0, 4).map(([a, b, c]) => [a, b === 'IPL Warga' ? 'IPL' : b, c]);
     tambal(akar, html`${pita()}${kopCetak()}<header class="atas">${pitaUji()}<div class="atas-isi"><img src="assets/logo-blok-c.png" alt="Logo Blok C" width="42" height="42"><div><strong>Kutabumi 7 Astina Blok C</strong><small>RT 002 / RW 016, Sukatani, Rajeg</small></div>
       ${jam('jam-atas')}${tombolTema()}<button type="button" class="tombol-ikon khusus-hp" data-act="menu" aria-label="Buka menu">${ikon('menu')}</button></div></header>

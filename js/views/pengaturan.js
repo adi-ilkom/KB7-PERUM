@@ -1,14 +1,16 @@
-import { html, ikon, rp, namaBulan } from '../lib/util.js?v=20261226-9';
-import { kepala, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261226-9';
-import { store, ONLINE, hariIni, muatData, dataLengkap, adalahAdmin } from '../data/store.js?v=20261226-9';
-import { app, kerjakan, bulanKini } from '../lib/app.js?v=20261226-9';
-import { KANTONG, POS, totalGaji, tarifIpl } from '../lib/logic.js?v=20261226-9';
-import { periksaQris } from '../lib/qris.js?v=20261226-9';
-import { kartuAkun, aksiAkun } from './akun.js?v=20261226-9';
-import { kartuUji } from './uji.js?v=20261226-9';
-import { kartuKapasitas, cekKapasitas, aksiKapasitas } from './kapasitas.js?v=20261226-9';
-import { backupExcel } from '../lib/excel.js?v=20261226-9';
-import { backupPenuh } from '../lib/backup.js?v=20261226-9';
+import { html, ikon, rp, namaBulan } from '../lib/util.js?v=20261226-11';
+import { kepala, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261226-11';
+import { store, ONLINE, hariIni, muatData, dataLengkap, adalahAdmin } from '../data/store.js?v=20261226-11';
+import { app, kerjakan, bulanKini } from '../lib/app.js?v=20261226-11';
+import { KANTONG, POS, totalGaji, tarifIpl } from '../lib/logic.js?v=20261226-11';
+import { periksaQris } from '../lib/qris.js?v=20261226-11';
+import { kartuAkun, aksiAkun } from './akun.js?v=20261226-11';
+import { kartuUji } from './uji.js?v=20261226-11';
+import { kartuKapasitas, cekKapasitas, aksiKapasitas } from './kapasitas.js?v=20261226-11';
+import { kartuTema, aksiTema } from './tema-warna.js?v=20261226-11';
+import { temaDicoba } from '../lib/tema.js?v=20261226-11';
+import { backupExcel } from '../lib/excel.js?v=20261226-11';
+import { backupPenuh } from '../lib/backup.js?v=20261226-11';
 
 const blok = (judul, ket, baris, act, label = 'Ubah') => html`<section class="kartu"><div class="flex justify-between items-start gap-3"><h2>${judul}</h2>${act && html`<button class="tombol tombol-garis tombol-kecil" data-act="${act}">${label}</button>`}</div>${ket && html`<p class="text-[15px] text-slate-600 mt-1">${ket}</p>`}${baris && html`<dl class="grid gap-2 mt-3">${baris.map(([k, x]) => html`<div class="flex justify-between gap-4"><dt class="text-slate-600">${k}</dt><dd class="font-semibold text-right break-words min-w-0">${x || html`<span class="text-slate-500 font-normal">Belum diisi</span>`}</dd></div>`)}</dl>`}</section>`;
 const form = (judul, fields, cek) => formulir({ judul, fields, nilai: store.db.settings, simpan: async (n) => { cek?.(n); await kerjakan('simpan_pengaturan', { p: n }, 'Pengaturan tersimpan.'); } });
@@ -24,12 +26,14 @@ export default {
       ${blok('Aturan Nominal', 'Perubahan hanya berlaku untuk transaksi baru. Riwayat lama tidak berubah.', [['IPL per bulan', html`${rp(t.total)}<a class="tautan block text-sm" href="#/ipl">Ubah di Rincian IPL</a>`], ['Porsi Kas / Sampah / Rukem', `${rp(t.kas)} / ${rp(t.sampah)} / ${rp(t.rukem)}`], ['Masa bayar', `Tanggal ${s.tgl_mulai_bayar}–${s.tgl_jatuh_tempo}`], ['Gaji keamanan', `${s.jumlah_petugas} × ${rp(s.gaji_per_orang)} = ${rp(totalGaji(s))}`]], 'nominal')}
       ${blok('Kop Surat & Pejabat', 'Dipakai di semua PDF.', [['Kop', s.kop_nama], ['', s.kop_blok], ['Ketua RT 002', s.nama_ketua_rt], ['Bendahara', s.nama_bendahara], ['Keamanan', s.nama_ketua_ronda]], 'pejabat')}
       ${blok('Kompensasi Ronda', 'Berlaku otomatis untuk setiap absensi berstatus Kompensasi. Pengisi absensi tidak bisa mengubahnya.', [['Tarif per orang', rp(s.kompensasi_ronda)]], 'kompensasi', 'Ubah tarif')}
+      ${kartuTema()}
       ${kartuAkun(db)}
       ${kartuKapasitas()}
       ${kartuUji()}
       ${!ONLINE && html`<section class="kartu lg:col-span-2"><h2>Mode Preview</h2><p class="text-[15px] text-slate-600 mt-1">Data hanya tersimpan di browser ini. Isi <b>js/config.js</b> untuk menghubungkan Supabase.</p><button class="tombol tombol-garis mt-3" data-act="reset">${ikon('rotate-ccw')}Kembalikan data contoh</button></section>`}</div>`;
   },
   setelah: cekKapasitas,
+  belumSimpan: () => !!temaDicoba(),
   aksi: {
     rekening: () => form('Rekening & QRIS', [{ nama: 'bank_nama', label: 'Nama bank', contoh: 'mis. BCA' }, { nama: 'bank_rekening', label: 'Nomor rekening' }, { nama: 'bank_atas_nama', label: 'Atas nama rekening' }, { nama: 'wa_bendahara', label: 'Nomor WhatsApp Bendahara', tipe: 'tel', contoh: '0812...' }, { nama: 'qris_statis', label: 'String QRIS statis (opsional)', tipe: 'textarea', lebar: 1, bantuan: 'Teks hasil scan QRIS, diawali 000201. Scan QRIS Anda dengan aplikasi pembaca QR biasa, lalu salin teksnya.' }], (n) => { if (n.qris_statis) periksaQris(n.qris_statis); if (n.bank_rekening && !(n.bank_nama && n.bank_atas_nama)) throw new Error('Lengkapi nama bank dan atas nama rekening.'); }),
     saldo: () => form('Saldo awal 4 kantong dana', POS.map((k) => RP('saldo_awal_' + k, KANTONG[k].nama))),
@@ -37,7 +41,7 @@ export default {
     kompensasi: () => form('Tarif kompensasi ronda', [{ ...RP('kompensasi_ronda', 'Kompensasi per orang', 'Berlaku untuk absensi baru. Laporan malam yang sudah tersimpan tidak berubah. Teks di NOTE poster diubah terpisah lewat Generator Ronda.'), lebar: 1 }]),
     pejabat: () => form('Kop surat & pejabat', [{ nama: 'kop_nama', label: 'Kop baris 1', wajib: 1, lebar: 1 }, { nama: 'kop_blok', label: 'Kop baris 2', wajib: 1, lebar: 1 }, { nama: 'kop_alamat', label: 'Alamat kop', wajib: 1, lebar: 1, tipe: 'textarea' }, { nama: 'nama_ketua_rt', label: 'Nama Ketua RT 002' }, { nama: 'nama_bendahara', label: 'Nama Bendahara' }, { nama: 'nama_ketua_ronda', label: 'Nama Keamanan', bantuan: 'Nama Ketua RT dan Keamanan juga menjadi penanda tangan bawaan di Poster Jadwal Ronda.' }]),
     pin: () => formulir({ judul: 'Ganti PIN Warga', tombol: 'Ganti PIN', fields: [{ nama: 'pin', label: 'PIN baru (6 angka)', tipe: 'pin', wajib: 1 }, { nama: 'ulang', label: 'Ulangi PIN baru', tipe: 'pin', wajib: 1 }], simpan: async (n) => { if (n.pin !== n.ulang) throw new Error('Kedua PIN tidak sama.'); await kerjakan('ganti_pin', { p_pin: n.pin }, 'PIN Warga diganti. Bagikan PIN baru ke warga.'); } }),
-    backup: async () => backupExcel(await dataLengkap(), hariIni()), backupPenuh: () => backupPenuh(), ...aksiAkun, ...aksiKapasitas,
+    backup: async () => backupExcel(await dataLengkap(), hariIni()), backupPenuh: () => backupPenuh(), ...aksiAkun, ...aksiKapasitas, ...aksiTema,
     async reset() { if (await konfirmasi('Kembalikan data contoh?', 'Semua perubahan di mode preview browser ini akan hilang.', { ya: 'Kembalikan', bahaya: true })) { await store.backend.reset(); await muatData(); app.gambar(); toast('Data contoh dikembalikan.'); } },
   },
 };
