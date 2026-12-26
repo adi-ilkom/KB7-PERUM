@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peta 3D Isometrik Blok C</title>
+<meta name="description" content="Peta 3D isometrik Blok C1–C7 dan B5 dengan nama jalan, nomor kavling, dan jumlah rumah.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#eef2f6;color:#16212e;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:16px 32px;padding:28px clamp(16px,2.7vw,48px) 0}
+h1{margin:0;font-size:clamp(26px,2.6vw,46px);line-height:1.15}
+header p{margin:8px 0 0;font-size:clamp(15px,1.1vw,20px);color:#475569}
+.ket{background:#fff;border:2px solid #16212e;border-radius:14px;padding:12px 18px}
+.ket h2{margin:0;font-size:19px}
+.ket .atas{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 24px;margin-bottom:10px;font-size:15px;color:#475569}
+.ket .atas h2{color:#16212e}
+.isi{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.tot{font-size:18px;font-weight:700;white-space:nowrap}
+.tot strong{display:block;font-size:31px;line-height:1.1}
+.tot small{font-size:17px}
+.ket ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.ket li{width:54px;padding:6px 0;border-radius:8px;text-align:center}
+.ket li b{display:block;font-size:15px}
+.ket li strong{font-size:21px}
+main{flex:1;overflow-x:auto;padding:12px clamp(16px,2.7vw,48px)}
+svg{display:block;width:100%;height:auto;max-height:calc(100vh - 230px);min-height:0;margin:auto}
+.t{font-family:Arial,Helvetica,sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:#1f2a37}
+.n{font-size:18px}.a{font-size:10px}
+.b{font-size:48px;stroke:#fff;stroke-width:7px;paint-order:stroke}
+.r{font-size:20px;fill:#fff;letter-spacing:2px}
+.g{fill:none;stroke:#334155;stroke-width:1.6}
+.geser{display:none;margin:12px 16px 0;font-size:15px;color:#475569}
+footer{padding:4px 16px 26px;text-align:center;font-size:clamp(15px,1.5vw,26px);font-weight:700}
+@media(max-width:800px){svg{width:1000px;max-height:none}.geser{display:block}.ket{width:100%}}
+/* Bingkai HP: peta tampil lebih dulu, keterangan pindah ke bawahnya. */
+@media(max-width:800px),(max-height:500px){header{display:contents}header>div{padding:14px 16px 0}h1{font-size:22px}header p{margin-top:4px}.geser{margin-top:6px}.ket{order:1;width:auto;margin:0 16px 12px}footer{order:2}svg{max-height:none}}
+@media print{@page{size:A4 landscape;margin:8mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{min-height:0}svg{width:100%;max-height:125mm}.geser{display:none}}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>Peta 3D Isometrik — Blok C</h1>
+<p>Blok C1–C7 dan B5 · nama jalan · garis putus-putus = batas lahan</p>
+</div>
+<section class="ket">
+<div class="atas"><h2>Keterangan jumlah rumah</h2><span>Nomor berakhiran A tidak dihitung</span></div>
+<div class="isi">
+<div class="tot">Total Blok C<strong>105 <small>rumah</small></strong></div>
+<ul><li style="background:#bfe8e0"><b>C1</b><strong>16</strong></li><li style="background:#c5dcf5"><b>C2</b><strong>16</strong></li><li style="background:#fbe0a8"><b>C3</b><strong>6</strong></li><li style="background:#fbd0c0"><b>C4</b><strong>20</strong></li><li style="background:#d6ebc3"><b>C5</b><strong>20</strong></li><li style="background:#f4c6da"><b>C6</b><strong>12</strong></li><li style="background:#dbe3ec"><b>C7</b><strong>15</strong></li></ul>
+<div class="tot">Blok B di peta<strong>2 <small>rumah</small></strong></div>
+<ul><li style="background:#ddd5f3"><b>B5</b><strong>2</strong></li></ul>
+</div>
+</section>
+</header>
+<p class="geser">Geser peta ke samping untuk melihat semua blok.</p>
+<main tabindex="0" aria-label="Peta">
+<svg viewBox="48 185 1704 790" role="img" aria-label="Peta isometrik Blok C1 sampai C7 dan B5 beserta nama jalan">
+
+<!-- lahan -->
+<path transform="matrix(.866 .5 -.866 .5 1160 -70)" fill="#4b5563" d="M376 232L620 214L870 202L884 330L892 490L916 535L918 578L975 610L1020 660L1078 690V767L990 763H822L760 1314L520 1305L260 1292L14 1282L18 1145L55 547L188 525L374 498Z"/>
+<g transform="matrix(.866 .5 -.866 .5 1160 -90)">
+<path fill="#8b95a3" d="M376 232L620 214L870 202L884 330L892 490L916 535L918 578L975 610L1020 660L1078 690V767L990 763H822L760 1314L520 1305L260 1292L14 1282L18 1145L55 547L188 525L374 498Z"/>
+<path fill="#8fc47a" d="M855 208L869 205L884 330L892 490L916 535L918 578L975 610L985 622H855Z M392 231L805 207V232Z M762 778Q762 764 778 764L822 763L775 1145H762Z"/>
+<path fill="none" stroke="#111827" stroke-width="6" stroke-dasharray="22 12" d="M376 232L620 214L870 202L884 330L892 490L916 535L918 578L975 610L1020 660L1078 690M1078 767L990 763H822L760 1314L520 1305L260 1292L14 1282L18 1145L55 547L188 525L374 498V232"/>
+<g><text class="t r" x="350" y="734">JL. ORCHID</text><text class="t r" x="830" y="734">JL. ORCHID</text><text class="t r" x="450" y="954">JL. JASMINE</text><text class="t r" x="450" y="1172">JL. ASTER</text><text class="t r" transform="translate(831 480) rotate(-90)">JL. EDELWEISS</text><text class="t r" transform="translate(614 480) rotate(-90)">JL. LAVENDER</text><text class="t r" transform="translate(399 450) rotate(-90)">JL. BOUGENVILLE</text><text class="t r" transform="translate(163 850) rotate(-90)">JL. ACASIA</text></g>
+</g>
+
+<!-- sisi C6 -->
+<path fill="#a8577e" d="M183 492L287 552L287 540L183 480Z"/><path fill="#8c4267" d="M287 552L812 249L812 237L287 540Z"/>
+<g transform="matrix(.866 .5 -.866 .5 1160 -102)">
+<path fill="#f4c6da" d="M55 547L138 540V1146H18Z"/>
+<path class="g" d="M55 547L138 540V1146H18Z M51 597H138M47 647H138M44 696H138M41 746H138M37 796H138M34 846H138M31 896H138M27 946H138M24 996H138M21 1046H138M19 1095H138"/>
+<g><text class="t a" x="124" y="549">1A</text><text class="t n" x="122" y="572">1</text><text class="t n" x="122" y="622">2</text><text class="t n" x="122" y="672">3</text><text class="t n" x="122" y="721">4</text><text class="t n" x="122" y="771">5</text><text class="t n" x="122" y="821">6</text><text class="t n" x="122" y="871">7</text><text class="t n" x="122" y="921">8</text><text class="t n" x="122" y="971">9</text><text class="t n" x="120" y="1021">10</text><text class="t n" x="120" y="1070">11</text><text class="t n" x="120" y="1121">12</text><text class="t b" x="68" y="846">C6</text></g>
+</g>
+
+<!-- sisi C3 -->
+<path fill="#c98a2c" d="M712 356L873 450L873 438L712 344Z"/><path fill="#a66f1c" d="M873 450L1042 352L1042 340L873 438Z"/>
+<g transform="matrix(.866 .5 -.866 .5 1160 -102)">
+<path fill="#fbe0a8" d="M188 532L374 510V705H188Z"/>
+<path class="g" d="M188 532L374 510V705H188Z M188 542H374M188 592H374M188 642H374M188 691H374M281 521V705"/>
+<text class="t a" x="198" y="537">1A</text><text class="t a" x="362" y="527">4A</text><text class="t a" x="198" y="698">3A</text><text class="t a" x="362" y="698">6A</text>
+<text class="t n" x="202" y="567">1</text><text class="t n" x="202" y="617">2</text><text class="t n" x="202" y="666">3</text><text class="t n" x="360" y="567">4</text><text class="t n" x="360" y="617">5</text><text class="t n" x="360" y="666">6</text>
+<text class="t b" x="281" y="617">C3</text>
+</g>
+
+<!-- sisi C2 -->
+<path fill="#4f86c6" d="M917 474L1060 557L1060 545L917 462Z"/><path fill="#386aa6" d="M1060 557L1427 345L1427 333L1060 545Z"/>
+<g transform="matrix(.866 .5 -.866 .5 1160 -102)">
+<path fill="#c5dcf5" d="M424 281H589V705H424Z"/>
+<path class="g" d="M424 281H589V705H424Z M424 293H589M424 343H589M424 393H589M424 442H589M424 492H589M424 542H589M424 592H589M424 642H589M424 691H589M506 281V705"/>
+<text class="t a" x="436" y="287">1A</text><text class="t a" x="575" y="287">9A</text><text class="t a" x="436" y="698">8A</text><text class="t a" x="575" y="698">16A</text>
+<text class="t n" x="438" y="318">1</text><text class="t n" x="438" y="368">2</text><text class="t n" x="438" y="418">3</text><text class="t n" x="438" y="467">4</text><text class="t n" x="438" y="517">5</text><text class="t n" x="438" y="567">6</text><text class="t n" x="438" y="617">7</text><text class="t n" x="438" y="666">8</text>
+<text class="t n" x="574" y="318">9</text><text class="t n" x="574" y="368">10</text><text class="t n" x="574" y="418">11</text><text class="t n" x="574" y="467">12</text><text class="t n" x="574" y="517">13</text><text class="t n" x="574" y="567">14</text><text class="t n" x="574" y="617">15</text><text class="t n" x="574" y="666">16</text>
+<text class="t b" x="506" y="492">C2</text>
+</g>
+
+<!-- sisi C1 -->
+<path fill="#3f9d8f" d="M1104 582L1247 666L1247 654L1104 570Z"/><path fill="#2c7a6f" d="M1247 666L1615 454L1615 442L1247 654Z"/>
+<g transform="matrix(.866 .5 -.866 .5 1160 -102)">
+<path fill="#bfe8e0" d="M640 281H806V705H640Z"/>
+<path class="g" d="M640 281H806V705H640Z M640 293H806M640 343H806M640 393H806M640 442H806M640 492H806M640 542H806M640 592H806M640 642H806M640 691H806M723 281V705"/>
+<text class="t a" x="652" y="287">1A</text><text class="t a" x="792" y="287">9A</text><text class="t a" x="652" y="698">8A</text><text class="t a" x="792" y="698">16A</text>
+<text class="t n" x="654" y="318">1</text><text class="t n" x="654" y="368">2</text><text class="t n" x="654" y="418">3</text><text class="t n" x="654" y="467">4</text><text class="t n" x="654" y="517">5</text><text class="t n" x="654" y="567">6</text><text class="t n" x="654" y="617">7</text><text class="t n" x="654" y="666">8</text>
+<text class="t n" x="791" y="318">9</text><text class="t n" x="791" y="368">10</text><text class="t n" x="791" y="418">11</text><text class="t n" x="791" y="467">12</text><text class="t n" x="791" y="517">13</text><text class="t n" x="791" y="567">14</text><text class="t n" x="791" y="617">15</text><text class="t n" x="791" y="666">16</text>
+<text class="t b" x="723" y="492">C1</text>
+</g>
+
+<!-- B5 -->
+<path fill="#8a7bb8" d="M1290 690L1478 798L1478 786L1290 678Z"/><path fill="#6e5f9c" d="M1478 798L1491 791L1491 779L1478 786Z"/>
+<g transform="matrix(.866 .5 -.866 .5 1160 -102)">
+<path fill="#ddd5f3" d="M855 622H985L1020 660L1072 690V705H855Z"/>
+<path class="g" d="M855 622H985L1020 660L1072 690V705H855Z M870 622V705M919 622V705M968 622V705"/>
+<text class="t a" x="862" y="692">1A</text><text class="t n" x="894" y="690">1</text><text class="t n" x="943" y="690">2</text><text class="t n" x="995" y="690">2A</text><text class="t b" x="919" y="650">B5</text>
+</g>
+
+<!-- C4 -->
+<path fill="#d97757" d="M517 469L971 731L971 719L517 457Z"/><path fill="#b35a3d" d="M971 731L1117 647L1117 635L971 719Z"/>
+<g transform="matrix(.866 .5 -.866 .5 1160 -102)">
+<path fill="#fbd0c0" d="M188 762H712V930H188Z"/>
+<path class="g" d="M188 762H712V930H188Z M200 762V930M250 762V930M300 762V930M350 762V930M400 762V930M450 762V930M500 762V930M550 762V930M600 762V930M650 762V930M699 762V930M188 846H712"/>
+<text class="t a" x="194" y="776">11A</text><text class="t a" x="706" y="776">20A</text><text class="t a" x="194" y="917">1A</text><text class="t a" x="706" y="917">10A</text>
+<text class="t n" x="225" y="778">11</text><text class="t n" x="275" y="778">12</text><text class="t n" x="325" y="778">13</text><text class="t n" x="375" y="778">14</text><text class="t n" x="425" y="778">15</text><text class="t n" x="475" y="778">16</text><text class="t n" x="525" y="778">17</text><text class="t n" x="575" y="778">18</text><text class="t n" x="625" y="778">19</text><text class="t n" x="675" y="778">20</text>
+<text class="t n" x="225" y="915">1</text><text class="t n" x="275" y="915">2</text><text class="t n" x="325" y="915">3</text><text class="t n" x="375" y="915">4</text><text class="t n" x="425" y="915">5</text><text class="t n" x="475" y="915">6</text><text class="t n" x="525" y="915">7</text><text class="t n" x="575" y="915">8</text><text class="t n" x="625" y="915">9</text><text class="t n" x="675" y="915">10</text>
+<text class="t b" x="450" y="846">C4</text>
+</g>
+
+<!-- C5 -->
+<path fill="#7ba05b" d="M330 577L784 839L784 827L330 565Z"/><path fill="#5d8042" d="M784 839L930 755L930 743L784 827Z"/>
+<g transform="matrix(.866 .5 -.866 .5 1160 -102)">
+<path fill="#d6ebc3" d="M188 978H712V1146H188Z"/>
+<path class="g" d="M188 978H712V1146H188Z M200 978V1146M250 978V1146M300 978V1146M350 978V1146M400 978V1146M450 978V1146M500 978V1146M550 978V1146M600 978V1146M650 978V1146M699 978V1146M188 1061H712"/>
+<text class="t a" x="194" y="992">11A</text><text class="t a" x="706" y="992">20A</text><text class="t a" x="194" y="1133">1A</text><text class="t a" x="706" y="1133">10A</text>
+<text class="t n" x="225" y="994">11</text><text class="t n" x="275" y="994">12</text><text class="t n" x="325" y="994">13</text><text class="t n" x="375" y="994">14</text><text class="t n" x="425" y="994">15</text><text class="t n" x="475" y="994">16</text><text class="t n" x="525" y="994">17</text><text class="t n" x="575" y="994">18</text><text class="t n" x="625" y="994">19</text><text class="t n" x="675" y="994">20</text>
+<text class="t n" x="225" y="1131">1</text><text class="t n" x="275" y="1131">2</text><text class="t n" x="325" y="1131">3</text><text class="t n" x="375" y="1131">4</text><text class="t n" x="425" y="1131">5</text><text class="t n" x="475" y="1131">6</text><text class="t n" x="525" y="1131">7</text><text class="t n" x="575" y="1131">8</text><text class="t n" x="625" y="1131">9</text><text class="t n" x="675" y="1131">10</text>
+<text class="t b" x="450" y="1061">C5</text>
+</g>
+
+<!-- C7 -->
+<path fill="#64748b" d="M63 558L681 946L681 934L63 546Z"/><path fill="#475569" d="M681 946L789 894L789 882L681 934Z"/>
+<g transform="matrix(.866 .5 -.866 .5 1160 -102)">
+<path fill="#dbe3ec" d="M15 1198H770L760 1313L15 1282Z"/>
+<path class="g" d="M15 1198H770L760 1313L15 1282Z M61 1198V1284M111 1198V1286M160 1198V1288M211 1198V1290M261 1198V1292M309 1198V1294M359 1198V1296M409 1198V1298M459 1198V1300M509 1198V1303M558 1198V1305M609 1198V1307M658 1198V1309M707 1198V1311M757 1198V1313"/>
+<text class="t n" x="30" y="1214">1</text><text class="t n" x="86" y="1214">2</text><text class="t n" x="135" y="1214">3</text><text class="t n" x="185" y="1214">4</text><text class="t n" x="236" y="1214">5</text><text class="t n" x="285" y="1214">6</text><text class="t n" x="334" y="1214">7</text><text class="t n" x="384" y="1214">8</text><text class="t n" x="434" y="1214">9</text><text class="t n" x="484" y="1214">10</text><text class="t n" x="533" y="1214">11</text><text class="t n" x="583" y="1214">12</text><text class="t n" x="633" y="1214">13</text><text class="t n" x="682" y="1214">14</text><text class="t n" x="732" y="1214">15</text><text class="t a" x="764" y="1214" transform="rotate(-90 764 1214)">15A</text>
+<text class="t b" x="385" y="1255">C7</text>
+</g>
+
+<!-- pohon -->
+<g stroke="#6b4a2b" stroke-width="5"><path d="M1138 717v-20M1041 761v-20M936 811v-20"/></g>
+<g fill="#3f7d3a"><circle cx="1138" cy="686" r="15"/><circle cx="1041" cy="730" r="15"/><circle cx="936" cy="780" r="15"/></g>
+</svg>
+</main>
+<footer>Dibuat oleh Adiputra Digital Studio (adiputra.org)</footer>
+</body>
+</html>

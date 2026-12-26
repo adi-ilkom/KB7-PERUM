@@ -2,7 +2,8 @@
 // Di iPhone (semua browser memakai WebKit), <select> yang dibuang saat pilihannya baru diketuk, lalu difokuskan lagi
 // lewat elemen penggantinya, membuat menu bawaan terbuka kembali dan nyangkut. Karena itu isian ber-id, beserta semua
 // induknya, dipertahankan sebagai elemen yang sama dan tidak pernah dipindah; hanya bagian lain yang diganti baru.
-const ISIAN = 'select[id],textarea[id],input[id]:not([type=file])';
+// Bingkai peta (iframe ber-id) ikut dipertahankan: bila dipindah atau dibuat ulang, isinya dimuat dari awal.
+const ISIAN = 'select[id],textarea[id],input[id]:not([type=file]),iframe[id]';
 const isian = (n) => n.nodeType !== 1 ? [] : n.matches(ISIAN) ? [n] : [...n.querySelectorAll(ISIAN)];
 
 function samakanAtribut(lama, baru) {

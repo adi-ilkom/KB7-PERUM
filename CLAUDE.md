@@ -2,7 +2,7 @@
 
 ## Naikkan versi sebelum setiap commit & push (WAJIB)
 
-Setiap kali ada perubahan pada CSS, JS, `sw.js`, atau `index.html`, jalankan ini tepat sebelum commit, tanpa menunggu diminta:
+Setiap kali ada perubahan pada CSS, JS, `sw.js`, `index.html`, atau `peta/`, jalankan ini tepat sebelum commit, tanpa menunggu diminta:
 
 ```
 python alat/versi.py

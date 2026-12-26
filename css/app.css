@@ -183,6 +183,14 @@ html:not(.login-locked) { scroll-padding-block:calc(var(--atas,65px) + var(--lek
   .ada-aksi { --aksi:86px; } .ada-aksi .r-aksi { width:86px; }
 }
 
+/* Peta: bingkai mengisi sisa layar di antara kepala dan navigasi bawah. Layar penuh menutupi keduanya. */
+.utama:has(> .peta) { display:flex; flex-direction:column; height:calc(100dvh - var(--atas,calc(65px + env(safe-area-inset-top))) - var(--bawah)); min-height:max-content; padding-bottom:12px; }
+.peta { flex:1; display:flex; flex-direction:column; min-height:min(400px,calc(100dvh - 100px)); }
+.peta-atas { display:flex; align-items:center; gap:8px; margin-bottom:10px; border-bottom:1px solid var(--garis); } .peta-atas .subtab { flex:1; margin:0; border:0; } .peta-atas .tombol { flex:none; margin-bottom:8px; white-space:nowrap; }
+.peta iframe { flex:1; display:block; width:100%; min-height:0; border:1px solid var(--garis); border-radius:var(--radius); background:var(--halus); }
+.peta-penuh { position:fixed; inset:0; z-index:50; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background:var(--latar); } .peta-penuh .peta-atas { margin:0; padding:6px 10px 0; } .peta-penuh iframe { border:0; border-radius:0; }
+html:has(.peta-penuh) { overflow:hidden; scrollbar-gutter:auto; }
+
 /* Ronda: tab utama, poster, dan pembuat jadwal */
 .tab-utama { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin-bottom:14px; border-radius:12px; background:var(--halus-2); max-width:460px; } .tab-utama a { display:flex; align-items:center; justify-content:center; gap:8px; min-height:42px; border-radius:9px; border:1px solid transparent; font-weight:600; font-size:15px; color:var(--teks-2); } .tab-utama [aria-current] { background:var(--active-bg); color:var(--active-text); border-color:var(--active-border); box-shadow:var(--active-shadow); font-weight:700; }
 .unduh-poster { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; } .catatan-poster { margin-bottom:12px; }
