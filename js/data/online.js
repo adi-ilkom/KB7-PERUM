@@ -1,9 +1,9 @@
 // Backend Supabase. Semua tulis lewat RPC. Baca: get_portal_ringkas (tahun berjalan) dan get_data_tahun (tahun yang
 // dipilih). get_portal_data mengirim semua tahun, jadi hanya untuk Backup Excel dan salinan Mode Uji Coba.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261226-1';
-import { muat } from '../lib/cdn.js?v=20261226-1';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261226-1';
-import { hariIniWIB } from '../lib/util.js?v=20261226-1';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261226-2';
+import { muat } from '../lib/cdn.js?v=20261226-2';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261226-2';
+import { hariIniWIB } from '../lib/util.js?v=20261226-2';
 
 const KUNCI = 'kb7c_token_warga';
 let dikunci = false;   // Mode Uji Coba aktif di halaman ini
