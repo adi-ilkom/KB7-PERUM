@@ -1,7 +1,7 @@
-import { html, ikon, waktuWIB } from '../lib/util.js?v=20261226-13';
-import { kepala, kosong, pilih, sibuk } from '../lib/ui.js?v=20261226-13';
-import { store } from '../data/store.js?v=20261226-13';
-import { app } from '../lib/app.js?v=20261226-13';
+import { html, ikon, waktuWIB } from '../lib/util.js?v=20261227-1';
+import { kepala, kosong, pilih, sibuk } from '../lib/ui.js?v=20261227-1';
+import { store } from '../data/store.js?v=20261227-1';
+import { app } from '../lib/app.js?v=20261227-1';
 const v = { daftar: [], untuk: null, habis: false, pelaku: '', galat: '', cari: '' }, N = 100;
 const CAP = { Hapus: 'cap-merah', Peringatan: 'cap-merah', 'Buka Buku': 'cap-merah', 'Batal Konfirmasi': 'cap-merah', Ubah: 'cap-emas', Tambah: 'cap-hijau', Konfirmasi: 'cap-hijau' };
 async function muat(lanjut) {

@@ -1,14 +1,14 @@
-import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, selisihHari, alamat, labelAlamat, namaRumah, salin, pukulWIB, BULAN_PENDEK, cocokWarga } from '../lib/util.js?v=20261226-13';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261226-13';
-import { store, hariIni, muatData, muatTahun, tahunSiap, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261226-13';
-import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261226-13';
-import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, akhirJadwal, jadwalRonda, mingguTerdekat, grupPada, liburPada, malamBerikut, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, terkunci } from '../lib/logic.js?v=20261226-13';
-import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261226-13';
-import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261226-13';
-import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261226-13';
-import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261226-13';
-import { aksiTunda, tombolTunda, barisLibur, kabarLibur } from './tunda-ronda.js?v=20261226-13';
-import acak from './acak-ronda.js?v=20261226-13';
+import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, selisihHari, alamat, labelAlamat, namaRumah, salin, BULAN_PENDEK, cocokWarga } from '../lib/util.js?v=20261227-1';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261227-1';
+import { store, hariIni, muatData, muatTahun, tahunSiap, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, absensiBuka } from '../data/store.js?v=20261227-1';
+import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261227-1';
+import { STATUS_RONDA, INFO_WARGA, malamRonda, rekapMalam, TITIP, DITERIMA, JANGKAR_RONDA, daftarGrup, jadwalAktif, jadwalPada, akhirJadwal, jadwalRonda, mingguTerdekat, grupPada, liburPada, malamBerikut, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, terkunci } from '../lib/logic.js?v=20261227-1';
+import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261227-1';
+import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261227-1';
+import { posterAktif, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261227-1';
+import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261227-1';
+import { aksiTunda, tombolTunda, barisLibur, kabarLibur } from './tunda-ronda.js?v=20261227-1';
+import acak from './acak-ronda.js?v=20261227-1';
 
 const v = { tinggi: 0, malam: null, tahun: null, tahunUang: null, draf: {}, umum: {}, nama: '', hari: '', geser: 0, periode: '', cariRekap: '' };
 /** Pengurus berizin bisa mengisi kapan saja; warga hanya selama jendela Minggu 00.00–09.00 WIB. */
@@ -34,13 +34,11 @@ const tandaRumah = (w) => w && !pesertaRonda(w) && (w.status === 'Aktif' ? html`
 const tombolLapor = (t, kelas = '') => html`<button class="tombol tombol-garis ${kelas}" data-act="pdfAbsen" data-t="${t}">${ikon('file-down')}Unduh PDF Laporan</button><button class="tombol tombol-garis ${kelas}" data-act="waAbsen" data-t="${t}">${ikon('copy')}Salin Teks WA</button>`;
 /** Ajakan mengisi, tampil hanya selama jendela warga terbuka. */
 const undangan = () => absensiBuka(hariIni()) ? html`<section class="absen-buka mb-3"><p>${ikon('clipboard-check', 'w-6 h-6')}<span><b>Absensi Group ${grupPada(store.db, hariIni())} sedang dibuka sampai pukul 09.00 WIB.</b> Semua warga boleh mengisi lewat tab Absensi, cukup tulis nama pencatat.</span></p></section>` : '';
-/** Jam ronda: tombol pintas Isi Absensi tampil untuk semua orang. Setelah itu warga tetap bisa mengisi lewat tab Absensi sampai pukul 09.00. */
-const jamRonda = (t) => absensiBuka(t) && pukulWIB() <= '04:00:00';
-/** Tombol absensi di kartu jadwal: laporan setelah ada yang tersimpan, atau pintasan mengisi selama masih kosong. */
+/** Tombol absensi di kartu jadwal: laporan setelah ada yang tersimpan, atau pintasan mengisi selama masih kosong (warga: 00.00–09.00 WIB; pengurus berizin: seterusnya). */
 function tombolAbsen(t) {
   const h = hariIni(); if (t > tambahHari(h, 1) || !tahunSiap(t.slice(0, 4))) return '';
   if (petugasMalam(store.db, t).some((p) => p.status)) return html`<button class="tombol tombol-garis tombol-kecil" data-act="bukaAbsen" data-t="${t}">${ikon('clipboard-check')}Lihat absensi</button>${tombolLapor(t, 'tombol-kecil')}`;
-  return t <= h && (bolehAbsensi() || jamRonda(t)) && html`<button class="tombol tombol-hijau tombol-kecil" data-act="bukaAbsen" data-t="${t}">${ikon('clipboard-check')}Isi Absensi</button>`;
+  return t <= h && bisaEdit(t) && html`<button class="tombol tombol-hijau tombol-kecil" data-act="bukaAbsen" data-t="${t}">${ikon('clipboard-check')}Isi Absensi</button>`;
 }
 
 /** Jadwal yang sedang berjalan; bila tidak ada, jadwal resmi terakhir. */
@@ -153,9 +151,9 @@ const siapLapor = (t) => { if (adaDraf(t)) throw new Error('Simpan absensi dulu 
 const absensiBerubah = () => [...Object.keys(v.draf), ...Object.keys(v.umum)].some(adaDraf);
 /** Mengetik tidak menggambar ulang layar; hanya keterangan tombol simpan yang disegarkan. */
 const segarkanInfo = () => { const b = document.getElementById('simpan-absen'); if (b) { b.disabled = !adaDraf(v.malam); document.getElementById('info-draf').textContent = infoDraf(v.malam); } };
-// Buka/kunci tepat waktu saat halaman dibiarkan terbuka melewati pukul 00.00, 04.00, atau 09.00 WIB.
+// Buka/kunci tepat waktu saat halaman dibiarkan terbuka melewati pukul 00.00 atau 09.00 WIB.
 let buka = null;
-setInterval(() => { if (!store.db || !/^#\/ronda/.test(location.hash) || membuat() || document.querySelector('dialog[open]')) return; const kini = hariIni() + absensiBuka(hariIni()) + jamRonda(hariIni()); if (buka !== kini) { const awal = buka === null; buka = kini; if (!awal) app.gambar(); } }, 5000);
+setInterval(() => { if (!store.db || !/^#\/ronda/.test(location.hash) || membuat() || document.querySelector('dialog[open]')) return; const kini = hariIni() + absensiBuka(hariIni()); if (buka !== kini) { const awal = buka === null; buka = kini; if (!awal) app.gambar(); } }, 5000);
 const tabUtama = (aktif) => html`<nav class="tab-utama" aria-label="Tampilan ronda">${[['jadwal', 'Daftar & Jadwal', 'list'], ['poster', 'Poster Jadwal', 'image']].map(([k, l, i]) => html`<a href="#/ronda/${k}" ${(k === 'poster') === (aktif === 'poster') && html`aria-current="page"`}>${ikon(i)}${l}</a>`)}</nav>`;
 const membuat = () => adalahAdmin() && location.hash.endsWith('/acak');
 const TAB = { jadwal, absensi, kompensasi, anggota, rekap };
