@@ -1,12 +1,12 @@
 // Pembuat & pengacak jadwal ronda (khusus Admin). Semua berjalan di draf; jadwal yang dilihat
 // warga baru berubah setelah "Terapkan sebagai Jadwal Aktif". Haknya dijaga lagi di database.
-import { html, ikon, tgl, tglHari, tambahHari, hariKe, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js?v=20261225-35';
-import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js?v=20261225-35';
-import { store, hariIni } from '../data/store.js?v=20261225-35';
-import { app, kerjakan } from '../lib/app.js?v=20261225-35';
-import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, mingguTerdekat, pesertaRonda } from '../lib/logic.js?v=20261225-35';
-import { MAKS_REGU, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js?v=20261225-35';
-import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js?v=20261225-35';
+import { html, ikon, tgl, tglHari, tambahHari, hariKe, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js?v=20261226-1';
+import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js?v=20261226-1';
+import { store, hariIni } from '../data/store.js?v=20261226-1';
+import { app, kerjakan } from '../lib/app.js?v=20261226-1';
+import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, mingguTerdekat, pesertaRonda } from '../lib/logic.js?v=20261226-1';
+import { MAKS_REGU, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js?v=20261226-1';
+import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js?v=20261226-1';
 
 const KUNCI = 'kb7c_draf_ronda', v = { draf: null, pilih: null, cari: '', buka: false, tinggi: 0, gagalSimpan: false };
 const simpanDraf = () => { if (store.uji) return; try { localStorage.setItem(KUNCI, JSON.stringify(v.draf)); v.gagalSimpan = false; } catch { v.gagalSimpan = true; /* penyimpanan penuh atau diblokir: draf tetap ada selama halaman terbuka */ } };
@@ -112,7 +112,8 @@ export default {
     mode(x) { const isi = { mode: x }; if (x === 'target') isi.target = Math.max(1, Math.round(peserta().length / v.draf.jumlah)); ubahDraf(isi); },
     angka(x) { aturAngka(Number(x)); },
     ketua(x, el) { ubahDraf({ regu: jadikanKetua(v.draf.regu, +el.dataset.i, x || null) }); },
-    pindah(x) { if (x === '') return; const id = v.pilih; v.pilih = null; ubahDraf({ regu: pindah(v.draf.regu, id, +x) }); },
+    // Pilihan ini ikut hilang setelah dipakai: menu bawaan HP ditutup dulu, baru elemennya dilepas di luar event change.
+    pindah(x, el) { const id = v.pilih; if (x === '' || !id) return; el.blur(); setTimeout(() => { if (v.pilih !== id || !el.isConnected) return; v.pilih = null; ubahDraf({ regu: pindah(v.draf.regu, id, +x) }); }); },
     mulai(x) { ubahDraf({ mulai: x ? keMinggu(x) : v.draf.mulai }); },
     poster(x, el) { const [a, b] = el.dataset.k.split('.'), s = v.draf.setelan; if (b) s[a][b] = x; else s[a] = x; simpanDraf(); segarkan(); },
     ttd(_, el) { v.draf.setelan[el.dataset.k].aktif = el.checked; ubahDraf({}); },

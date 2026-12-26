@@ -1,5 +1,5 @@
 // Komponen antarmuka bersama: ikon, toast, dialog, formulir.
-import { html, esc, ikon, angka, alamat, labelAlamat, namaBulan, tgl } from './util.js?v=20261225-35';
+import { html, esc, ikon, angka, alamat, labelAlamat, namaBulan, tgl } from './util.js?v=20261226-1';
 
 export const gambarIkon = (akar = document) => window.lucide?.createIcons({ root: akar, attrs: { 'stroke-width': 1.9 } });
 
@@ -27,6 +27,8 @@ export function dialog({ judul, isi, kaki, lebar = '', aksi = {}, saatInput, saa
   });
   if (saatInput) { d.addEventListener('input', (e) => saatInput(e, d)); d.addEventListener('change', (e) => saatInput(e, d)); }
   d.addEventListener('close', () => { const t = document.getElementById('toast'); if (d.contains(t)) document.body.append(t); d.remove(); saatTutup?.(); });
+  // Dialog mengembalikan fokus saat ditutup. Di iPhone itu membuka lagi menu <select> yang terakhir dipakai, jadi dilepas dulu.
+  if (document.activeElement?.matches('select')) document.activeElement.blur();
   d.showModal(); gambarIkon(d); return d;
 }
 /** Kunci tombol selama proses berjalan dan tampilkan galat sebagai toast. */

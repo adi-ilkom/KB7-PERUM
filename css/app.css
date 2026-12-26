@@ -310,6 +310,8 @@ body.login-locked { height:100dvh; max-height:100dvh; overflow:hidden; overscrol
 .video { display:block; } .video-gambar { position:relative; aspect-ratio:16/9; background:#0B1B35; overflow:hidden; } .video-gambar img { width:100%; height:100%; object-fit:cover; } .video-gambar span { position:absolute; inset:0; margin:auto; width:60px; height:60px; border-radius:50%; display:grid; place-items:center; background:rgb(13 36 71/.88); color:#fff; border:2px solid #fff; } .video:hover .video-gambar span { background:var(--merah); }
 #qr canvas,#qr img { max-width:100%; height:auto; border:16px solid #fff; border-radius:10px; } 
 @media (prefers-reduced-motion:reduce) { * { transition:none!important; } .jam-digital .titik { animation:none; } }
+/* Khusus iPhone/iPad: isian di bawah 16px membuat layar membesar sendiri saat diketuk. Android dan desktop tidak mengenal aturan ini. */
+@supports (-webkit-touch-callout:none) { select.isian,input.isian:not(.pin-besar),textarea.isian { font-size:16px!important; } }
 .kop-cetak,.kaki-cetak { display:none; }
 @media print {
   @page { margin:14mm 12mm; }
