@@ -1,7 +1,7 @@
 // Backup Penuh (JSON): seluruh isi database beserta ID aslinya, untuk dipulihkan lewat alat/pulihkan-dari-json.py.
 // Portal sengaja tidak punya tombol pemulihan, supaya data yang sedang berjalan tidak bisa tertimpa dari sini.
-import { rpc, hariIni } from '../data/store.js?v=20261226-5';
-import { unduhBlob } from './util.js?v=20261226-5';
+import { rpc, hariIni } from '../data/store.js?v=20261226-6';
+import { unduhBlob } from './util.js?v=20261226-6';
 
 export async function backupPenuh() {
   const d = await rpc('ekspor_backup_penuh');

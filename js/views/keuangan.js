@@ -1,9 +1,9 @@
-import { alamatNama, html, ikon, rp, tglPendek, namaBulan, rangkumBulan, waktuWIB, bulanDari, tambahBulan } from '../lib/util.js?v=20261226-5';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi } from '../lib/ui.js?v=20261226-5';
-import { store, hariIni, muatTahun, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261226-5';
-import { app, kerjakan, tanggalInput, batasDepan, tahunKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261226-5';
-import { KANTONG, POS, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, kewajibanBulan, saldo, terkunci, bulanTutup, totalGaji } from '../lib/logic.js?v=20261226-5';
-import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261226-5';
+import { alamatNama, html, ikon, rp, tglPendek, namaBulan, rangkumBulan, waktuWIB, bulanDari, tambahBulan } from '../lib/util.js?v=20261226-6';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi } from '../lib/ui.js?v=20261226-6';
+import { store, hariIni, muatTahun, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261226-6';
+import { app, kerjakan, tanggalInput, batasDepan, tahunKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261226-6';
+import { KANTONG, POS, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, kewajibanBulan, saldo, terkunci, bulanTutup, totalGaji } from '../lib/logic.js?v=20261226-6';
+import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261226-6';
 
 const v = { tahun: null, bulan: '', kantong: '', urut: '', tampil: 50 };
 const KATEGORI = ['Gaji Keamanan', 'Lampu Jalan', 'Fasum', 'Kebersihan', 'Acara Warga', 'Sosial', 'Donasi', 'Operasional Ronda', 'Administrasi', 'Lainnya'];

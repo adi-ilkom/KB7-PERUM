@@ -1,5 +1,5 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261226-5';
+import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261226-6';
 
 export const KANTONG = {
   kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },
@@ -286,15 +286,35 @@ export function rekapMalam(db, petugas) {
   const total = kompensasi.reduce((a, p) => a + p.nominal, 0), sama = new Set(kompensasi.map((p) => p.nominal)).size < 2, tarif = kompensasi[0]?.nominal ?? db.settings.kompensasi_ronda;
   return { jumlah, belum: petugas.filter((p) => !p.status).length, kompensasi, total, rumus: sama ? `${kompensasi.length} × ${rp(tarif)}` : `${kompensasi.length} warga`, diterima: kompensasi.reduce((a, p) => a + (p.setoran?.status === DITERIMA ? p.nominal : 0), 0) };
 }
+/**
+ * Rekap satu tahun per orang, apa pun regunya: susunan regu diacak tiap periode, jadi tidak dipakai di sini.
+ * Jatah (total) = semua absensi yang tercatat. Urutan: punya jatah, % hadir, jumlah hadir, alfa paling sedikit, abjad.
+ * Yang % hadir, jumlah hadir, dan alfanya sama persis berbagi peringkat (1, 1, 3); tanpa jatah peringkatnya null.
+ */
 export function rekapRonda(db, tahun) {
-  const kosong = () => ({ total: 0, ...Object.fromEntries(STATUS_RONDA.map((s) => [s, 0])) }), absen = db.absensi.filter((a) => a.tanggal.startsWith(tahun));
-  const grup = Object.fromEntries([...new Set([...daftarGrup(db), ...absen.map((a) => a.grup)])].sort().map((g) => [g, kosong()])); const orang = new Map();
-  for (const a of db.anggota) if (a.aktif && ikutRonda(a)) orang.set(a.id, { nama: a.nama, grup: a.grup, ketua: a.is_ketua, urutan: a.urutan, warga: a.warga, ...kosong() });
+  const kosong = () => ({ total: 0, ...Object.fromEntries(STATUS_RONDA.map((s) => [s, 0])) }), absen = db.absensi.filter((a) => a.tanggal.startsWith(tahun)), semua = kosong();
+  const bulan = Array.from({ length: 12 }, () => ({ ...kosong(), malam: new Set() })), punya = new Map(db.anggota.map((a) => [a.id, a])), orang = new Map();
+  const tambah = (id, a) => orang.set(id, { nama: a.nama, warga: a.warga || null, ...kosong() });
+  for (const a of db.anggota) if (a.aktif && ikutRonda(a)) tambah(a.id, a);
   for (const a of absen) {
-    if (!orang.has(a.anggota_id)) orang.set(a.anggota_id, { nama: a.nama, grup: a.grup, urutan: 99, ...kosong() });
-    for (const r of [grup[a.grup], orang.get(a.anggota_id)]) { r.total++; r[a.status]++; }
+    if (!orang.has(a.anggota_id)) tambah(a.anggota_id, punya.get(a.anggota_id) || a);
+    const b = bulan[a.tanggal.slice(5, 7) - 1]; b.malam.add(a.tanggal);
+    for (const r of [semua, b, orang.get(a.anggota_id)]) { r.total++; r[a.status]++; }
   }
-  return { grup, orang: [...orang.values()].sort((a, b) => a.grup.localeCompare(b.grup) || !!b.ketua - !!a.ketua || a.urutan - b.urutan) };
+  const daftar = [...orang.values()], jatahMaks = Math.max(0, ...daftar.map((o) => o.total)), rasio = (o) => o.total ? o.Hadir / o.total : -1;
+  daftar.sort((a, b) => rasio(b) - rasio(a) || b.Hadir - a.Hadir || a.Alfa - b.Alfa || a.nama.localeCompare(b.nama, 'id'));
+  daftar.forEach((o, i) => {
+    const s = daftar[i - 1]; o.lencana = lencanaRonda(o, jatahMaks);
+    o.peringkat = !o.total ? null : s && rasio(s) === rasio(o) && s.Hadir === o.Hadir && s.Alfa === o.Alfa ? s.peringkat : i + 1;
+  });
+  return { ...semua, bulan: bulan.map((b) => ({ ...b, malam: b.malam.size })), malam: new Set(absen.map((a) => a.tanggal)).size, orang: daftar, papan: daftar.filter((o) => o.peringkat && o.peringkat <= 3 && o.Hadir) };
 }
+/** Hanya lencana positif. Hadir 1 dari 1 belum Teladan bila sudah ada warga yang jatahnya 2 atau lebih. */
+function lencanaRonda(o, jatahMaks) {
+  if (!o.total || o.Alfa || o.Hadir / o.total < .8) return '';
+  return o.Hadir === o.total && (o.Hadir >= 2 || jatahMaks === 1) ? 'Teladan' : 'Rajin';
+}
+export const SYARAT_LENCANA = [['Teladan', 'hadir 100% tanpa Alfa, minimal 2 kali hadir (atau 1 kali bila jatah terbanyak tahun itu masih 1).'], ['Rajin', 'hadir minimal 80% tanpa Alfa.']];
+export const KET_JATAH = 'Jatah = semua jadwal ronda yang tercatat: Hadir + Kompensasi + Sakit + Izin Kerja + Alfa. % Hadir = Hadir dibagi Jatah.';
 export const persen = (r) => r.total ? Math.round(r.Hadir / r.total * 100) : null;
 export { akhirBulan };
