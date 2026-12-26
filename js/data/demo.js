@@ -1,12 +1,13 @@
 // Backend lokal dengan aturan yang sama seperti RPC di supabase/schema.sql. Dipakai dua kali:
 // Mode Preview (tersimpan di localStorage) dan Mode Uji Coba (tersimpan di sessionStorage tab itu, lihat views/uji.js).
-import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261227-9';
-import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, liburPada, malamTunda, jadwalIkut, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR } from '../lib/logic.js?v=20261227-9';
-import { namaTema } from '../lib/tema.js?v=20261227-9';
-import { MAKS_SAPAAN, rapiSapaan } from '../lib/sapaan.js?v=20261227-9';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261227-9';
-import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261227-9';
-import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261227-9';
+import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261227-11';
+import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, liburPada, malamTunda, jadwalIkut, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR } from '../lib/logic.js?v=20261227-11';
+import { namaTema } from '../lib/tema.js?v=20261227-11';
+import { MAKS_SAPAAN, rapiSapaan } from '../lib/sapaan.js?v=20261227-11';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261227-11';
+import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261227-11';
+import { PENGELOLA_PBB, MAKS_PDF } from '../lib/pbb.js?v=20261227-11';
+import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261227-11';
 
 const KUNCI = 'kb7c_demo_v4', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
@@ -20,9 +21,17 @@ export async function buat(uji) {
   let db = uji?.db || null;
   if (!uji) try { db = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* data rusak: buat ulang */ }
   const simpan = () => uji ? uji.simpan(db) : localStorage.setItem(KUNCI, JSON.stringify(db));
-  const seed = async () => { db = (await import('../demo/seed.js?v=20261227-9')).buatSeed(hariIni()); simpan(); };
+  const seed = async () => { db = (await import('../demo/seed.js?v=20261227-11')).buatSeed(hariIni()); simpan(); };
   if (!db?.settings) await seed(); lengkapiIpl(lengkapiRonda(db));
-  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, tema_warna: 'biru', sapaan_aktif: false, sapaan_teks: '', ...db.settings }; db.struktur ||= (await import('../demo/seed.js?v=20261227-9')).contohStruktur(); }; await isiStruktur();
+  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, tema_warna: 'biru', sapaan_aktif: false, sapaan_teks: '', ...db.settings }; db.struktur ||= (await import('../demo/seed.js?v=20261227-11')).contohStruktur(); }; await isiStruktur();
+
+  // Berkas PDF hanya di memori. Setelah halaman dimuat ulang berkasnya hilang, jadi dokumennya kembali ke contoh; null = sudah dihapus.
+  const berkas = new Map();
+  const contohPbb = async () => {
+    if (db.dokumen_pbb === null) return;
+    const { contohPdf, NAMA_CONTOH } = await import('../demo/contoh-pbb.js?v=20261227-11'), f = contohPdf(), file_path = '00000000-0000-4000-8000-000000000000.pdf'; berkas.set(file_path, f);
+    db.dokumen_pbb = { file_path, file_name: NAMA_CONTOH, file_size: f.size, judul: '', catatan: 'Dokumen contoh. Semua nama dan nomornya fiktif.', updated_at: kini().toISOString(), updated_by: '' };
+  }; await contohPbb();
 
   let sesi = uji?.sesi || null; if (!uji) try { sesi = JSON.parse(sessionStorage.getItem(KUNCI_SESI)); } catch { /* abaikan */ }
   const setSesi = (s) => { sesi = s; if (uji) return; s ? sessionStorage.setItem(KUNCI_SESI, JSON.stringify(s)) : sessionStorage.removeItem(KUNCI_SESI); };
@@ -348,19 +357,29 @@ export async function buat(uji) {
     /** Angka simulasi: jumlah barisnya sungguhan, ukurannya perkiraan. Padanan public.get_kapasitas_database_admin. */
     get_kapasitas_database_admin() {
       wajib('master_admin'); const MB = 1048576, meter = (terpakai, batas) => ({ terpakai, batas, sisa: Math.max(0, batas - terpakai), persen: Math.round(terpakai / batas * 1e4) / 100 });
-      const isi = { warga: db.warga, ipl_pembayaran: db.ipl, rincian_ipl: db.rincian_ipl, transaksi: db.transaksi, kewajiban: db.kewajiban, tutup_buku: db.tutup_buku, ronda_anggota: db.anggota, ronda_jadwal: db.jadwal, ronda_absensi: db.absensi, ronda_malam: db.ronda_malam, ronda_setoran: db.setoran, kegiatan: db.kegiatan, video: db.video, struktur_pengurus: db.struktur, profiles: db.staff, audit_logs: db.audit, settings: Object.keys(db.settings) };
+      const isi = { warga: db.warga, ipl_pembayaran: db.ipl, rincian_ipl: db.rincian_ipl, transaksi: db.transaksi, kewajiban: db.kewajiban, tutup_buku: db.tutup_buku, ronda_anggota: db.anggota, ronda_jadwal: db.jadwal, ronda_absensi: db.absensi, ronda_malam: db.ronda_malam, ronda_setoran: db.setoran, kegiatan: db.kegiatan, video: db.video, struktur_pengurus: db.struktur, dokumen_pbb: db.dokumen_pbb ? [db.dokumen_pbb] : [], profiles: db.staff, audit_logs: db.audit, settings: Object.keys(db.settings) };
       const tabel = Object.entries(isi).map(([nama, d]) => ({ tabel: nama, baris: d.length, ukuran: (4 + Math.ceil(d.length * 420 / 8192)) * 8192 })).sort((a, b) => b.ukuran - a.ukuran || (a.tabel < b.tabel ? -1 : 1)), portal = tabel.reduce((a, t) => a + t.ukuran, 0), sistem = Math.round(27.4 * MB);
       return { database: { ...meter(portal + sistem, 500 * MB), portal, sistem }, storage: { ...meter(Math.round(3.2 * MB), 1024 * MB), jumlah_file: 14, terbaca: true }, tabel, waktu: kini().toISOString() };
     },
     /** Padanan public.ekspor_backup_penuh. Ditandai bukan data asli, jadi ditolak alat/pulihkan-dari-json.py. */
     ekspor_backup_penuh() {
-      wajib('master_admin'); const { ipl, anggota, absensi, setoran, jadwal, struktur, poster, settings, staff, audit, warga, rincian_ipl, transaksi, kewajiban, tutup_buku, ronda_malam, kegiatan, video } = db;
+      wajib('master_admin'); const { ipl, anggota, absensi, setoran, jadwal, struktur, poster, settings, staff, audit, warga, rincian_ipl, transaksi, kewajiban, tutup_buku, ronda_malam, kegiatan, video, dokumen_pbb } = db;
       const tabel = { warga, ipl_pembayaran: ipl, rincian_ipl, transaksi, kewajiban, tutup_buku, ronda_anggota: anggota, ronda_jadwal: jadwal, ronda_absensi: absensi, ronda_malam, ronda_setoran: setoran, ronda_poster: poster ? [{ id: true, isi: poster }] : [],
-        struktur_pengurus: struktur, kegiatan, video, settings: Object.entries(settings).map(([kunci, nilai]) => ({ kunci, nilai })), audit_logs: audit };
-      return structuredClone({ format: 'blokc-backup-penuh', versi: 2, skema: '2026-12-26', sumber: uji ? 'uji-coba' : 'preview', diekspor_pada: kini().toISOString(), daftar_tabel: Object.keys(tabel), tabel,
+        struktur_pengurus: struktur, dokumen_pbb: dokumen_pbb ? [{ id: true, ...dokumen_pbb }] : [], kegiatan, video, settings: Object.entries(settings).map(([kunci, nilai]) => ({ kunci, nilai })), audit_logs: audit };
+      return structuredClone({ format: 'blokc-backup-penuh', versi: 2, skema: '2026-12-27', sumber: uji ? 'uji-coba' : 'preview', diekspor_pada: kini().toISOString(), daftar_tabel: Object.keys(tabel), tabel,
         akun_pengurus: staff.map((a) => ({ username: a.username, nama: a.nama, peran: a.peran, izin: a.permissions ?? null })),
         sequence: { kuitansi_seq: { nilai: Math.max(1, db.noKuitansi), terpakai: db.noKuitansi > 0 }, audit_logs_id_seq: { nilai: audit.at(-1)?.id || 1, terpakai: audit.length > 0 } } });
     },
+    /** Padanan public.simpan_dokumen_pbb dan public.hapus_dokumen_pbb. */
+    simpan_dokumen_pbb({ p }) {
+      wajib(...PENGELOLA_PBB); const lama = db.dokumen_pbb, isi = { judul: teks(p.judul).replace(/\s+/g, ' '), catatan: teks(p.catatan), updated_at: kini().toISOString(), updated_by: oleh() };
+      if (isi.judul.length > 100) gagal('Judul maksimal 100 huruf.'); if (isi.catatan.length > 300) gagal('Catatan maksimal 300 huruf.');
+      if (!p.file_path) { if (!lama) gagal('Pilih file PDF terlebih dahulu.'); const d = beda(lama, isi, { judul: 'Judul', catatan: 'Catatan' }); if (d) { Object.assign(lama, isi); catat('Ubah', 'Data PBB', d); } return null; }
+      const f = berkas.get(p.file_path) || gagal('File PDF belum sampai di penyimpanan. Coba unggah lagi.'), nama = teks(p.file_name); if (!/\.pdf$/i.test(nama)) gagal('File harus berformat PDF (.pdf).');
+      db.dokumen_pbb = { file_path: p.file_path, file_name: nama, file_size: f.size, ...isi };
+      catat(lama ? 'Ubah' : 'Tambah', 'Data PBB', lama ? `Dokumen diganti: ${lama.file_name} → ${nama}` : `Dokumen diunggah: ${nama}`); return lama?.file_path ?? null;
+    },
+    hapus_dokumen_pbb() { wajib(...PENGELOLA_PBB); const lama = db.dokumen_pbb || gagal('Dokumen sudah dihapus.'); db.dokumen_pbb = null; catat('Hapus', 'Data PBB', `Dokumen dihapus: ${lama.file_name}`); return lama.file_path; },
     ganti_pin({ p_pin }) { wajib('master_admin'); if (!/^\d{6}$/.test(p_pin)) gagal('PIN harus 6 angka.'); if (p_pin === '123456') gagal('Gunakan PIN selain 123456.'); db.pin = p_pin; catat('Ubah', 'Keamanan', 'PIN Warga diganti; semua sesi warga diakhiri'); },
     admin_buat_staff({ p_username, p_nama, p_jabatan, p_permissions, p_password }) {
       wajib('master_admin'); const u = teks(p_username).toLowerCase(), jabatan = rapiJabatan(p_jabatan), permissions = rapiIzin(p_permissions);
@@ -383,7 +402,7 @@ export async function buat(uji) {
   async function lengkap() {
       if (!sesi || akun().aktif === false) return { ok: false };
       const d = structuredClone(db), izin = sesi.peran === 'warga' ? [] : izinAkun(akun());
-      delete d.pin; delete d.audit;
+      delete d.pin; delete d.audit; delete d.dokumen_pbb;
       if (!izin.some((k) => k === 'warga' || k === 'keuangan_ipl')) d.warga.forEach((w) => delete w.no_hp);
       d.staff = sesi.peran === 'master_admin' ? d.staff.map(({ password, ...s }) => s) : [];
       return { ...d, ok: true, peran: sesi.peran, nama: sesi.nama, jabatan: oleh(), izin, pin_bawaan: sesi.peran === 'master_admin' && db.pin === '123456' };
@@ -401,11 +420,18 @@ export async function buat(uji) {
     async audit(sebelum, batas) { return db.audit.filter((a) => (!sebelum || a.id < sebelum) && (sesi?.peran !== 'warga' || a.modul !== 'Keamanan')).reverse().slice(0, batas); },
     /** Padanan public.ambil_sapaan_momen. */
     async sapaan() { const { sapaan_aktif: aktif, sapaan_teks: teks } = db.settings; return { aktif: aktif === true && !!teks, teks: aktif === true ? teks : '' }; },
+    /** Tiruan bucket Storage, dengan batas peran, jenis, dan ukuran yang sama. */
+    pbb: {
+      baca: async () => { if (!sesi) return { ok: false }; const { updated_by, ...dokumen } = db.dokumen_pbb || {}; return { ok: true, dokumen: db.dokumen_pbb && dokumen, sisa: PENGELOLA_PBB.includes(sesi.peran) ? [...berkas.keys()].filter((k) => k !== db.dokumen_pbb?.file_path) : [] }; },
+      berkas: async (path) => path === db.dokumen_pbb?.file_path && berkas.get(path) || gagal('File PDF tidak ditemukan di penyimpanan. Coba lagi, atau minta pengurus mengunggahnya ulang.'),
+      async unggah(path, f) { wajib(...PENGELOLA_PBB); if (f.type !== 'application/pdf') gagal('File harus berformat PDF (.pdf).'); if (f.size > MAKS_PDF) gagal('Ukuran file PDF maksimal 5 MB.'); berkas.set(path, f); },
+      async buang(daftar) { wajib(...PENGELOLA_PBB); for (const p of daftar) if (p === db.dokumen_pbb?.file_path || !berkas.delete(p)) gagal('File lama belum terhapus.'); },
+    },
     async masukPin(pin) { if (pin !== db.pin) gagal('PIN salah. Tanyakan PIN terbaru kepada pengurus.'); setSesi({ peran: 'warga', nama: '' }); },
     async masukStaff(user, password) { const u = user.trim().toLowerCase().split('@')[0], a = db.staff.find((x) => x.username === u && x.password === password && x.aktif) || gagal('Username atau password salah.'); setSesi({ peran: a.peran, nama: a.nama, username: a.username }); },
     async keluar() { setSesi(null); },
     /** Mode Uji Coba: ganti sudut pandang tanpa login ulang. */
     sudut(s) { sesi = s; },
-    async reset() { await seed(); await isiStruktur(); },
+    async reset() { await seed(); await isiStruktur(); await contohPbb(); },
   };
 }

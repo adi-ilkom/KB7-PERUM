@@ -1,10 +1,10 @@
 // Kartu Kapasitas Server di Pengaturan. Hanya Master Admin; server memeriksa ulang di get_kapasitas_database_admin.
-import { html, ikon, waktuWIB } from '../lib/util.js?v=20261227-9';
-import { store, rpc, muatData, adalahAdmin } from '../data/store.js?v=20261227-9';
-import { app } from '../lib/app.js?v=20261227-9';
+import { html, ikon, waktuWIB } from '../lib/util.js?v=20261227-11';
+import { store, rpc, muatData, adalahAdmin } from '../data/store.js?v=20261227-11';
+import { app } from '../lib/app.js?v=20261227-11';
 
 const NAMA = { warga: 'Data Warga', ipl_pembayaran: 'Pembayaran IPL', rincian_ipl: 'Rincian Tarif IPL', transaksi: 'Transaksi Keuangan', kewajiban: 'Kewajiban Rutin', tutup_buku: 'Tutup Buku', ronda_anggota: 'Anggota Ronda', ronda_jadwal: 'Jadwal Ronda', ronda_poster: 'Poster Jadwal Ronda',
-  ronda_absensi: 'Absensi Ronda', ronda_malam: 'Catatan Malam Ronda', ronda_setoran: 'Kompensasi Ronda', kegiatan: 'Kegiatan & Pengumuman', video: 'Dokumentasi Video', struktur_pengurus: 'Struktur Pengurus', profiles: 'Akun Pengurus', audit_logs: 'Riwayat Perubahan', settings: 'Pengaturan' };
+  ronda_absensi: 'Absensi Ronda', ronda_malam: 'Catatan Malam Ronda', ronda_setoran: 'Kompensasi Ronda', kegiatan: 'Kegiatan & Pengumuman', video: 'Dokumentasi Video', struktur_pengurus: 'Struktur Pengurus', dokumen_pbb: 'Dokumen PBB', profiles: 'Akun Pengurus', audit_logs: 'Riwayat Perubahan', settings: 'Pengaturan' };
 const kosong = () => ({ sumber: store.backend, data: null, galat: '', takAda: false, memuat: false });
 let v = { sumber: null }, buka = false;
 

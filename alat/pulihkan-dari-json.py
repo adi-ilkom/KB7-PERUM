@@ -16,7 +16,9 @@ HASIL = Path(__file__).resolve().parent.parent / 'supabase'
 FORMAT, VERSI = 'blokc-backup-penuh', (1, 2)   # versi 1: akun masih di tabel.profiles
 # Tabel baru wajib ditambahkan di TABEL, HAPUS, dan ISI. Backup yang memuat tabel di luar daftar ini ditolak, supaya tidak ada yang hilang diam-diam.
 TABEL = ['settings', 'warga', 'rincian_ipl', 'ipl_pembayaran', 'kewajiban', 'transaksi', 'tutup_buku', 'ronda_anggota', 'ronda_jadwal',
-         'ronda_absensi', 'ronda_malam', 'ronda_setoran', 'ronda_poster', 'struktur_pengurus', 'kegiatan', 'video', 'audit_logs']
+         'ronda_absensi', 'ronda_malam', 'ronda_setoran', 'ronda_poster', 'struktur_pengurus', 'dokumen_pbb', 'kegiatan', 'video', 'audit_logs']
+# Tabel yang belum ada saat backup lama dibuat: dianggap kosong. Berkas PDF Data PBB tidak ikut di JSON, jadi perlu diunggah ulang.
+TABEL_SUSULAN = ['dokumen_pbb']
 # SQL Editor Supabase membatasi ukuran satu kali Run (sekitar 1 MB, termasuk tanda kutip yang digandakan browser).
 MAKS_BAGIAN, POTONG = 550_000, 40_000
 
@@ -25,6 +27,7 @@ HAPUS = '''
   delete from public.audit_logs;
   delete from public.video;
   delete from public.kegiatan;
+  delete from public.dokumen_pbb;
   delete from public.struktur_pengurus;
   delete from public.ronda_poster;
   delete from public.ronda_setoran;   -- merujuk ronda_absensi
@@ -57,6 +60,7 @@ ISI = {
     'ronda_setoran': "insert into public.ronda_setoran (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_setoran, d #> '{tabel,ronda_setoran}');",
     'ronda_poster': "insert into public.ronda_poster (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_poster, d #> '{tabel,ronda_poster}');",
     'struktur_pengurus': "insert into public.struktur_pengurus (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.struktur_pengurus, d #> '{tabel,struktur_pengurus}');",
+    'dokumen_pbb': "insert into public.dokumen_pbb (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.dokumen_pbb, d #> '{tabel,dokumen_pbb}');",
     'kegiatan': "insert into public.kegiatan (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.kegiatan, d #> '{tabel,kegiatan}');",
     'video': "insert into public.video (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.video, d #> '{tabel,video}');",
     'audit_logs': "insert into public.audit_logs (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.audit_logs, d #> '{tabel,audit_logs}');",
@@ -124,6 +128,9 @@ def baca(berkas):
         berhenti(f'Versi backup {d.get("versi")} tidak dikenal skrip ini. Pakai alat/ dari versi portal yang sama.')
     if d.get('sumber') != 'supabase':
         berhenti('File ini berasal dari Mode Uji Coba atau Mode Preview, bukan data asli.')
+    for t in TABEL_SUSULAN:
+        if t not in d.get('daftar_tabel', []) and isinstance(d.get('tabel'), dict):
+            d['tabel'].setdefault(t, [])
     kurang = [t for t in TABEL if not isinstance(d.get('tabel', {}).get(t), list)]
     if kurang or 'kuitansi_seq' not in d.get('sequence', {}):
         berhenti('Isi backup tidak lengkap: ' + (', '.join(kurang) or 'nomor kuitansi'))

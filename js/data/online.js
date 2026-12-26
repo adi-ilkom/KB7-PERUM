@@ -1,21 +1,24 @@
 // Backend Supabase. Semua tulis lewat RPC. Baca: get_portal_ringkas (tahun berjalan) dan get_data_tahun (tahun yang
 // dipilih). get_portal_data mengirim semua tahun, jadi hanya untuk Backup Excel dan salinan Mode Uji Coba.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261227-9';
-import { muat } from '../lib/cdn.js?v=20261227-9';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261227-9';
-import { hariIniWIB } from '../lib/util.js?v=20261227-9';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261227-11';
+import { muat } from '../lib/cdn.js?v=20261227-11';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261227-11';
+import { hariIniWIB } from '../lib/util.js?v=20261227-11';
 
-const KUNCI = 'kb7c_token_warga';
+const KUNCI = 'kb7c_token_warga', BUCKET = 'dokumen-pbb';
 let dikunci = false;   // Mode Uji Coba aktif di halaman ini
 /** Batas menunggu jawaban server: singkat untuk menyimpan dan masuk, lebih longgar untuk membaca. */
 const BATAS_TULIS = 20000, BATAS_BACA = 45000, BATAS_SEMUA = 90000;
-const batas = (url) => /\/rpc\/(get_portal_data|ekspor_)/.test(url) ? BATAS_SEMUA : /\/rpc\/get_/.test(url) ? BATAS_BACA : BATAS_TULIS;
+const batas = (url) => /\/storage\/v1\//.test(url) ? BATAS_SEMUA : /\/rpc\/(get_portal_data|ekspor_)/.test(url) ? BATAS_SEMUA : /\/rpc\/get_/.test(url) ? BATAS_BACA : BATAS_TULIS;
 /** fetch dengan batas waktu, dipakai semua permintaan Supabase termasuk penyegaran sesi. */
 async function ambil(url, opsi = {}) {
   if (dikunci) throw new TypeError('Failed to fetch');   // Mode Uji Coba: penyegaran sesi otomatis pun tidak boleh keluar
   const c = new AbortController(); let habis = false;
   // Pewaktu sengaja tidak dihentikan setelah kepala jawaban tiba, supaya isi yang macet juga terputus.
   setTimeout(() => { habis = true; c.abort(); }, batas(String(url?.url || url)));
+  // Warga tidak punya akun Supabase. Tokennya diperiksa policy Storage lewat header ini (public.boleh_baca_pbb).
+  const warga = /\/storage\/v1\//.test(String(url?.url || url)) && localStorage.getItem(KUNCI);
+  if (warga) { const h = new Headers(opsi.headers); h.set('x-token-warga', warga); opsi = { ...opsi, headers: h }; }
   opsi.signal?.addEventListener('abort', () => c.abort());
   try { return await fetch(url, { ...opsi, signal: c.signal }); } catch (e) { throw habis ? new Error('BATAS_WAKTU') : e; }
 }
@@ -39,6 +42,15 @@ const terjemah = (e) => {
   if (/too many|rate limit/i.test(m)) return 'Terlalu banyak percobaan. Coba lagi beberapa menit.';
   return KODE[e?.code] || 'Server tidak bisa memproses permintaan ini. Coba lagi. Bila terus berulang, hubungi pengurus.';
 };
+/** Galat Storage tidak punya kode seperti database, jadi dikenali dari pesannya. */
+const galatBerkas = (e, umum) => {
+  const m = e?.message || '';
+  if (/bucket not found/i.test(m)) return 'Penyimpanan belum disiapkan. Jalankan migrasi-dokumen-pbb.sql di SQL Editor Supabase.';
+  if (/row-level security|unauthorized/i.test(m)) return KODE[42501];
+  if (/maximum allowed size|too large/i.test(m)) return 'Ukuran file PDF maksimal 5 MB.';
+  if (/mime type/i.test(m)) return 'File harus berformat PDF (.pdf).';
+  return PUTUS.test(m) || /JWT/i.test(m) ? terjemah(e) : umum;
+};
 export async function buat() {
   await muat('supabase');
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: ambil } });
@@ -52,6 +64,7 @@ export async function buat() {
     if (error && status === 401 && !(await sb.auth.refreshSession()).error) ({ data, error, status } = await sb.rpc(nama, args));
     if (error) throw Object.assign(new Error(terjemah(error)), { status, takAda: error.code === 'PGRST202', takPasti: tulis && (PUTUS.test(error.message || '') || status >= 502) }); return data; };
   const token = () => localStorage.getItem(KUNCI);
+  const gudang = () => { if (dikunci) throw new Error('Mode Uji Coba aktif: tidak ada yang dikirim ke Supabase.'); return sb.storage.from(BUCKET); };
   return {
     online: true,
     rpc: panggil,
@@ -80,6 +93,20 @@ export async function buat() {
     audit: (sebelum, batas) => panggil('get_audit_logs', { p_token: token(), p_sebelum: sebelum, p_batas: batas }),
     /** Pita Sapaan Momen untuk Halaman Masuk; satu-satunya bacaan tanpa sesi. */
     sapaan: () => panggil('ambil_sapaan_momen'),
+    /** Dokumen PBB: keterangannya lewat RPC, berkasnya di Storage. */
+    pbb: {
+      baca: () => panggil('get_dokumen_pbb', { p_token: token() }),
+      async berkas(path) {
+        const { data, error } = await gudang().download(path);
+        if (error) throw new Error(galatBerkas(error, 'File PDF tidak ditemukan di penyimpanan. Coba lagi, atau minta pengurus mengunggahnya ulang.'));
+        return data;
+      },
+      async unggah(path, file) {
+        const { error } = await gudang().upload(path, file, { contentType: 'application/pdf', upsert: false });
+        if (error) throw new Error(galatBerkas(error, 'File PDF gagal diunggah. Coba lagi sebentar.'));
+      },
+      async buang(daftar) { const { data, error } = await gudang().remove(daftar); if (error || data.length < daftar.length) throw new Error('File lama belum terhapus.'); },
+    },
     async masukPin(pin) {
       // PIN bawaan tertulis di repositori publik, jadi tidak boleh membuka data asli.
       if (pin === '123456') throw new Error('PIN bawaan tidak berlaku. Tanyakan PIN terbaru kepada pengurus.');
