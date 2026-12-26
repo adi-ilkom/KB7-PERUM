@@ -1,25 +1,27 @@
-import { html, ikon, tgl } from './lib/util.js?v=20261227-1';
-import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261227-1';
-import { tambal } from './lib/tambal.js?v=20261227-1';
-import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261227-1';
-import { jam, jalankanJam } from './lib/jam.js?v=20261227-1';
-import { tombolTema, gantiTema, warnaStatus, sinkronWarna } from './lib/tema.js?v=20261227-1';
-import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261227-1';
-import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261227-1';
-import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261227-1';
-import { pitaUji, tombolUji, aksiUji, adaUji, pulihkanUji } from './views/uji.js?v=20261227-1';
-import gerbang from './views/gerbang.js?v=20261227-1';
-import beranda from './views/beranda.js?v=20261227-1';
-import keuangan from './views/keuangan.js?v=20261227-1';
-import ipl from './views/ipl.js?v=20261227-1';
-import warga from './views/warga.js?v=20261227-1';
-import ronda from './views/ronda.js?v=20261227-1';
-import struktur from './views/struktur.js?v=20261227-1';
-import kegiatan from './views/kegiatan.js?v=20261227-1';
-import dokumentasi from './views/dokumentasi.js?v=20261227-1';
-import pembayaran from './views/pembayaran.js?v=20261227-1';
-import riwayat from './views/riwayat.js?v=20261227-1';
-import pengaturan from './views/pengaturan.js?v=20261227-1';
+import { html, ikon, tgl } from './lib/util.js?v=20261227-3';
+import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261227-3';
+import { tambal } from './lib/tambal.js?v=20261227-3';
+import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261227-3';
+import { jam, jalankanJam } from './lib/jam.js?v=20261227-3';
+import { tombolTema, gantiTema, warnaStatus, sinkronWarna } from './lib/tema.js?v=20261227-3';
+import { sinkronSapaan, isiSapaan, segarkanSapaan, tungguSapaan } from './lib/sapaan.js?v=20261227-3';
+import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261227-3';
+import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261227-3';
+import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, bolehKeuangan, adalahAdmin } from './data/store.js?v=20261227-3';
+import { pitaUji, tombolUji, aksiUji, adaUji, pulihkanUji } from './views/uji.js?v=20261227-3';
+import gerbang from './views/gerbang.js?v=20261227-3';
+import beranda from './views/beranda.js?v=20261227-3';
+import keuangan from './views/keuangan.js?v=20261227-3';
+import ipl from './views/ipl.js?v=20261227-3';
+import warga from './views/warga.js?v=20261227-3';
+import ronda from './views/ronda.js?v=20261227-3';
+import struktur from './views/struktur.js?v=20261227-3';
+import kegiatan from './views/kegiatan.js?v=20261227-3';
+import dokumentasi from './views/dokumentasi.js?v=20261227-3';
+import pembayaran from './views/pembayaran.js?v=20261227-3';
+import riwayat from './views/riwayat.js?v=20261227-3';
+import pengaturan from './views/pengaturan.js?v=20261227-3';
+import { lepasSapaan } from './views/sapaan-momen.js?v=20261227-3';
 
 const RUTE = { beranda, ipl, keuangan, ronda, warga, struktur, kegiatan, dokumentasi, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['struktur', 'Struktur Pengurus', 'network'], ['kegiatan', 'Kegiatan', 'megaphone'], ['dokumentasi', 'Dokumentasi', 'camera'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
@@ -71,14 +73,14 @@ function gambar() {
   const gulir = Object.fromEntries([...akar.querySelectorAll('[data-gulir]')].map((e) => [e.dataset.gulir, [e.scrollLeft, e.scrollTop]]));
   store.perlu.clear(); gantiTahun();
   if (!store.db) { tampil = gerbang; tambal(akar, html`${pita()}${gerbang.render()}`); } else {
-    const { r, sub } = jalur(); tampil = RUTE[r]; sinkronWarna(store.db.settings.tema_warna, store.uji, r === 'pengaturan');
+    const { r, sub } = jalur(); tampil = RUTE[r]; sinkronWarna(store.db.settings.tema_warna, store.uji, r === 'pengaturan'); sinkronSapaan(store.db.settings, store.uji); if (r !== 'pengaturan') lepasSapaan();
     const bawah = MENU.slice(0, 4).map(([a, b, c]) => [a, b === 'IPL Warga' ? 'IPL' : b, c]);
     tambal(akar, html`${pita()}${kopCetak()}<header class="atas">${pitaUji()}<div class="atas-isi"><img src="assets/logo-blok-c.png" alt="Logo Blok C" width="42" height="42"><div><strong>Kutabumi 7 Astina Blok C</strong><small>RT 002 / RW 016, Sukatani, Rajeg</small></div>
       ${jam('jam-atas')}${tombolTema()}<button type="button" class="tombol-ikon khusus-hp" data-act="menu" aria-label="Buka menu">${ikon('menu')}</button></div></header>
       <div class="rangka"><aside class="sisi">${menu(r)}</aside><div><main class="utama ${['ipl', 'keuangan'].includes(r) && 'rapat'}" id="utama" tabindex="-1">${isiHalaman(sub)}</main><footer class="kaki">${kredit()} <span class="whitespace-nowrap">• ${tautanTentang()}</span></footer>${kakiCetak()}</div></div>
       <nav class="bawah" aria-label="Navigasi bawah">${bawah.map(([a, l, i]) => html`<a href="#/${a}" ${a === r && html`aria-current="page"`}>${ikon(i, 'w-6 h-6')}${l}</a>`)}<button type="button" data-act="menu">${ikon('menu', 'w-6 h-6')}Menu</button></nav>`);
   }
-  kunciLayar(!store.db); warnaStatus(); gambarIkon(akar); ukurKepala(); jalankanJam(jamBerubah); tampil.setelah?.(akar);
+  isiSapaan(akar); kunciLayar(!store.db); warnaStatus(); gambarIkon(akar); ukurKepala(); jalankanJam(jamBerubah); tampil.setelah?.(akar);
   const tab = akar.querySelector('.subtab [aria-current]'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;
   for (const e of akar.querySelectorAll('[data-gulir]')) if (gulir[e.dataset.gulir] != null) [e.scrollLeft, e.scrollTop] = gulir[e.dataset.gulir];
   if (fokus && document.activeElement !== f) { const e = document.getElementById(fokus[0]); if (!e?.matches('select')) e?.focus({ preventScroll: true }); if (fokus[1] != null) try { e.setSelectionRange(fokus[1], fokus[1]); } catch { /* bukan isian teks */ } }
@@ -108,6 +110,7 @@ window.addEventListener('hashchange', () => { document.querySelector('dialog[ope
 // Segarkan otomatis saat kembali ke aplikasi, kecuali ada formulir terbuka / absensi belum disimpan.
 let terakhir = Date.now();
 document.addEventListener('visibilitychange', async () => {
+  if (!document.hidden && store.backend && !store.db) segarkanSapaan(akar);   // halaman masuk yang dibiarkan terbuka
   if (document.hidden || !ONLINE || !store.db || Math.abs(Date.now() - terakhir) < 60000 || document.querySelector('dialog[open]') || tampil.kotor?.()) return;
   terakhir = Date.now(); try { await muatData(); gambar(); } catch { /* tetap tampilkan data terakhir */ }
 });
@@ -116,7 +119,7 @@ async function mulai() {
   const lanjutUji = adaUji(), jam = lanjutUji ? null : sinkronJam();   // tidak ditunggu: jam halaman masuk membetulkan diri begitu jawabannya tiba
   try {
     if (lanjutUji) await pulihkanUji(); else await mulaiStore();
-    if (await muatData() && !store.db.waktu) await jam; if (document.readyState === 'loading') await new Promise((ok) => document.addEventListener('DOMContentLoaded', ok)); gambar(); window.PORTAL?.siap?.(toast); } catch (e) {
+    if (!await muatData()) await tungguSapaan(akar); else if (!store.db.waktu) await jam; if (document.readyState === 'loading') await new Promise((ok) => document.addEventListener('DOMContentLoaded', ok)); gambar(); window.PORTAL?.siap?.(toast); } catch (e) {
     console.error(e);
     akar.innerHTML = html`<div class="memuat"><img src="assets/logo-blok-c.png" width="96" height="96" alt=""><p class="text-center px-6">${e.message}</p><button class="tombol tombol-utama" id="ulang">Coba lagi</button>${lanjutUji && html`<button class="tombol tombol-garis" id="lepas-uji">Keluar &amp; Reset Uji Coba</button>`}</div>`;
     document.getElementById('lepas-uji')?.addEventListener('click', aksiUji.ujiKeluar);

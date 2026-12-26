@@ -1,11 +1,12 @@
 // Backend lokal dengan aturan yang sama seperti RPC di supabase/schema.sql. Dipakai dua kali:
 // Mode Preview (tersimpan di localStorage) dan Mode Uji Coba (tersimpan di sessionStorage tab itu, lihat views/uji.js).
-import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261227-1';
-import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, liburPada, malamTunda, jadwalIkut, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR } from '../lib/logic.js?v=20261227-1';
-import { namaTema } from '../lib/tema.js?v=20261227-1';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261227-1';
-import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261227-1';
-import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261227-1';
+import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261227-3';
+import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, liburPada, malamTunda, jadwalIkut, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR } from '../lib/logic.js?v=20261227-3';
+import { namaTema } from '../lib/tema.js?v=20261227-3';
+import { MAKS_SAPAAN, rapiSapaan } from '../lib/sapaan.js?v=20261227-3';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261227-3';
+import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261227-3';
+import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261227-3';
 
 const KUNCI = 'kb7c_demo_v4', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
@@ -19,9 +20,9 @@ export async function buat(uji) {
   let db = uji?.db || null;
   if (!uji) try { db = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* data rusak: buat ulang */ }
   const simpan = () => uji ? uji.simpan(db) : localStorage.setItem(KUNCI, JSON.stringify(db));
-  const seed = async () => { db = (await import('../demo/seed.js?v=20261227-1')).buatSeed(hariIni()); simpan(); };
+  const seed = async () => { db = (await import('../demo/seed.js?v=20261227-3')).buatSeed(hariIni()); simpan(); };
   if (!db?.settings) await seed(); lengkapiIpl(lengkapiRonda(db));
-  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, tema_warna: 'biru', ...db.settings }; db.struktur ||= (await import('../demo/seed.js?v=20261227-1')).contohStruktur(); }; await isiStruktur();
+  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, tema_warna: 'biru', sapaan_aktif: false, sapaan_teks: '', ...db.settings }; db.struktur ||= (await import('../demo/seed.js?v=20261227-3')).contohStruktur(); }; await isiStruktur();
 
   let sesi = uji?.sesi || null; if (!uji) try { sesi = JSON.parse(sessionStorage.getItem(KUNCI_SESI)); } catch { /* abaikan */ }
   const setSesi = (s) => { sesi = s; if (uji) return; s ? sessionStorage.setItem(KUNCI_SESI, JSON.stringify(s)) : sessionStorage.removeItem(KUNCI_SESI); };
@@ -304,6 +305,15 @@ export async function buat(uji) {
       const lama = db.settings.tema_warna; if (lama === p_tema) return;
       db.settings = { ...db.settings, tema_warna: p_tema }; catat('Ubah', 'Tema Warna', `Tema portal: ${namaTema(lama)} → ${namaTema(p_tema)}`);
     },
+    /** Padanan public.simpan_sapaan_momen. */
+    simpan_sapaan_momen({ p_aktif, p_teks }) {
+      wajib('master_admin'); const isi = { sapaan_aktif: p_aktif, sapaan_teks: rapiSapaan(p_teks) }, lama = db.settings;
+      if (typeof p_aktif !== 'boolean') gagal('Status sapaan wajib dipilih: Aktif atau Nonaktif.');
+      if ([...isi.sapaan_teks].length > MAKS_SAPAAN) gagal('Teks sapaan maksimal 70 karakter.');
+      if (p_aktif && !isi.sapaan_teks) gagal('Teks sapaan masih kosong. Isi dulu teksnya, atau matikan sakelar.');
+      const rupa = (s) => ({ a: s.sapaan_aktif ? 'Aktif' : 'Nonaktif', t: s.sapaan_teks }), d = beda(rupa(lama), rupa(isi), { a: 'Status', t: 'Teks' }); if (!d) return;
+      db.settings = { ...lama, ...isi }; catat('Ubah', 'Sapaan Momen', d);
+    },
     /** Padanan public.simpan_struktur_pengurus, hapus_struktur_pengurus, dan urutkan_struktur_pengurus. */
     simpan_struktur_pengurus({ p }) {
       wajib('master_admin'); const rapi = (x) => teks(x).replace(/\s+/g, ' '), isi = { kelompok: rapi(p.kelompok), jabatan: rapi(p.jabatan), nama: rapi(p.nama), alamat: teks(p.alamat), keterangan: teks(p.keterangan) };
@@ -389,6 +399,8 @@ export async function buat(uji) {
     tahun: async (t) => isiTahun(await lengkap(), t),
     lengkap,
     async audit(sebelum, batas) { return db.audit.filter((a) => (!sebelum || a.id < sebelum) && (sesi?.peran !== 'warga' || a.modul !== 'Keamanan')).reverse().slice(0, batas); },
+    /** Padanan public.ambil_sapaan_momen. */
+    async sapaan() { const { sapaan_aktif: aktif, sapaan_teks: teks } = db.settings; return { aktif: aktif === true && !!teks, teks: aktif === true ? teks : '' }; },
     async masukPin(pin) { if (pin !== db.pin) gagal('PIN salah. Tanyakan PIN terbaru kepada pengurus.'); setSesi({ peran: 'warga', nama: '' }); },
     async masukStaff(user, password) { const u = user.trim().toLowerCase().split('@')[0], a = db.staff.find((x) => x.username === u && x.password === password && x.aktif) || gagal('Username atau password salah.'); setSesi({ peran: a.peran, nama: a.nama, username: a.username }); },
     async keluar() { setSesi(null); },

@@ -1,9 +1,9 @@
 // Backend Supabase. Semua tulis lewat RPC. Baca: get_portal_ringkas (tahun berjalan) dan get_data_tahun (tahun yang
 // dipilih). get_portal_data mengirim semua tahun, jadi hanya untuk Backup Excel dan salinan Mode Uji Coba.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261227-1';
-import { muat } from '../lib/cdn.js?v=20261227-1';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261227-1';
-import { hariIniWIB } from '../lib/util.js?v=20261227-1';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261227-3';
+import { muat } from '../lib/cdn.js?v=20261227-3';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261227-3';
+import { hariIniWIB } from '../lib/util.js?v=20261227-3';
 
 const KUNCI = 'kb7c_token_warga';
 let dikunci = false;   // Mode Uji Coba aktif di halaman ini
@@ -45,7 +45,7 @@ export async function buat() {
   let penuh = null;   // penuh: seluruh data dari database yang belum menjalankan migrasi-filter-tahun-saldo-awal.sql
   const panggil = async (nama, args) => {
     if (dikunci) throw new Error('Mode Uji Coba aktif: tidak ada yang dikirim ke Supabase.');
-    const tulis = !/^(get_|ekspor_|verify_|akhiri_)/.test(nama);
+    const tulis = !/^(get_|ambil_|ekspor_|verify_|akhiri_)/.test(nama);
     if (tulis && navigator.onLine === false) throw new Error('Tidak ada koneksi internet. Belum ada yang dikirim. Coba lagi setelah tersambung.');
     let { data, error, status } = await sb.rpc(nama, args);
     // Jam HP yang tertinggal membuat browser mengira sesi pengurus masih berlaku. Permintaan yang ditolak (401) belum dijalankan server, jadi aman diulang.
@@ -78,6 +78,8 @@ export async function buat() {
     tahun: async (t) => penuh ? structuredClone(isiTahun(penuh, t)) : panggil('get_data_tahun', { p_tahun: t, p_token: token() }),
     lengkap: () => panggil('get_portal_data', { p_token: token() }),
     audit: (sebelum, batas) => panggil('get_audit_logs', { p_token: token(), p_sebelum: sebelum, p_batas: batas }),
+    /** Pita Sapaan Momen untuk Halaman Masuk; satu-satunya bacaan tanpa sesi. */
+    sapaan: () => panggil('ambil_sapaan_momen'),
     async masukPin(pin) {
       // PIN bawaan tertulis di repositori publik, jadi tidak boleh membuka data asli.
       if (pin === '123456') throw new Error('PIN bawaan tidak berlaku. Tanyakan PIN terbaru kepada pengurus.');
