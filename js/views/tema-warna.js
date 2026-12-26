@@ -1,8 +1,8 @@
 // Kartu Tema Warna Portal di Pengaturan. Hanya Master Admin; server memeriksa ulang di simpan_tema_warna.
-import { html, ikon } from '../lib/util.js?v=20261226-11';
-import { store, adalahAdmin } from '../data/store.js?v=20261226-11';
-import { app, kerjakan } from '../lib/app.js?v=20261226-11';
-import { TEMA_WARNA, namaTema, temaDicoba, temaResmi, cobaTema } from '../lib/tema.js?v=20261226-11';
+import { html, ikon } from '../lib/util.js?v=20261226-12';
+import { store, adalahAdmin } from '../data/store.js?v=20261226-12';
+import { app, kerjakan } from '../lib/app.js?v=20261226-12';
+import { TEMA_WARNA, namaTema, temaDicoba, temaResmi, cobaTema } from '../lib/tema.js?v=20261226-12';
 
 const siap = () => !store.backend.online || !!store.db.settings.tema_warna;
 const contoh = ([a, b, c, d, e, f]) => html`<span class="contoh-tema" aria-hidden="true"><span style="--a:${a};--b:${b};--c:${c}"><i></i><i></i></span><span style="--a:${d};--b:${e};--c:${f}"><i></i><i></i></span></span>`;

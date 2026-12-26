@@ -1,8 +1,8 @@
 // Menyaring data lengkap menjadi bentuk yang sama dengan kiriman server: data dasar + lintas tahun + isi satu tahun.
 // Dipakai mesin lokal (Mode Preview dan Mode Uji Coba) dan database yang belum menjalankan
 // migrasi-filter-tahun-saldo-awal.sql. Padanan di supabase/schema.sql: privat.lintas_tahun, privat.data_tahun, privat.ringkasan_kas.
-import { POS, TITIP, JANGKAR_RONDA, jepitMulai, ringkasTahun, saldo, siapkan } from './logic.js?v=20261226-11';
-import { tambahBulan } from './util.js?v=20261226-11';
+import { POS, TITIP, JANGKAR_RONDA, jepitMulai, ringkasTahun, saldo, siapkan } from './logic.js?v=20261226-12';
+import { tambahBulan } from './util.js?v=20261226-12';
 
 /** Tabel yang bertambah setiap tahun, jadi hanya dikirim untuk tahun yang dibuka. */
 export const TABEL_TAHUN = ['ipl', 'transaksi', 'kewajiban', 'tutup_buku', 'absensi', 'ronda_malam', 'setoran'];
