@@ -6,7 +6,7 @@
   --latar:#F8FAFC; --kartu:#fff; --halus:#F1F5FB; --halus-2:#E6ECF5; --garis:#E2E8F0; --garis-halus:#EDF1F6; --garis-kuat:#BCC8D9; --rel:#E4EAF2;
   --teks:#1E293B; --teks-2:#3F4D63; --redup:#526077; --judul:#0D2447; --hijau-teks:#145A32; --merah-teks:#B42318;
   --utama:#0D2447; --utama-2:#1B3B6F; --aksen:#0D2447;
-  --siaga:#FFF8E6; --siaga-garis:#EBD699; --kini:#FFFAEB; --pita:#FFF6DF; --pita-teks:#5F4508; --tunggak:#FFF6F5; --tunggak-garis:#E5A29B;
+  --siaga:#FFF8E6; --siaga-garis:#EBD699; --kini:#FFFAEB; --pita:#FFF6DF; --pita-teks:#5F4508; --tunggak:#FFF6F5; --tunggak-garis:#E5A29B; --kunci:#C81E1E; --kunci-latar:#FDECEA; --kunci-teks:#B01717;
   --cap-hijau:#E2F3E8; --cap-hijau-teks:#0F5130; --cap-merah:#FDE8E6; --cap-merah-teks:#93190F; --cap-emas:#FBF0D3; --cap-emas-teks:#664A08; --cap-navy:#E4EBF6; --belum:#DCE3EC; --belum-teks:#4B586E; --netral:#627188;
   --w-navy:#0D2447; --w-hijau:#145A32; --w-emas:#8A6412; --w-biru:#2C5C9A;
   /* Satu gaya untuk semua yang aktif/terpilih: tab, menu, filter, pilihan. Acuannya tab Warga/Pengurus. */
@@ -21,7 +21,7 @@
   --latar:#0A1322; --kartu:#131F33; --halus:#1B2A42; --halus-2:#243653; --garis:#2A3A54; --garis-halus:#22314A; --garis-kuat:#5B6F91; --rel:#2A3A54;
   --teks:#E6ECF5; --teks-2:#C5D0E1; --redup:#A3B3CA; --judul:#D9E6FB; --hijau-teks:#74D79E; --merah-teks:#FF9F95;
   --utama:#2F5FA8; --utama-2:#3A6CB8; --aksen:#8DB4F0;
-  --siaga:#2A2412; --siaga-garis:#6E581D; --kini:#2A2615; --pita:#2A2412; --pita-teks:#EBD699; --tunggak:#331C1D; --tunggak-garis:#8A4540;
+  --siaga:#2A2412; --siaga-garis:#6E581D; --kini:#2A2615; --pita:#2A2412; --pita-teks:#EBD699; --tunggak:#331C1D; --tunggak-garis:#8A4540; --kunci:#DC2626; --kunci-latar:#3B1719; --kunci-teks:#FF7A70;
   --cap-hijau:#173B29; --cap-hijau-teks:#8FE3B2; --cap-merah:#47201F; --cap-merah-teks:#FFB3AB; --cap-emas:#3E3113; --cap-emas-teks:#F2D48A; --cap-navy:#23395E; --belum:#31415C; --belum-teks:#C5D0E1; --netral:#97A7C0;
   --w-navy:#86AEEB; --w-hijau:#62C78D; --w-emas:#E0B452; --w-biru:#6FB3E8;
   --active-bg:#2F5FA8; --active-border:#8DB4F0; --active-shadow:0 2px 12px rgb(47 95 168/.55); --active-ink:#B5D2FF; --focus-ring:#7DB3FF;
@@ -244,7 +244,8 @@ input.sakelar[type=checkbox] { appearance:none; width:46px; height:27px; border:
 
 /* Absensi ronda oleh warga */
 .absen-buka { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 14px; padding:13px 16px; border:1px solid var(--hijau-teks); border-radius:var(--radius); background:var(--cap-hijau); color:var(--cap-hijau-teks); } .absen-buka > p { display:flex; gap:10px; align-items:flex-start; flex:1 1 260px; }
-.absen-kunci { display:flex; gap:10px; align-items:flex-start; padding:13px 16px; border:1px solid var(--garis-kuat); border-radius:var(--radius); background:var(--halus); color:var(--teks-2); }
+/* Peringatan merah yang tidak ikut tema warna. */
+.absen-kunci { display:flex; gap:10px; align-items:flex-start; padding:13px 16px; border:1px solid var(--kunci); border-left-width:5px; border-radius:var(--radius); background:var(--kunci-latar); color:var(--teks); } .absen-kunci :is(svg,b) { color:var(--kunci-teks); }
 /* Rekap Tahunan Ronda */
 .angka-ronda { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0 16px; } .angka-ronda > div { display:flex; flex-direction:column; justify-content:space-between; background:var(--halus); border-radius:10px; padding:9px 11px; } .angka-ronda dt { font-size:13px; font-weight:600; line-height:1.3; color:var(--redup); } .angka-ronda dd { margin:2px 0 0; font-size:22px; line-height:1.3; font-weight:700; color:var(--judul); }
 .tren-judul { font-size:14px; font-weight:600; color:var(--teks-2); margin-bottom:8px; }
