@@ -1,10 +1,11 @@
-import { html, ikon, rp, tgl, tglHari, namaBulan, tglPendek, namaRumah } from '../lib/util.js?v=20261226-7';
-import { kepala, konfirmasi } from '../lib/ui.js?v=20261226-7';
-import { store, hariIni, bolehKeuangan, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261226-7';
-import { app, kerjakan, tanggalInput, bulanKini } from '../lib/app.js?v=20261226-7';
-import { KANTONG, saldo, saldoAman, targetSampah, rekapIpl, kewajibanBulan, mingguTerdekat, grupPada, anggotaPada } from '../lib/logic.js?v=20261226-7';
-import { jam } from '../lib/jam.js?v=20261226-7';
-import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261226-7';
+import { html, ikon, rp, tgl, tglHari, namaBulan, tglPendek, namaRumah } from '../lib/util.js?v=20261226-9';
+import { kepala, konfirmasi } from '../lib/ui.js?v=20261226-9';
+import { store, hariIni, bolehKeuangan, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261226-9';
+import { app, kerjakan, tanggalInput, bulanKini } from '../lib/app.js?v=20261226-9';
+import { KANTONG, saldo, saldoAman, targetSampah, rekapIpl, kewajibanBulan, mingguTerdekat, malamBerikut, anggotaPada } from '../lib/logic.js?v=20261226-9';
+import { kabarTerdekat } from './tunda-ronda.js?v=20261226-9';
+import { jam } from '../lib/jam.js?v=20261226-9';
+import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261226-9';
 
 export const kotakSetoran = (db) => {
   const titip = db.lintas.titip; if (!titip.length || !bolehKeuangan()) return '';
@@ -23,10 +24,11 @@ export default {
   render() {
     const db = store.db, h = hariIni(), b = bulanKini(), s = db.settings, a = saldoAman(db, h), t = targetSampah(db, b, h), r = rekapIpl(db, b, h), dekat = mingguTerdekat(h);
     // Malam ronda berikutnya yang jadwalnya resmi; tidak ada berarti pengurus belum menetapkannya.
-    const minggu = grupPada(db, dekat) ? dekat : db.jadwal.find((j) => j.mulai > dekat)?.mulai, g = minggu && grupPada(db, minggu);
+    const { tanggal: minggu, grup: g } = malamBerikut(db, dekat) || {};
     const agenda = db.kegiatan.filter((k) => k.tanggal >= h).sort((x, y) => x.tanggal.localeCompare(y.tanggal)).slice(0, 3);
     const dana = (k) => html`<a href="#/keuangan" class="kartu dana w-${KANTONG[k].warna}"><div class="flex items-center gap-3"><span class="dana-ikon">${ikon(KANTONG[k].ikon)}</span><h3>${KANTONG[k].nama}</h3></div><p class="nilai angka mt-3">${rp(saldo(db, k))}</p></a>`;
     return html`${jam('khusus-hp mb-3')}${kepala('Ringkasan Dana Blok C', `Posisi per ${tgl(h)}. Semua angka dihitung langsung dari catatan transaksi.`, html`<button class="tombol tombol-garis" data-act="laporan">${ikon('file-down')}Laporan ${namaBulan(b)}</button>`)}
+      ${kabarTerdekat()}
       ${store.db.pin_bawaan ? html`<div class="siaga mb-4 flex flex-wrap items-center gap-3 justify-between"><span><b>PIN Warga masih bawaan (123456).</b> Ganti sebelum portal dibagikan ke warga.</span><a href="#/pengaturan" class="tombol tombol-garis tombol-kecil">Ganti PIN</a></div>` : ''}
       ${kotakSetoran(db)}
       <section class="grid gap-3 lg:grid-cols-3"><div class="kartu dana w-navy lg:col-span-3"><div class="flex items-center gap-3"><span class="dana-ikon">${ikon('landmark')}</span><h3>Kas Murni Blok C</h3></div>

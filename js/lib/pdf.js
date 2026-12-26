@@ -1,8 +1,8 @@
 // Ekspor PDF resmi di sisi klien: kop surat, tabel, blok tanda tangan.
-import { muat } from './cdn.js?v=20261226-7';
-import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah } from './util.js?v=20261226-7';
-import { KANTONG, POS, STATUS_RONDA, bukuBesar, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, jadwalRonda, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl } from './logic.js?v=20261226-7';
-import { pencatat } from './laporan-ronda.js?v=20261226-7';
+import { muat } from './cdn.js?v=20261226-9';
+import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah } from './util.js?v=20261226-9';
+import { KANTONG, POS, STATUS_RONDA, bukuBesar, ringkasBulan, ringkasTahun, jumlahKas, mutasiTahun, rekapIpl, iplDari, kewajibanBulan, saldoAman, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, malamJadwal, liburPada, sebabLibur, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl } from './logic.js?v=20261226-9';
+import { pencatat } from './laporan-ronda.js?v=20261226-9';
 
 const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
 const KREDIT = 'Dicetak dari blokc.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';
@@ -169,8 +169,8 @@ async function susunAbsensi(db, tanggal, k, ttd) {
 }
 // 4. Rekap tahunan ronda + jadwal resmi yang sedang berlaku (atau yang terakhir)
 export async function pdfRekapRonda(db, tahun, mulai, hariIni) {
-  const c = await dokumen(db), r = rekapRonda(db, tahun), periode = jadwalPada(db, mulai) || jadwalAktif(db), daftar = jadwalRonda(db, periode.mulai, periode.jumlah_regu).filter((j) => jadwalPada(db, j.tanggal) === periode); judul(c, 'REKAP TAHUNAN RONDA & JADWAL ROTASI', `Tahun ${tahun}`);
-  tabel(c, `A. Jadwal Resmi ${tgl(periode.mulai)} s/d ${tgl(daftar.at(-1).tanggal)}`, ['Minggu', 'Tanggal', 'Group', 'Petugas'], daftar.map((j, i) => [`M${i + 1}`, tglHari(j.tanggal), j.grup, anggotaPada(db, j.tanggal).map((a) => a.nama + (a.is_ketua ? ' (Ketua)' : '')).join(', ') || '-']), { columnStyles: { 0: { halign: 'center', cellWidth: 15 }, 1: { cellWidth: 46 }, 2: { halign: 'center', cellWidth: 15, fontStyle: 'bold' } } });
+  const c = await dokumen(db), r = rekapRonda(db, tahun), periode = jadwalPada(db, mulai) || jadwalAktif(db), daftar = malamJadwal(db, periode); let ke = 0; judul(c, 'REKAP TAHUNAN RONDA & JADWAL ROTASI', `Tahun ${tahun}`);
+  tabel(c, `A. Jadwal Resmi ${tgl(periode.mulai)} s/d ${tgl(daftar.at(-1).tanggal)}`, ['Minggu', 'Tanggal', 'Group', 'Petugas'], daftar.map((j) => !j.grup ? ['-', tglHari(j.tanggal), '-', { content: `Ditiadakan, digantikan keamanan. Alasan: ${latin(sebabLibur(liburPada(db, j.tanggal)))}`, styles: { textColor: MERAH } }] : [`M${++ke}`, tglHari(j.tanggal), j.grup, anggotaPada(db, j.tanggal).map((a) => a.nama + (a.is_ketua ? ' (Ketua)' : '')).join(', ') || '-']), { columnStyles: { 0: { halign: 'center', cellWidth: 15 }, 1: { cellWidth: 46 }, 2: { halign: 'center', cellWidth: 15, fontStyle: 'bold' } } });
   const p = (x) => persen(x) == null ? '-' : persen(x) + '%', tengah = (...i) => Object.fromEntries(i.map((k) => [k, { halign: 'center' }]));
   tabel(c, 'B. Kehadiran Blok C per Bulan', ['Bulan', 'Malam Ronda', 'Jatah', 'Hadir', '% Hadir'], r.bulan.map((b, i) => [namaBulan(`${tahun}-${String(i + 1).padStart(2, '0')}`), b.malam, b.total, b.Hadir, p(b)]), { columnStyles: tengah(1, 2, 3, 4), foot: [[`Tahun ${tahun}`, r.malam, r.total, r.Hadir, p(r)].map((content, i) => ({ content, styles: { halign: i ? 'center' : 'left' } }))] });
   tabel(c, 'C. Peringkat Kehadiran per Warga', ['#', 'Nama', 'Alamat', 'Jatah', ...STATUS_RONDA, '% Hadir', 'Lencana'], r.orang.map((o) => [o.peringkat ?? '-', o.nama, o.warga?.no_rumah ? alamat(o.warga.no_rumah) : '-', o.total, ...STATUS_RONDA.map((s) => o[s]), p(o), o.lencana]), { bodyStyles: { cellPadding: { vertical: 1.3, horizontal: 1.7 } }, columnStyles: tengah(0, 3, 4, 5, 6, 7, 8, 9, 10), didParseCell: warnai(10, { Teladan: [138, 100, 18], Rajin: HIJAU }) });

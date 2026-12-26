@@ -1,9 +1,9 @@
 // Poster Jadwal Ronda: templat HTML/CSS murni, pratinjau, serta ekspor PNG dan PDF.
 // Poster hidup di Shadow DOM dengan gaya sendiri, jadi warnanya tidak pernah ikut Mode Gelap
 // dan isi yang diekspor sama persis dengan yang tampil di layar.
-import { muat } from './cdn.js?v=20261226-7';
-import { html, tambahHari, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua } from './util.js?v=20261226-7';
-import { HURUF, jadwalAktif, daftarGrup, anggotaGrup } from './logic.js?v=20261226-7';
+import { muat } from './cdn.js?v=20261226-9';
+import { html, tambahHari, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua } from './util.js?v=20261226-9';
+import { HURUF, jadwalAktif, daftarGrup, anggotaGrup, malamJadwal, sebabLibur } from './logic.js?v=20261226-9';
 
 const LEBAR = 1200, LOGO = 'assets/logo-blok-c.png', FONT = 'assets/arimo-latin.woff2';
 const ATURAN = `1. Ronda dilakukan setiap malam minggu
@@ -22,8 +22,8 @@ export function setelanPoster(db, hariIni) {
     rt: { ...rt, nama: rt.nama || s.nama_ketua_rt || '', jabatan: rapiJabatan(rt.jabatan) },
     keamanan: { aktif: false, header: 'Mengetahui', jabatan: '( Keamanan Blok C )', ...p.keamanan, nama: p.keamanan?.nama || s.nama_ketua_ronda || '' } };
 }
-/** Poster jadwal resmi terakhir, selalu mengikuti regu di Menu Ronda. */
-export const posterAktif = (db, hariIni) => ({ mulai: jadwalAktif(db).mulai, setelan: setelanPoster(db, hariIni),
+/** Poster jadwal resmi terakhir, selalu mengikuti regu di Menu Ronda. Tanggalnya sudah melewati malam yang ditunda. */
+export const posterAktif = (db, hariIni) => ({ mulai: jadwalAktif(db).mulai, minggu: malamJadwal(db, jadwalAktif(db)).filter((m) => m.grup).map((m) => m.tanggal), libur: jadwalAktif(db).libur, setelan: setelanPoster(db, hariIni),
   regu: daftarGrup(db).map((g) => anggotaGrup(db, g).map((a) => ({ nama: a.nama, rumah: a.warga?.no_rumah, ketua: a.is_ketua }))) });
 export const namaBerkas = (m) => `Jadwal-Ronda-Blok-C-${m.mulai}`;
 
@@ -37,6 +37,9 @@ const GAYA = `
 .judul{position:absolute;left:274px;width:802px;top:48px;text-align:center;font-weight:700;font-size:82px;line-height:82px;letter-spacing:2.2px;white-space:nowrap;color:#d6a63d;background:linear-gradient(180deg,#f6dc93 8%,#e2be62 30%,#d7ac4b 45%,#c7952d 62%,#a97721 95%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
 .subjudul{position:absolute;left:274px;width:802px;top:231px;text-align:center;font-weight:700;font-size:27px;line-height:38px;color:#fff}
 .pita{position:absolute;left:100px;right:100px;top:304px;height:52px;line-height:52px;text-align:center;font-weight:700;font-size:23px;background:linear-gradient(180deg,#f4d98c,#d9ab45);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%)}
+.sesuai{flex:none;margin:52px 40px -28px;padding:17px 24px 18px 26px;background:#fdeeed;border:2px solid #dd9a95;border-left:10px solid #b3161d;border-radius:14px;font-size:21px;line-height:30px;overflow-wrap:anywhere}
+.sesuai b{font-weight:700;color:#8f1118}.sesuai h2{font-size:23px;line-height:30px;font-weight:700;color:#b3161d;letter-spacing:.4px;margin-bottom:4px}
+.sesuai ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:4px 26px;margin:7px 0}.sesuai li{font-size:19px;line-height:26px;padding-left:16px;position:relative}.sesuai li::before{content:"";position:absolute;left:0;top:10px;width:7px;height:7px;border-radius:50%;background:#b3161d}
 .isi{flex:1;display:flex;gap:26px;padding:54px 40px 50px}
 .kiri{width:516px;flex:none}.kanan{flex:1;display:flex;flex-direction:column}
 .matriks{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:var(--jt);text-align:center;font-weight:700}
@@ -83,10 +86,15 @@ function judulBulan(a, z) {
 }
 const kotakTtd = (p) => html`<div class="kotak"><p class="atas">${p.header || '\u00a0'}</p><p class="asli">(tanda tangan asli)</p><p class="nama">${p.nama || '....................'}</p><p class="jabatan">${p.jabatan || '\u00a0'}</p></div>`;
 
-function templat({ mulai, regu, setelan: s }, logo) {
-  const n = regu.length, minggu = regu.map((_, i) => tambahHari(mulai, i * 7)), ttd = [s.keamanan, s.rt].filter((p) => p.aktif);
+/** Blok merah penyesuaian jadwal. Lebih dari satu penundaan ditulis sebagai daftar dua kolom; tinggi poster mengikuti isinya. */
+const penyesuaian = (libur) => libur.length > 0 && html`<div class="sesuai"><h2>PENYESUAIAN JADWAL</h2>${libur.length === 1
+  ? html`<p>Ronda warga malam Minggu <b>${tgl(libur[0].tanggal)}</b> ditiadakan (pengamanan dialihkan kepada pihak keamanan) sehubungan dengan <b>${sebabLibur(libur[0])}</b>. Jadwal seluruh regu otomatis disesuaikan mundur 1 minggu.</p>`
+  : html`<p>Ronda warga pada malam Minggu berikut ditiadakan (pengamanan dialihkan kepada pihak keamanan):</p><ul>${libur.map((l) => html`<li><b>${tgl(l.tanggal)}</b>: ${sebabLibur(l)}</li>`)}</ul><p>Jadwal seluruh regu setelahnya otomatis disesuaikan mundur 1 minggu untuk setiap penundaan.</p>`}</div>`;
+function templat({ mulai, minggu, libur = [], regu, setelan: s }, logo) {
+  minggu ||= regu.map((_, i) => tambahHari(mulai, i * 7));
+  const n = regu.length, ttd = [s.keamanan, s.rt].filter((p) => p.aktif);
   const potong = Array.from({ length: Math.ceil(n / 4) }, (_, i) => i * 4);
-  return html`<div class="poster" style="${skala(regu, s)}"><div class="kepala"><div class="logo ${s.logo && 'ganti'}"><img src="${logo}" alt=""/></div><h1 class="judul">JADWAL RONDA<br/>MALAM MINGGU</h1><p class="subjudul">PERUM KUTABUMI 7 ASTINA - BLOK C</p><p class="pita">PERIODE: ${tgl(mulai).toUpperCase()} s/d ${tgl(minggu.at(-1)).toUpperCase()}</p></div>
+  return html`<div class="poster" style="${skala(regu, s)}"><div class="kepala"><div class="logo ${s.logo && 'ganti'}"><img src="${logo}" alt=""/></div><h1 class="judul">JADWAL RONDA<br/>MALAM MINGGU</h1><p class="subjudul">PERUM KUTABUMI 7 ASTINA - BLOK C</p><p class="pita">PERIODE: ${tgl(minggu[0]).toUpperCase()} s/d ${tgl(minggu.at(-1)).toUpperCase()}</p></div>${penyesuaian(libur)}
   <div class="isi"><div class="kiri">${potong.map((o) => { const m = minggu.slice(o, o + 4);
     return html`<table class="matriks"><colgroup><col/>${m.map(() => html`<col/>`)}</colgroup><tbody><tr><th class="bulan" colspan="${m.length + 1}">${judulBulan(m[0], m.at(-1))}</th></tr><tr><th class="m">GROUP<br/>RONDA</th>${m.map((t, i) => html`<th class="m">M${o + i + 1}<br/>(${t.slice(8)} ${BULAN_PENDEK[t.slice(5, 7) - 1]})</th>`)}</tr>
     ${regu.map((_, g) => html`<tr class="${g % 2 ? 'genap' : ''}"><td>GROUP ${HURUF[g]}</td>${m.map((_, i) => html`<td>${o + i === g && html`<i class="segi"></i>`}</td>`)}</tr>`)}</tbody></table>`; })}
@@ -100,7 +108,7 @@ function templat({ mulai, regu, setelan: s }, logo) {
 const keDataUrl = (blob) => new Promise((ok, gagal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => gagal(new Error('Gagal membaca berkas.')); r.readAsDataURL(blob); });
 let aset, siap = null;
 /** Font dan logo bawaan dimuat sekali sebagai data URL supaya kanvas ekspor tidak pernah tercemar. */
-const muatAset = () => aset ??= (async () => {
+export const muatAset = () => aset ??= (async () => {
   const ambil = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('Gagal memuat bahan poster. Periksa koneksi internet lalu coba lagi.'); return keDataUrl(await r.blob()); };
   const [font, logo] = await Promise.all([ambil(FONT), ambil(LOGO)]);
   const f = new FontFace('ArimoPoster', `url(${font})`, { weight: '400 700' }); document.fonts.add(await f.load());
@@ -138,12 +146,14 @@ async function kanvas(model) {
     const p = wadah.shadowRoot.querySelector('.poster'), tinggi = p.offsetHeight; p.style.transform = '';
     // Batas kanvas Safari iOS sekitar 16,7 juta piksel.
     const k = jepit(Math.sqrt(16e6 / (LEBAR * tinggi)), 2, 3), w = Math.round(LEBAR * k), h = Math.round(tinggi * k);
+    // Safari tidak ikut membesarkan elemen ber-position di dalam foreignObject, jadi di sana skalanya memakai zoom CSS.
+    const safari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent), [vw, vh] = safari ? [w, h] : [LEBAR, tinggi]; if (safari) p.style.zoom = k;
     const isi = new XMLSerializer().serializeToString(p), gaya = `@font-face{font-family:ArimoPoster;font-weight:400 700;src:url(${siap.font})}${GAYA}`.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${LEBAR} ${tinggi}"><foreignObject width="${LEBAR}" height="${tinggi}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${gaya}</style>${isi}</div></foreignObject></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${vw} ${vh}"><foreignObject width="${vw}" height="${vh}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${gaya}</style>${isi}</div></foreignObject></svg>`;
     const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
     const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
     // Safari kadang melukis sebelum logo dan font di dalam SVG siap, jadi dilukis ulang setelah jeda.
-    const ulang = /^((?!chrome|android).)*safari/i.test(navigator.userAgent) ? 3 : 1;
+    const ulang = safari ? 3 : 1;
     for (let i = 0; i < ulang; i++) { if (i) await new Promise((ok) => setTimeout(ok, 250)); x.fillStyle = '#eef2f8'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h); }
     return c;
   } finally { wadah.remove(); }

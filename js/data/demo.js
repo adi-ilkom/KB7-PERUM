@@ -1,10 +1,10 @@
 // Backend lokal dengan aturan yang sama seperti RPC di supabase/schema.sql. Dipakai dua kali:
 // Mode Preview (tersimpan di localStorage) dan Mode Uji Coba (tersimpan di sessionStorage tab itu, lihat views/uji.js).
-import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261226-7';
-import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai } from '../lib/logic.js?v=20261226-7';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261226-7';
-import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261226-7';
-import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261226-7';
+import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261226-9';
+import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, liburPada, malamTunda, jadwalIkut, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR } from '../lib/logic.js?v=20261226-9';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261226-9';
+import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261226-9';
+import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261226-9';
 
 const KUNCI = 'kb7c_demo_v4', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
@@ -18,9 +18,9 @@ export async function buat(uji) {
   let db = uji?.db || null;
   if (!uji) try { db = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* data rusak: buat ulang */ }
   const simpan = () => uji ? uji.simpan(db) : localStorage.setItem(KUNCI, JSON.stringify(db));
-  const seed = async () => { db = (await import('../demo/seed.js?v=20261226-7')).buatSeed(hariIni()); simpan(); };
+  const seed = async () => { db = (await import('../demo/seed.js?v=20261226-9')).buatSeed(hariIni()); simpan(); };
   if (!db?.settings) await seed(); lengkapiIpl(lengkapiRonda(db));
-  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, ...db.settings }; db.struktur ||= (await import('../demo/seed.js?v=20261226-7')).contohStruktur(); }; await isiStruktur();
+  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, ...db.settings }; db.struktur ||= (await import('../demo/seed.js?v=20261226-9')).contohStruktur(); }; await isiStruktur();
 
   let sesi = uji?.sesi || null; if (!uji) try { sesi = JSON.parse(sessionStorage.getItem(KUNCI_SESI)); } catch { /* abaikan */ }
   const setSesi = (s) => { sesi = s; if (uji) return; s ? sessionStorage.setItem(KUNCI_SESI, JSON.stringify(s)) : sessionStorage.removeItem(KUNCI_SESI); };
@@ -47,6 +47,7 @@ export async function buat(uji) {
   /** Padanan privat.batas_depan dan privat.cek_tanggal: paling jauh 12 bulan, hanya untuk catatan baru. */
   const batasDepan = () => { const a = db.settings.periode_mulai + '-01', h = hariIni() < a ? a : hariIni(), b = tambahBulan(bulanDari(h), 12), z = akhirBulan(b), t = `${b}-${h.slice(8)}`; return z < t ? z : t; };
   const cekTanggal = (t) => { if (t > batasDepan()) gagal(`Tanggal ${t.split('-').reverse().join('-')} terlalu jauh ke depan. Paling lambat ${batasDepan().split('-').reverse().join('-')}.`); };
+  const tglID = (t) => t.split('-').reverse().join('-');
   const cari = (t, id, m) => db[t].find((x) => x.id === id) || gagal(m || 'Data tidak ditemukan.');
   const buang = (t, id) => { db[t] = db[t].filter((x) => x.id !== id); };
   /** Padanan privat.tulis_warga: tidak pernah mengubah regu ronda. */
@@ -84,6 +85,7 @@ export async function buat(uji) {
   const tulisAbsensi = (tanggal, baris, umum, pencatat, pengurus) => {
     if (hariKe(tanggal) !== 0) gagal('Tanggal ronda harus hari Minggu.'); if (tanggal < JANGKAR_RONDA) gagal('Jadwal ronda dimulai 27 Desember 2026.');
     umum = umum == null ? null : teks(umum); if (umum?.length > 1000) gagal('Catatan umum maksimal 1000 huruf.');
+    const libur = liburPada(db, tanggal); if (libur) gagal(`Ronda ${tglID(tanggal)} ditiadakan (${sebabLibur(libur)}), jadi absensinya terkunci.`);
     if (!grupPada(db, tanggal)) gagal('Jadwal ronda untuk tanggal ini belum tersedia.');
     const g = grupPada(db, tanggal), susunan = jadwalPada(db, tanggal).susunan, bertugas = (a) => susunan ? susunan.some((s) => s.id === a.id && s.grup === g) : a.grup === g, tarif = db.settings.kompensasi_ronda, log = [];
     for (const b of baris) {
@@ -230,19 +232,40 @@ export async function buat(uji) {
     terapkan_jadwal_ronda({ p }) {
       wajib('master_admin'); const { mulai, regu } = p, n = regu?.length;
       if (!mulai || hariKe(mulai) !== 0) gagal('Tanggal mulai ronda harus hari Minggu.'); if (mulai < JANGKAR_RONDA) gagal('Jadwal ronda dimulai 27 Desember 2026.');
+      if (db.jadwal.some((j) => j.libur.some((l) => l.tanggal >= mulai))) gagal('Ada malam ronda yang ditiadakan pada atau setelah tanggal mulai. Pilih tanggal mulai setelahnya, atau batalkan penundaannya dulu.');
       if (!(n >= 1 && n <= HURUF.length)) gagal('Jumlah regu harus 1–26.'); if (db.absensi.some((a) => a.tanggal >= mulai)) gagal('Absensi pada atau setelah tanggal mulai sudah diisi. Pilih tanggal mulai setelahnya.');
       for (const [id, nilai] of Object.entries(p.wajib || {})) { const w = cari('warga', id, 'Data warga tidak ditemukan.'); if (w.wajib_ronda === nilai) continue; w.wajib_ronda = nilai; catat('Ubah', 'Data Warga', `Rumah ${sebutWarga(w)} — Status ronda: ${nilai ? 'Bebas → Wajib' : 'Wajib → Bebas'}`); }
       const semua = regu.flatMap((r) => [r.ketua, ...r.anggota].filter(Boolean)); if (new Set(semua).size !== semua.length) gagal('Ada warga yang tercatat di dua regu.');
       for (const id of semua) { const w = cari('warga', id, 'Data warga tidak ditemukan.'); if (!pesertaRonda(w)) gagal(`${w.nama} tidak termasuk peserta ronda (rumah tidak aktif atau Bebas Ronda).`); }
       if (regu.some((r) => !r.ketua && !r.anggota.length)) gagal('Setiap regu minimal berisi satu orang.');
       db.jadwal = db.jadwal.filter((j) => j.mulai < mulai); const lama = db.jadwal.at(-1);
+      db.jadwal.forEach((j, i, d) => j.libur.forEach((l) => { l.jadwal_ikut = Math.min(l.jadwal_ikut, d.length - 1 - i); }));   // jadwal baru tidak ikut maju bila penundaan lama dibatalkan
       if (lama && !lama.susunan) lama.susunan = db.anggota.filter((a) => a.aktif).map((a) => ({ id: a.id, grup: a.grup, ketua: a.is_ketua, urutan: a.urutan }));
       for (const a of db.anggota) if (a.aktif) Object.assign(a, { aktif: false, is_ketua: false });
       regu.forEach((r, i) => [r.ketua, ...r.anggota].filter(Boolean).forEach((id, k) => {
         const w = cari('warga', id), isi = { nama: w.nama, grup: HURUF[i], is_ketua: id === r.ketua, urutan: k + 1, aktif: true }, a = db.anggota.find((x) => x.warga_id === id);
         a ? Object.assign(a, isi) : db.anggota.push({ id: idBaru(), warga_id: id, catatan: '', ...isi }); }));
-      db.jadwal.push({ mulai, jumlah_regu: n, susunan: null }); tulisPoster(p.poster || {});
+      db.jadwal.push({ mulai, jumlah_regu: n, susunan: null, libur: [] }); tulisPoster(p.poster || {});
       catat('Terapkan', 'Ronda', `Jadwal ronda baru mulai ${mulai}: ${n} regu, ${semua.length} orang`);
+    },
+    /** Padanan public.tunda_ronda dan public.batal_tunda_ronda. */
+    tunda_ronda({ p_tanggal, p_alasan, p_keterangan = '' }) {
+      if (sesi?.peran !== 'rt') wajibIzin('ronda_absen'); const keterangan = teks(p_keterangan).replace(/\s+/g, ' '), t = p_tanggal;
+      if (!ALASAN_LIBUR.includes(p_alasan)) gagal('Pilih alasan penundaan.'); if (p_alasan === 'Lainnya' && !keterangan) gagal('Keterangan wajib diisi untuk alasan Lainnya.'); if (keterangan.length > MAKS_KET_LIBUR) gagal(`Keterangan maksimal ${MAKS_KET_LIBUR} huruf.`);
+      if (!t || hariKe(t) !== 0) gagal('Tanggal ronda harus hari Minggu.'); if (t < hariIni()) gagal('Malam ronda yang sudah lewat tidak bisa ditunda.');
+      if (liburPada(db, t)) gagal(`Ronda ${tglID(t)} sudah ditiadakan sebelumnya.`); const grup = grupPada(db, t); if (!grup) gagal('Jadwal ronda untuk tanggal ini belum tersedia.');
+      const absen = db.absensi.map((a) => a.tanggal).sort().at(-1); if (absen >= t) gagal(`Absensi ronda ${tglID(absen)} sudah diisi, jadi malam ini tidak bisa ditunda.`);
+      if (malamTunda(db, hariIni(), absen)?.tanggal !== t) gagal('Hanya malam ronda terdekat yang bisa ditunda.');
+      const j = jadwalPada(db, t), ikut = jadwalIkut(db, j), nama = teks(akun().nama); for (const x of ikut) x.mulai = tambahHari(x.mulai, 7);
+      const l = { tanggal: t, alasan: p_alasan, keterangan, oleh: nama ? `${nama} (${oleh()})` : oleh(), pada: kini().toISOString(), jadwal_ikut: ikut.length };
+      j.libur = [...j.libur, l].sort((a, b) => a.tanggal < b.tanggal ? -1 : 1);
+      catat('Tunda', 'Ronda', `Ronda ${t} Group ${grup} ditiadakan: ${sebabLibur(l)}. Pengamanan dialihkan ke pihak keamanan. Group ${grup} dan seluruh regu setelahnya mundur 1 minggu`);
+    },
+    batal_tunda_ronda({ p_tanggal }) {
+      if (sesi?.peran !== 'rt') wajibIzin('ronda_absen'); const l = liburPada(db, p_tanggal); if (!l) gagal('Penundaan ronda tidak ditemukan. Mungkin sudah dibatalkan.');
+      const absen = db.absensi.map((a) => a.tanggal).sort().at(-1); if (absen >= p_tanggal) gagal(`Absensi ronda ${tglID(absen)} sudah diisi, jadi penundaan ini tidak bisa dibatalkan.`);
+      const j = jadwalPada(db, p_tanggal); for (const x of db.jadwal.filter((x) => x.mulai > j.mulai).slice(0, l.jadwal_ikut)) x.mulai = tambahHari(x.mulai, -7);
+      j.libur = j.libur.filter((x) => x !== l); catat('Batal Tunda', 'Ronda', `Penundaan ronda ${p_tanggal} (${sebabLibur(l)}) dibatalkan. Group ${grupPada(db, p_tanggal)} dan seluruh regu setelahnya kembali ke jadwal semula`);
     },
     konfirmasi_setoran({ p_ids, p_tanggal }) {
       wajibIzin('keuangan_ipl'); cekBuku(p_tanggal); cekTanggal(p_tanggal); const s = db.setoran.filter((x) => p_ids.includes(x.id) && x.status === TITIP); if (!s.length) gagal('Setoran sudah dikonfirmasi atau tidak ditemukan.');

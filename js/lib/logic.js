@@ -1,5 +1,5 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261226-7';
+import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261226-9';
 
 export const KANTONG = {
   kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },
@@ -28,7 +28,7 @@ export const LABEL_PERAN = { master_admin: 'Admin', bendahara: 'Bendahara', rt: 
 export const IZIN = [
   ['warga', 'Kelola Data Warga', 'Tambah/ubah data warga, status rumah (aktif/kosong/pindah), dan impor Excel.', 'Data Warga'],
   ['keuangan_ipl', 'Kelola Keuangan & IPL', 'Catat pembayaran IPL, kas masuk, dan kas keluar.', 'Keuangan & IPL'],
-  ['ronda_absen', 'Kelola Absensi Ronda', 'Hanya mencatat kehadiran dan catatan jaga malam Minggu. Tidak bisa mengacak atau mengubah jadwal.', 'Absensi Ronda'],
+  ['ronda_absen', 'Kelola Absensi Ronda', 'Mencatat kehadiran dan catatan jaga malam Minggu, serta menunda malam ronda. Tidak bisa mengacak jadwal.', 'Absensi Ronda'],
   ['pengumuman_dok', 'Kelola Pengumuman & Dokumentasi', 'Buat, ubah, dan hapus pengumuman warga serta dokumentasi kegiatan.', 'Pengumuman & Dokumentasi'],
 ];
 /** Izin akun yang belum pernah diatur (padanan privat.izin_bawaan). */
@@ -41,6 +41,7 @@ export const HAK = {
   hp: { label: 'Melihat No. HP warga', izin: ['warga', 'keuangan_ipl'], kunci: 'Perlu izin Data Warga atau Keuangan & IPL' },
   keuangan: { label: 'Kelola keuangan dan IPL', ket: 'Pembayaran IPL, kas masuk, kas keluar, kewajiban rutin, dan penerimaan kompensasi ronda', izin: ['keuangan_ipl'] },
   absensi: { label: 'Mencatat absensi ronda', ket: 'Mengisi dan mengoreksi kehadiran kapan saja', izin: ['ronda_absen'] },
+  tunda: { label: 'Menunda atau meliburkan malam ronda', ket: 'Seluruh regu setelahnya otomatis mundur 1 minggu', izin: ['ronda_absen'], selalu: ['rt'] },
   pengumuman: { label: 'Kelola pengumuman dan dokumentasi', ket: 'Agenda, pengumuman, dan video kegiatan', izin: ['pengumuman_dok'] },
   tutupBuku: { label: 'Tutup buku bulanan', izin: ['keuangan_ipl'], tipe: ['bendahara'], kunci: 'Hanya Master Admin dan akun bendahara utama' },
   anggota: { label: 'Mengubah anggota regu ronda', izin: ['ronda_absen'], tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
@@ -53,7 +54,7 @@ export const HAK = {
   kop: { label: 'Mengubah kop surat dan pengaturan', ...ADMIN_SAJA },
 };
 /** a = { peran, permissions } */
-export const berhak = (a, hak) => { const h = HAK[hak]; return a.peran === 'master_admin' || ((!h.tipe || h.tipe.includes(a.peran)) && (!h.izin || h.izin.some((k) => izinAkun(a).includes(k)))); };
+export const berhak = (a, hak) => { const h = HAK[hak]; return a.peran === 'master_admin' || !!h.selalu?.includes(a.peran) || ((!h.tipe || h.tipe.includes(a.peran)) && (!h.izin || h.izin.some((k) => izinAkun(a).includes(k)))); };
 export const NAMA_KEWAJIBAN = { gaji: 'Gaji Petugas Keamanan', sampah: 'Setor Sampah Bulanan', rukem: 'Setor Rukem Bulanan' };
 
 /** Cutoff warga baru: masuk tgl 1–15 -> bulan berikutnya; 16–31 -> dua bulan berikutnya. */
@@ -65,6 +66,7 @@ export const pesertaRonda = (w) => w.status === 'Aktif' && w.wajib_ronda !== fal
 /** Isi bawaan bila database (atau data preview lama) belum mengenal jadwal fleksibel. */
 export function lengkapiRonda(db) {
   if (!db.jadwal?.length) db.jadwal = [{ mulai: JANGKAR_RONDA, jumlah_regu: 8, susunan: null }];
+  for (const j of db.jadwal) j.libur ||= [];   // migrasi-tunda-ronda.sql
   for (const w of db.warga) w.wajib_ronda ??= true;
   db.ronda_malam ||= [];
   return db;
@@ -239,15 +241,46 @@ export const terkunci = (db, bulan) => bulan <= (bulanTutup(db).at(-1) || '');
 // diganti menyimpan `susunan` regunya, jadi malam ronda sebelum jadwal baru tidak ikut berubah.
 // Satu jadwal berlaku satu putaran saja (jumlah_regu malam Minggu), atau sampai jadwal penggantinya mulai.
 // Di luar itu tidak ada regu: jadwalPada dan grupPada mengembalikan null, tidak pernah diputar ulang.
+// Malam yang ditunda dicatat di `libur` pada jadwalnya: malam itu tanpa regu, dan setiap malam setelahnya mundur
+// 7 hari. Tanggal regu selalu dihitung dari sini, jadi menghapus catatannya mengembalikan jadwal persis semula.
 // Aturan yang sama ada di privat.jadwal_pada dan public.grup_ronda_pada (supabase/schema.sql).
 export const jadwalAktif = (db) => db.jadwal.at(-1);
 /** Malam Minggu terakhir dari satu jadwal. */
 export function akhirJadwal(db, j) {
-  const akhir = tambahHari(j.mulai, (j.jumlah_regu - 1) * 7), ganti = db.jadwal.find((x) => x.mulai > j.mulai);
+  const akhir = tambahHari(j.mulai, (j.jumlah_regu + j.libur.length - 1) * 7), ganti = db.jadwal.find((x) => x.mulai > j.mulai);
   return ganti && ganti.mulai <= akhir ? tambahHari(ganti.mulai, -7) : akhir;
 }
 export function jadwalPada(db, tanggal) { const j = db.jadwal.findLast((x) => x.mulai <= tanggal); return j && tanggal <= akhirJadwal(db, j) ? j : null; }
-export const grupPada = (db, tanggal) => { const j = jadwalPada(db, tanggal); return j && HURUF[Math.floor(selisihHari(tanggal, j.mulai) / 7)]; };
+/** Catatan penundaan satu malam: { tanggal, alasan, keterangan, oleh, pada, jadwal_ikut }, atau null. */
+export const liburPada = (db, tanggal) => jadwalPada(db, tanggal)?.libur.find((l) => l.tanggal === tanggal) || null;
+export function grupPada(db, tanggal) {
+  const j = jadwalPada(db, tanggal); if (!j || j.libur.some((l) => l.tanggal === tanggal)) return null;
+  return HURUF[Math.floor(selisihHari(tanggal, j.mulai) / 7) - j.libur.filter((l) => l.tanggal < tanggal).length];
+}
+/** Semua malam Minggu satu jadwal, termasuk yang ditiadakan (grup null). */
+export const malamJadwal = (db, j) => jadwalRonda(db, j.mulai, selisihHari(akhirJadwal(db, j), j.mulai) / 7 + 1);
+/** Malam bertugas pertama pada atau setelah satu tanggal Minggu: { tanggal, grup }, atau null bila belum ada jadwalnya. */
+export function malamBerikut(db, dari) {
+  for (let t = dari < db.jadwal[0].mulai ? db.jadwal[0].mulai : dari, z = akhirJadwal(db, jadwalAktif(db)); t <= z; t = tambahHari(t, 7)) { const grup = grupPada(db, t); if (grup) return { tanggal: t, grup }; }
+  return null;
+}
+
+// ---------- Penundaan / peliburan malam ronda ----------
+// Aturan yang sama ada di public.tunda_ronda dan public.batal_tunda_ronda (supabase/schema.sql).
+export const ALASAN_LIBUR = ['Kerja Bakti Warga', 'Hajatan Warga', 'Cuaca / Hujan Deras', 'Kegiatan Lingkungan / Hari Besar', 'Lainnya'];
+export const MAKS_KET_LIBUR = 150;
+/** 'Hajatan Warga (pernikahan di Blok C2)', atau keterangannya saja untuk alasan Lainnya. */
+export const sebabLibur = (l) => l.alasan === 'Lainnya' ? l.keterangan : l.alasan + (l.keterangan ? ` (${l.keterangan})` : '');
+/** Regu yang seharusnya bertugas pada malam yang ditiadakan, beserta tanggal penggantinya. */
+export function penggantiLibur(db, tanggal) { const j = jadwalPada(db, tanggal), m = malamBerikut(db, tanggal); return m && jadwalPada(db, m.tanggal) === j ? m : null; }
+/** Malam yang boleh ditunda sekarang: malam bertugas terdekat yang absensinya belum diisi. absen = tanggal absensi terakhir. */
+export function malamTunda(db, hariIni, absen) { let m = malamBerikut(db, mingguTerdekat(hariIni)); while (m && absen >= m.tanggal) m = malamBerikut(db, tambahHari(m.tanggal, 7)); return m; }
+/** Jadwal berikutnya yang ikut mundur karena jadwal j bertambah satu minggu dan menyentuhnya. */
+export function jadwalIkut(db, j) {
+  const h = []; let akhir = tambahHari(j.mulai, (j.jumlah_regu + j.libur.length + 1) * 7);
+  for (const x of db.jadwal) if (x.mulai > j.mulai) { if (x.mulai >= akhir) break; h.push(x); akhir = tambahHari(x.mulai, (x.jumlah_regu + x.libur.length + 1) * 7); }
+  return h;
+}
 export const daftarGrup = (db) => HURUF.slice(0, jadwalAktif(db).jumlah_regu);
 export function mingguTerdekat(hariIni) {
   const t = tambahHari(hariIni, (7 - hariKe(hariIni)) % 7);
