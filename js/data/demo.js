@@ -1,10 +1,10 @@
 // Backend lokal dengan aturan yang sama seperti RPC di supabase/schema.sql. Dipakai dua kali:
 // Mode Preview (tersimpan di localStorage) dan Mode Uji Coba (tersimpan di sessionStorage tab itu, lihat views/uji.js).
-import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261226-4';
-import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai } from '../lib/logic.js?v=20261226-4';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261226-4';
-import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261226-4';
-import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261226-4';
+import { hariIniWIB, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261226-5';
+import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, INFO_WARGA, jendelaWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, hitungSetoran, saldo, siapkan, totalGaji, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai } from '../lib/logic.js?v=20261226-5';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261226-5';
+import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261226-5';
+import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261226-5';
 
 const KUNCI = 'kb7c_demo_v4', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
@@ -18,9 +18,9 @@ export async function buat(uji) {
   let db = uji?.db || null;
   if (!uji) try { db = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* data rusak: buat ulang */ }
   const simpan = () => uji ? uji.simpan(db) : localStorage.setItem(KUNCI, JSON.stringify(db));
-  const seed = async () => { db = (await import('../demo/seed.js?v=20261226-4')).buatSeed(hariIni()); simpan(); };
+  const seed = async () => { db = (await import('../demo/seed.js?v=20261226-5')).buatSeed(hariIni()); simpan(); };
   if (!db?.settings) await seed(); lengkapiIpl(lengkapiRonda(db));
-  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, ...db.settings }; db.struktur ||= (await import('../demo/seed.js?v=20261226-4')).contohStruktur(); }; await isiStruktur();
+  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, ...db.settings }; db.struktur ||= (await import('../demo/seed.js?v=20261226-5')).contohStruktur(); }; await isiStruktur();
 
   let sesi = uji?.sesi || null; if (!uji) try { sesi = JSON.parse(sessionStorage.getItem(KUNCI_SESI)); } catch { /* abaikan */ }
   const setSesi = (s) => { sesi = s; if (uji) return; s ? sessionStorage.setItem(KUNCI_SESI, JSON.stringify(s)) : sessionStorage.removeItem(KUNCI_SESI); };
@@ -316,9 +316,10 @@ export async function buat(uji) {
     /** Padanan public.ekspor_backup_penuh. Ditandai bukan data asli, jadi ditolak alat/pulihkan-dari-json.py. */
     ekspor_backup_penuh() {
       wajib('master_admin'); const { ipl, anggota, absensi, setoran, jadwal, struktur, poster, settings, staff, audit, warga, rincian_ipl, transaksi, kewajiban, tutup_buku, ronda_malam, kegiatan, video } = db;
-      return structuredClone({ format: 'blokc-backup-penuh', versi: 1, skema: '2026-12-26', sumber: uji ? 'uji-coba' : 'preview', diekspor_pada: kini().toISOString(),
-        tabel: { warga, ipl_pembayaran: ipl, rincian_ipl, transaksi, kewajiban, tutup_buku, ronda_anggota: anggota, ronda_jadwal: jadwal, ronda_absensi: absensi, ronda_malam, ronda_setoran: setoran, ronda_poster: poster ? [{ id: true, isi: poster }] : [],
-          struktur_pengurus: struktur, kegiatan, video, settings: Object.entries(settings).map(([kunci, nilai]) => ({ kunci, nilai })), audit_logs: audit, profiles: staff.map(({ password, ...a }) => a) },
+      const tabel = { warga, ipl_pembayaran: ipl, rincian_ipl, transaksi, kewajiban, tutup_buku, ronda_anggota: anggota, ronda_jadwal: jadwal, ronda_absensi: absensi, ronda_malam, ronda_setoran: setoran, ronda_poster: poster ? [{ id: true, isi: poster }] : [],
+        struktur_pengurus: struktur, kegiatan, video, settings: Object.entries(settings).map(([kunci, nilai]) => ({ kunci, nilai })), audit_logs: audit };
+      return structuredClone({ format: 'blokc-backup-penuh', versi: 2, skema: '2026-12-26', sumber: uji ? 'uji-coba' : 'preview', diekspor_pada: kini().toISOString(), daftar_tabel: Object.keys(tabel), tabel,
+        akun_pengurus: staff.map((a) => ({ username: a.username, nama: a.nama, peran: a.peran, izin: a.permissions ?? null })),
         sequence: { kuitansi_seq: { nilai: Math.max(1, db.noKuitansi), terpakai: db.noKuitansi > 0 }, audit_logs_id_seq: { nilai: audit.at(-1)?.id || 1, terpakai: audit.length > 0 } } });
     },
     ganti_pin({ p_pin }) { wajib('master_admin'); if (!/^\d{6}$/.test(p_pin)) gagal('PIN harus 6 angka.'); if (p_pin === '123456') gagal('Gunakan PIN selain 123456.'); db.pin = p_pin; catat('Ubah', 'Keamanan', 'PIN Warga diganti; semua sesi warga diakhiri'); },

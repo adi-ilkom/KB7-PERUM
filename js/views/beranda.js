@@ -1,10 +1,10 @@
-import { html, ikon, rp, tgl, tglHari, namaBulan, tglPendek, namaRumah } from '../lib/util.js?v=20261226-4';
-import { kepala, konfirmasi } from '../lib/ui.js?v=20261226-4';
-import { store, hariIni, bolehKeuangan, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261226-4';
-import { app, kerjakan, tanggalInput, bulanKini } from '../lib/app.js?v=20261226-4';
-import { KANTONG, saldo, saldoAman, targetSampah, rekapIpl, kewajibanBulan, mingguTerdekat, grupPada, anggotaPada } from '../lib/logic.js?v=20261226-4';
-import { jam } from '../lib/jam.js?v=20261226-4';
-import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261226-4';
+import { html, ikon, rp, tgl, tglHari, namaBulan, tglPendek, namaRumah } from '../lib/util.js?v=20261226-5';
+import { kepala, konfirmasi } from '../lib/ui.js?v=20261226-5';
+import { store, hariIni, bolehKeuangan, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261226-5';
+import { app, kerjakan, tanggalInput, bulanKini } from '../lib/app.js?v=20261226-5';
+import { KANTONG, saldo, saldoAman, targetSampah, rekapIpl, kewajibanBulan, mingguTerdekat, grupPada, anggotaPada } from '../lib/logic.js?v=20261226-5';
+import { jam } from '../lib/jam.js?v=20261226-5';
+import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261226-5';
 
 export const kotakSetoran = (db) => {
   const titip = db.lintas.titip; if (!titip.length || !bolehKeuangan()) return '';

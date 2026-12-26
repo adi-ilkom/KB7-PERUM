@@ -13,25 +13,66 @@ import argparse, hashlib, json, re, sys
 from pathlib import Path
 
 HASIL = Path(__file__).resolve().parent.parent / 'supabase'
-FORMAT, VERSI = 'blokc-backup-penuh', 1
-# Urutan pengisian: tabel yang dirujuk lebih dulu.
+FORMAT, VERSI = 'blokc-backup-penuh', (1, 2)   # versi 1: akun masih di tabel.profiles
+# Tabel baru wajib ditambahkan di TABEL, HAPUS, dan ISI. Backup yang memuat tabel di luar daftar ini ditolak, supaya tidak ada yang hilang diam-diam.
 TABEL = ['settings', 'warga', 'rincian_ipl', 'ipl_pembayaran', 'kewajiban', 'transaksi', 'tutup_buku', 'ronda_anggota', 'ronda_jadwal',
          'ronda_absensi', 'ronda_malam', 'ronda_setoran', 'ronda_poster', 'struktur_pengurus', 'kegiatan', 'video', 'audit_logs']
 # SQL Editor Supabase membatasi ukuran satu kali Run (sekitar 1 MB, termasuk tanda kutip yang digandakan browser).
 MAKS_BAGIAN, POTONG = 550_000, 40_000
 
+# Tabel yang merujuk dihapus lebih dulu.
+HAPUS = '''
+  delete from public.audit_logs;
+  delete from public.video;
+  delete from public.kegiatan;
+  delete from public.struktur_pengurus;
+  delete from public.ronda_poster;
+  delete from public.ronda_setoran;   -- merujuk ronda_absensi
+  delete from public.ronda_malam;
+  delete from public.ronda_absensi;   -- merujuk ronda_anggota
+  delete from public.ronda_jadwal;
+  delete from public.ronda_anggota;   -- merujuk warga
+  delete from public.tutup_buku;
+  delete from public.transaksi;   -- merujuk kewajiban
+  delete from public.kewajiban;
+  delete from public.ipl_pembayaran;   -- merujuk warga
+  delete from public.rincian_ipl;
+  delete from public.warga;
+  delete from public.settings s using jsonb_array_elements(d #> '{tabel,settings}') e where s.kunci = e ->> 'kunci';   -- kunci baru dari schema.sql dipertahankan
+'''
+
+# Tabel yang dirujuk diisi lebih dulu. __KOLOM__ diganti nama kolom yang ada di backup.
+ISI = {
+    'settings': "insert into public.settings (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.settings, d #> '{tabel,settings}');",
+    'warga': "insert into public.warga (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.warga, d #> '{tabel,warga}');",
+    'rincian_ipl': "insert into public.rincian_ipl (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.rincian_ipl, d #> '{tabel,rincian_ipl}');",
+    'ipl_pembayaran': "insert into public.ipl_pembayaran (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ipl_pembayaran, d #> '{tabel,ipl_pembayaran}');",
+    'kewajiban': "insert into public.kewajiban (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.kewajiban, d #> '{tabel,kewajiban}');",
+    'transaksi': "insert into public.transaksi (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.transaksi, d #> '{tabel,transaksi}');",
+    'tutup_buku': "insert into public.tutup_buku (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.tutup_buku, d #> '{tabel,tutup_buku}');",
+    'ronda_anggota': "insert into public.ronda_anggota (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_anggota, d #> '{tabel,ronda_anggota}');",
+    'ronda_jadwal': "insert into public.ronda_jadwal (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_jadwal, d #> '{tabel,ronda_jadwal}');",
+    'ronda_absensi': "insert into public.ronda_absensi (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_absensi, d #> '{tabel,ronda_absensi}');",
+    'ronda_malam': "insert into public.ronda_malam (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_malam, d #> '{tabel,ronda_malam}');",
+    'ronda_setoran': "insert into public.ronda_setoran (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_setoran, d #> '{tabel,ronda_setoran}');",
+    'ronda_poster': "insert into public.ronda_poster (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_poster, d #> '{tabel,ronda_poster}');",
+    'struktur_pengurus': "insert into public.struktur_pengurus (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.struktur_pengurus, d #> '{tabel,struktur_pengurus}');",
+    'kegiatan': "insert into public.kegiatan (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.kegiatan, d #> '{tabel,kegiatan}');",
+    'video': "insert into public.video (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.video, d #> '{tabel,video}');",
+    'audit_logs': "insert into public.audit_logs (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.audit_logs, d #> '{tabel,audit_logs}');",
+}
+
 RESTORE = '''
 do $pulih$
 declare
   c_timpa constant boolean := __TIMPA__;
-  c_tabel constant text[] := array[__TABEL__];
-  d jsonb; v_teks text; t text; v_kolom text; v_asing int; v_lain int; v_sama int; v_maks bigint; v_kini bigint; i int;
+  d jsonb; v_teks text; v_asing int; v_lain int; v_sama int; v_maks bigint; v_kini bigint;
 begin
   if to_regprocedure('public.ekspor_backup_penuh()') is null then raise exception 'Jalankan supabase/schema.sql terbaru terlebih dahulu.'; end if;
   select string_agg(b.teks, '' order by b.urut) into v_teks from privat.bahan_restore b where b.sidik = '__SIDIK__';
   if md5(coalesce(v_teks, '')) <> '__SIDIK__' then raise exception 'Bahan restore belum lengkap. Jalankan semua bagian file berurutan, mulai dari bagian 1.'; end if;
   d := v_teks::jsonb;
-  foreach t in array c_tabel loop execute format('lock table public.%I in share row exclusive mode', t); end loop;
+  lock table __KUNCI__ in share row exclusive mode;
 
   -- Pengaman: catatan yang tidak ada di backup berarti database ini sudah dipakai. Proyek baru hanya berisi catatan Keamanan (akun, PIN).
   select count(*) filter (where b.id is null), count(*) filter (where b.id is null and a.modul <> 'Keamanan'), count(b.id) into v_asing, v_lain, v_sama
@@ -42,18 +83,9 @@ begin
 
   -- Kosongkan isi lama dan data bawaan schema.sql. Pengaturan ditimpa per kunci.
   alter table public.audit_logs disable trigger user;
-  for i in reverse array_length(c_tabel, 1)..1 loop
-    if c_tabel[i] <> 'settings' then execute format('delete from public.%I', c_tabel[i]); end if;
-  end loop;
-  foreach t in array c_tabel loop
-    select string_agg(format('%I', x.k), ', ' order by x.k) into v_kolom from (select distinct jsonb_object_keys(e) k from jsonb_array_elements(d #> array['tabel', t]) e) x;
-    if v_kolom is null then continue; end if;
-    select x.k into v_teks from (select distinct jsonb_object_keys(e) k from jsonb_array_elements(d #> array['tabel', t]) e) x
-      where not exists (select 1 from information_schema.columns c where c.table_schema = 'public' and c.table_name = t and c.column_name = x.k) limit 1;
-    if found then raise exception 'Kolom %.% tidak ada di database ini. Jalankan supabase/schema.sql terbaru terlebih dahulu.', t, v_teks; end if;
-    if t = 'settings' then delete from public.settings s using jsonb_array_elements(d #> '{tabel,settings}') e where s.kunci = e ->> 'kunci'; end if;
-    execute format('insert into public.%I (%s) overriding system value select %s from jsonb_populate_recordset(null::public.%I, $1)', t, v_kolom, v_kolom, t) using d #> array['tabel', t];
-  end loop;
+__HAPUS__
+  -- Isi ulang dengan ID asli.
+__ISI__
   alter table public.audit_logs enable trigger user;
 
   -- Penghitung: melanjutkan nomor terakhir, tidak pernah mundur.
@@ -88,14 +120,26 @@ def baca(berkas):
         berhenti('File ini rusak atau terpotong. Pakai file backup lain.')
     if not isinstance(d, dict) or d.get('format') != FORMAT:
         berhenti('Ini bukan file Backup Penuh (JSON) dari portal.')
-    if d.get('versi') != VERSI:
+    if d.get('versi') not in VERSI:
         berhenti(f'Versi backup {d.get("versi")} tidak dikenal skrip ini. Pakai alat/ dari versi portal yang sama.')
     if d.get('sumber') != 'supabase':
         berhenti('File ini berasal dari Mode Uji Coba atau Mode Preview, bukan data asli.')
     kurang = [t for t in TABEL if not isinstance(d.get('tabel', {}).get(t), list)]
     if kurang or 'kuitansi_seq' not in d.get('sequence', {}):
         berhenti('Isi backup tidak lengkap: ' + (', '.join(kurang) or 'nomor kuitansi'))
+    asing = sorted((set(d['tabel']) | set(d.get('daftar_tabel', []))) - set(TABEL) - {'profiles'})
+    if asing:
+        berhenti('Backup memuat tabel yang belum dikenal skrip ini: ' + ', '.join(asing) + '. Tambahkan di TABEL, HAPUS, dan ISI, atau pakai alat/ dari versi portal yang sama.')
+    if 'akun_pengurus' not in d:
+        d['akun_pengurus'] = [{'username': a['username'], 'nama': a['nama'], 'peran': a['peran'], 'izin': a.get('permissions')} for a in d['tabel'].get('profiles', [])]
     return d
+
+
+def kolom(baris, tabel):
+    nama = sorted({k for b in baris for k in b})
+    if any(not re.fullmatch('[a-z_][a-z0-9_]*', k) for k in nama):
+        berhenti(f'Nama kolom di tabel {tabel} tidak wajar.')
+    return ', '.join(nama)
 
 
 def kutip(v):
@@ -109,19 +153,18 @@ def larik(izin):
 def perintah_akun(akun):
     """Akun login tidak bisa dipindahkan (password ada di Supabase Auth), jadi hanya ditulis sebagai komentar siap salin."""
     b = ['', '-- ' + '=' * 69, '-- AKUN PENGURUS: tidak dipulihkan otomatis karena password tidak ikut dicadangkan.',
-         '-- Salin baris yang akunnya belum dibuat tanpa tanda -- di depannya, ganti passwordnya (minimal 8 huruf), lalu Run.']
+         '-- Salin baris yang akunnya belum dibuat tanpa tanda -- di depannya, ganti password (minimal 8 huruf) dan jabatannya, lalu Run.',
+         '-- Backup tidak mencatat jabatan dan status aktif. Lewati akun orang yang sudah tidak bertugas.']
     urut = {'master_admin': 0, 'bendahara': 1, 'rt': 2}
     for a in sorted(akun, key=lambda a: (urut.get(a['peran'], 3), a['username'])):
-        u, izin = kutip(a['username']), a.get('permissions')
-        b += ['--', f'-- {re.sub(chr(92) + "s+", " ", a["username"])} | tipe {a["peran"]} | izin: {", ".join(izin) if izin else "bawaan tipe"} | {"aktif" if a.get("aktif") else "NONAKTIF"}']
+        u, izin, tipe = kutip(a['username']), a.get('izin'), kutip(a['peran'])
+        b += ['--', f'-- {u[1:-1]} | tipe {tipe[1:-1]} | izin: {kutip(", ".join(izin))[1:-1] if izin else "bawaan tipe" if izin is None else "tidak ada"}']
         if a['peran'] in urut:
-            b.append(f"--   select public.setup_akun_staff({u}, 'GANTI-PASSWORD-INI', {kutip(a.get('nama'))}, {kutip(a['peran'])});")
-            if a['peran'] != 'master_admin' and (izin is not None or a.get('jabatan')):
-                b.append(f"--   update public.profiles set jabatan = {kutip(a.get('jabatan'))}, permissions = {larik(izin) if izin is not None else 'null'} where username = {u};")
+            b.append(f"--   select public.setup_akun_staff({u}, 'GANTI-PASSWORD-INI', {kutip(a.get('nama'))}, {tipe});")
+            if a['peran'] != 'master_admin' and izin is not None:
+                b.append(f"--   update public.profiles set permissions = {larik(izin)} where username = {u};")
         else:
-            b.append(f"--   select privat.tulis_akun({u}, {kutip(a.get('nama'))}, 'pengurus', 'GANTI-PASSWORD-INI', {kutip(a['username'] + '@kb7.adiputra.org')}, {kutip(a.get('jabatan'))}, {larik(izin or [])});")
-        if not a.get('aktif'):
-            b.append(f'--   update public.profiles set aktif = false where username = {u};')
+            b.append(f"--   select privat.tulis_akun({u}, {kutip(a.get('nama'))}, 'pengurus', 'GANTI-PASSWORD-INI', {kutip(a['username'] + '@kb7.adiputra.org')}, 'GANTI-JABATAN-INI', {larik(izin or [])});")
     return '\n'.join(b + ['-- ' + '=' * 69, ''])
 
 
@@ -152,7 +195,10 @@ def susun(d, timpa):
     while f'${tanda}$' in teks or f'${tanda}' in teks:
         tanda += 'x'
     hitung = '\n  union all '.join(f"select {i} no, '{t}' bagian, {len(tabel[t])}::bigint di_backup, (select count(*) from public.{t}) di_database" for i, t in enumerate(TABEL))
-    akhir = RESTORE.replace('__TIMPA__', str(timpa).lower()).replace('__TABEL__', ','.join(f"'{t}'" for t in TABEL)).replace('__SIDIK__', sidik).replace('__HITUNG__', hitung)
+    akhir = RESTORE.replace('__TIMPA__', str(timpa).lower())
+    akhir = akhir.replace('__KUNCI__', ', '.join('public.' + t for t in TABEL)).replace('__HAPUS__', HAPUS.strip('\n'))
+    akhir = akhir.replace('__ISI__', '\n'.join('  ' + ISI[t].replace('__KOLOM__', kolom(tabel[t], t)) if tabel[t] else f'  -- {t}: kosong di backup' for t in TABEL))
+    akhir = akhir.replace('__SIDIK__', sidik).replace('__HITUNG__', hitung)
     bagian, hasil = potong(teks), []
     for k, isi in enumerate(bagian, 1):
         nama = 'hasil-restore.sql' if len(bagian) == 1 else f'hasil-restore-{k}-dari-{len(bagian)}.sql'
@@ -163,7 +209,7 @@ def susun(d, timpa):
               'revoke all on privat.bahan_restore from public, anon, authenticated;',
               'insert into privat.bahan_restore (sidik, urut, teks) values']
         s.append(',\n'.join(f"('{sidik}', {no}, ${tanda}${p}${tanda}$)" for no, p in isi) + '\non conflict (sidik, urut) do update set teks = excluded.teks;')
-        s.append(akhir + perintah_akun(d['tabel'].get('profiles', [])) if k == len(bagian) else f"commit;\nselect 'Bagian {k} dari {len(bagian)} tersimpan. Data belum berubah. Lanjutkan ke bagian {k + 1}.' as hasil;\n")
+        s.append(akhir + perintah_akun(d['akun_pengurus']) if k == len(bagian) else f"commit;\nselect 'Bagian {k} dari {len(bagian)} tersimpan. Data belum berubah. Lanjutkan ke bagian {k + 1}.' as hasil;\n")
         hasil.append((nama, '\n'.join(s)))
     return hasil
 

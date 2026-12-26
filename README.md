@@ -101,7 +101,7 @@ Dipakai bila akun GitHub atau proyek Supabase hilang, atau saat pindah ke proyek
 **Siapkan dari sekarang.** Simpan di tempat pribadi (mis. Google Drive), di luar folder ini:
 
 - **Salinan seluruh folder proyek**, terutama `supabase/`. Folder itu sengaja diabaikan `.gitignore` karena memuat nama warga, jadi **tidak ada di GitHub** dan tidak bisa diunduh dari sana.
-- **Backup Penuh (JSON)** dari **Pengaturan > Backup Data** (khusus Admin), minimal sebulan sekali. Isinya semua tabel beserta ID dan nomor kuitansi terakhir, tanpa PIN dan password. Backup Excel hanya untuk dibaca, tidak bisa dipulihkan.
+- **Backup Penuh (JSON)** dari **Pengaturan > Backup Data** (khusus Admin), minimal sebulan sekali. Isinya 17 tabel data beserta ID, nomor kuitansi terakhir, dan daftar akun pengurus (username, nama, tipe, izin), tanpa PIN dan password. Backup Excel hanya untuk dibaca, tidak bisa dipulihkan.
 
 **Urutan pemulihan:**
 
@@ -131,7 +131,7 @@ Dipakai bila akun GitHub atau proyek Supabase hilang, atau saat pindah ke proyek
    Lalu jalankan `python alat/versi.py` dan `python alat/versi.py --cek`.
 7. Unggah ke GitHub dan atur Pages serta DNS seperti bagian 4. Bila nama akun GitHub berubah, ganti target CNAME `blokc`. Jalankan workflow keep-alive sekali dari tab **Actions**.
 8. Masuk sebagai Admin, lalu **Pengaturan > PIN Warga > Ganti PIN**. PIN lama tidak ikut dicadangkan.
-9. Jalankan `supabase/audit-produksi-hanya-baca.sql`. Hasilnya harus tanpa BAHAYA dan PERIKSA.
+9. Jalankan `supabase/audit-produksi-hanya-baca.sql`. Hasilnya harus tanpa BAHAYA dan PERIKSA. Baris **Cakupan Backup Penuh (JSON)** menjadi PERIKSA bila ada tabel yang belum ikut backup.
 10. Hapus `supabase/hasil-restore*.sql`, karena isinya data pribadi warga.
 
 SQL hasil restore menolak berjalan di database yang sudah punya catatan lain, supaya data yang sedang dipakai tidak tertimpa. Portal sengaja tidak punya tombol pemulihan.
