@@ -1,10 +1,10 @@
 // Akun pengurus (khusus Admin): kartu akun, pembuatan akun, serta audit dan ubah izin.
 // Daftar wewenang diambil dari HAK (lib/logic.js), sumber yang sama dengan tombol di semua halaman.
-import { html, ikon } from '../lib/util.js?v=20261226-6';
-import { dialog, formulir, konfirmasi, gambarIkon } from '../lib/ui.js?v=20261226-6';
-import { store } from '../data/store.js?v=20261226-6';
-import { kerjakan } from '../lib/app.js?v=20261226-6';
-import { IZIN, HAK, berhak } from '../lib/logic.js?v=20261226-6';
+import { html, ikon } from '../lib/util.js?v=20261226-7';
+import { dialog, formulir, konfirmasi, gambarIkon } from '../lib/ui.js?v=20261226-7';
+import { store } from '../data/store.js?v=20261226-7';
+import { kerjakan } from '../lib/app.js?v=20261226-7';
+import { IZIN, HAK, berhak } from '../lib/logic.js?v=20261226-7';
 
 const SARAN = ['Sekretaris', 'Keamanan', 'Bendahara', 'RT', 'Humas'];
 const cari = (b) => store.db.staff.find((a) => a.username === b.dataset.u);

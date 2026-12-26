@@ -1,7 +1,8 @@
 // Penghubung tampilan <-> data, dipasang oleh main.js.
-import { store, rpc, muatData, muatTahun, tahunSiap, hariIni } from '../data/store.js?v=20261226-6';
-import { toast, kosong } from './ui.js?v=20261226-6';
-import { html, bulanDari, tambahBulan, akhirBulan } from './util.js?v=20261226-6';
+import { akhirJadwal, jadwalAktif } from './logic.js?v=20261226-7';
+import { store, rpc, muatData, muatTahun, tahunSiap, hariIni } from '../data/store.js?v=20261226-7';
+import { toast, kosong } from './ui.js?v=20261226-7';
+import { html, bulanDari, tambahBulan, akhirBulan } from './util.js?v=20261226-7';
 export const app = { gambar() {}, pergi: (h) => { location.hash = '#/' + h; } };
 /** Jalankan RPC lalu muat ulang data & layar. Galat dilempar ke pemanggil. */
 export async function kerjakan(nama, args, pesan, aksi) {
@@ -34,10 +35,12 @@ export function daftarBulan(tahun) {
   const awal = store.db.settings.periode_mulai, kini = bulanKini(), h = [];
   for (let b = tahun === kini.slice(0, 4) ? kini : tahun + '-12'; b >= awal && b.startsWith(tahun); b = tambahBulan(b, -1)) h.push(b); return h;
 }
-/** Pilihan tahun kiriman server. jenis: kas | ipl | ronda */
-export function daftarTahun(jenis) { const [a, z] = store.db.lintas.daftar_tahun[jenis]; return Array.from({ length: z - a + 1 }, (_, i) => String(a + i)); }
+/** Tahun pertama dan terakhir kiriman server. Tahun ronda ikut sampai akhir jadwal resmi, yang bisa menyeberang ke tahun depan. */
+function rentangTahun(jenis) { const [a, z] = store.db.lintas.daftar_tahun[jenis]; return [a, jenis === 'ronda' ? Math.max(z, +akhirJadwal(store.db, jadwalAktif(store.db)).slice(0, 4)) : z]; }
+/** Pilihan tahun. jenis: kas | ipl | ronda */
+export function daftarTahun(jenis) { const [a, z] = rentangTahun(jenis); return Array.from({ length: z - a + 1 }, (_, i) => String(a + i)); }
 /** Tahun yang diminta, atau tahun terdekat yang ada di daftar. */
-export function tahunAda(jenis, tahun) { const [a, z] = store.db.lintas.daftar_tahun[jenis]; return String(Math.min(z, Math.max(a, +tahun || +tahunKini()))); }
+export function tahunAda(jenis, tahun) { const [a, z] = rentangTahun(jenis); return String(Math.min(z, Math.max(a, +tahun || +tahunKini()))); }
 const gagal = new Map();
 /** Dipanggil saat menggambar: kosong bila data tahun itu sudah ada; bila belum, mulai memuat dan kembalikan tampilan tunggu. */
 export function perluTahun(tahun) {
