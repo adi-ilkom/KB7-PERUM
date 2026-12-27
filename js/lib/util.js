@@ -1,4 +1,5 @@
 // Pembantu umum: templat aman-XSS, format angka/tanggal, YouTube, WhatsApp.
+import { akhirDari } from './lawas.js?v=20261227-24';
 class Html { constructor(s) { this.s = s; } toString() { return this.s; } }
 const PETA = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => PETA[c]);
@@ -50,9 +51,9 @@ export const waktuWIB = (w) => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asi
 /** Rangkum daftar bulan: ['2027-01','2027-02','2027-03'] -> 'Jan–Mar 2027' */
 export function rangkumBulan(daftar) {
   const u = [...daftar].sort(); const grup = [];
-  for (const b of u) { const g = grup.at(-1); if (g && tambahBulan(g.at(-1), 1) === b) g.push(b); else grup.push([b]); }
-  return grup.map((g) => g.length === 1 ? bulanPendek(g[0]) : g[0].slice(0, 4) === g.at(-1).slice(0, 4)
-    ? `${BULAN_PENDEK[g[0].slice(5) - 1]}–${bulanPendek(g.at(-1))}` : `${bulanPendek(g[0])} – ${bulanPendek(g.at(-1))}`).join(', ');
+  for (const b of u) { const g = akhirDari(grup); if (g && tambahBulan(akhirDari(g), 1) === b) g.push(b); else grup.push([b]); }
+  return grup.map((g) => g.length === 1 ? bulanPendek(g[0]) : g[0].slice(0, 4) === akhirDari(g).slice(0, 4)
+    ? `${BULAN_PENDEK[g[0].slice(5) - 1]}–${bulanPendek(akhirDari(g))}` : `${bulanPendek(g[0])} – ${bulanPendek(akhirDari(g))}`).join(', ');
 }
 
 /** ID video dari semua bentuk link YouTube, atau null bila bukan link YouTube. */

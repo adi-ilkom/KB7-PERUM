@@ -1,4 +1,5 @@
 // QRIS statis -> dinamis (EMVCo TLV): tag 01=12, tag 54=nominal, tag 63=CRC16.
+import { akhirDari } from './lawas.js?v=20261227-24';
 export function crc16(teks) {
   let c = 0xFFFF;
   for (const b of new TextEncoder().encode(teks)) { c ^= b << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF; }
@@ -16,7 +17,7 @@ export function uraiQris(s) {
 /** Memastikan string adalah QRIS utuh. Melempar Error dengan pesan yang jelas. */
 export function periksaQris(teks) {
   const s = String(teks).trim(), t = uraiQris(s), peta = Object.fromEntries(t);
-  if (peta['00'] !== '01' || t.at(-1)?.[0] !== '63') throw new Error('String ini bukan kode QRIS yang lengkap.');
+  if (peta['00'] !== '01' || akhirDari(t)?.[0] !== '63') throw new Error('String ini bukan kode QRIS yang lengkap.');
   if (crc16(s.slice(0, -4)) !== s.slice(-4).toUpperCase()) throw new Error('Kode CRC QRIS tidak cocok. Salin ulang string-nya secara utuh.');
   if (peta['53'] !== '360' || !peta['58'] || !peta['59']) throw new Error('QRIS harus memuat mata uang Rupiah dan nama merchant.');
   return { merchant: peta['59'], kota: peta['60'] || '' };

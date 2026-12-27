@@ -1,17 +1,21 @@
 // Penampil PDF di atas kanvas dengan PDF.js, dimuat hanya dari halaman Data PBB. PDF.js disimpan di assets/ (bukan CDN) karena pekerjanya
 // (worker) harus seasal dengan portal. Halaman digambar saat mendekati layar dan dilepas saat jauh, supaya memori HP tetap kecil.
-import { html, ikon } from './util.js?v=20261227-22';
-import { gambarIkon } from './ui.js?v=20261227-22';
+import { html, ikon } from './util.js?v=20261227-24';
+import { gambarIkon } from './ui.js?v=20261227-24';
+import { gantiAnak, akhirDari, cariAkhir, iCariAkhir, bytesBlob } from './lawas.js?v=20261227-24';
 
 const ALAMAT = new URL('assets/pdfjs-4.10.38/', document.baseURI).href;
 const BESAR = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4], MAKS_PIKSEL = 12e6;   // iPhone menolak kanvas di atas 16,7 juta piksel
+// Salinan versi yang sama dengan sintaks lama (alat/lawas.py), untuk browser yang tidak bisa membaca berkas aslinya.
+const LAWAS = new URL('assets/lawas/', document.baseURI).href;
+const muatDari = (dari) => import(dari + 'pdf.min.mjs').then((m) => { m.GlobalWorkerOptions.workerSrc = dari + 'pdf.worker.min.mjs'; return m; });
 let pustaka;
-const muatPustaka = () => pustaka ??= import(ALAMAT + 'pdf.min.mjs').then((m) => { m.GlobalWorkerOptions.workerSrc = ALAMAT + 'pdf.worker.min.mjs'; return m; }).catch((e) => { pustaka = null; throw e; });
+const muatPustaka = () => pustaka ?? (pustaka = (window.structuredClone ? muatDari(ALAMAT) : muatDari(LAWAS)).catch((e) => { if (e instanceof SyntaxError) return muatDari(LAWAS); throw e; }).catch((e) => { pustaka = null; throw e; }));
 
 /** Mengembalikan { el, tutup }. el dipasang sendiri oleh pemanggil dan boleh dipindah tanpa menggambar ulang. */
 export async function bukaPdf(blob) {
   const lib = await muatPustaka();
-  const tugas = lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false, verbosity: 0 });
+  const tugas = lib.getDocument({ data: new Uint8Array(await bytesBlob(blob)), isEvalSupported: false, verbosity: 0 });
   let dok, hal;
   try { dok = await tugas.promise; hal = await Promise.all(Array.from({ length: dok.numPages }, (_, i) => dok.getPage(i + 1))); } catch (e) {
     tugas.destroy(); throw new Error(e?.name === 'PasswordException' ? 'PDF ini dikunci kata sandi, jadi pratinjaunya tidak bisa ditampilkan.' : 'Isi PDF ini tidak bisa dibaca.');
@@ -31,7 +35,7 @@ export async function bukaPdf(blob) {
     const css = lebar * besar, skala = Math.min(css * Math.min(3, Math.max(1.5, devicePixelRatio || 1)) / asli[i].width, Math.sqrt(MAKS_PIKSEL / (asli[i].width * asli[i].height)));
     const port = hal[i].getViewport({ scale: skala }), k = document.createElement('canvas'); k.width = Math.floor(port.width); k.height = Math.floor(port.height);
     const t = hal[i].render({ canvasContext: k.getContext('2d'), viewport: port }); kerja.set(i, t);
-    try { await t.promise; if (kerja.get(i) === t) { kotak[i].replaceChildren(k); kerja.delete(i); } } catch (e) { if (e?.name !== 'RenderingCancelledException') console.error(e); }
+    try { await t.promise; if (kerja.get(i) === t) { gantiAnak(kotak[i], k); kerja.delete(i); } } catch (e) { if (e?.name !== 'RenderingCancelledException') console.error(e); }
   }
   const amati = new IntersectionObserver((daftar) => { for (const d of daftar) {
     const i = kotak.indexOf(d.target);
@@ -39,7 +43,7 @@ export async function bukaPdf(blob) {
   } }, { root: area, rootMargin: '60% 0px' });
   function tulis() {
     el.querySelector('[data-hal]').textContent = `${kini + 1} / ${hal.length}`; el.querySelector('[data-pdf=pas]').textContent = Math.round(besar * 100) + '%';
-    for (const [k, mati] of [['naik', kini === 0], ['turun', kini === hal.length - 1], ['kecil', besar === BESAR[0]], ['besar', besar === BESAR.at(-1)]]) el.querySelector(`[data-pdf=${k}]`).disabled = mati;
+    for (const [k, mati] of [['naik', kini === 0], ['turun', kini === hal.length - 1], ['kecil', besar === BESAR[0]], ['besar', besar === akhirDari(BESAR)]]) el.querySelector(`[data-pdf=${k}]`).disabled = mati;
   }
   /** Ukuran baru dengan titik tengah layar tetap di tempatnya. */
   function tata() {
@@ -51,10 +55,10 @@ export async function bukaPdf(blob) {
   }
   const ubahBesar = (b) => { if (b !== besar) { besar = b; tata(); } };
   const ke = (i) => { area.scrollTo({ top: kotak[i].offsetTop - 8, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
-  const AKSI = { naik: () => ke(Math.max(0, kini - 1)), turun: () => ke(Math.min(hal.length - 1, kini + 1)), pas: () => ubahBesar(1), kecil: () => ubahBesar(BESAR.findLast((b) => b < besar) ?? besar), besar: () => ubahBesar(BESAR.find((b) => b > besar) ?? besar) };
+  const AKSI = { naik: () => ke(Math.max(0, kini - 1)), turun: () => ke(Math.min(hal.length - 1, kini + 1)), pas: () => ubahBesar(1), kecil: () => ubahBesar(cariAkhir(BESAR, (b) => b < besar) ?? besar), besar: () => ubahBesar(BESAR.find((b) => b > besar) ?? besar) };
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-pdf]'); if (b) AKSI[b.dataset.pdf](); });
   area.addEventListener('scroll', () => {
-    const y = area.scrollTop + area.clientHeight / 2; let i = kotak.findLastIndex((k) => k.offsetTop <= y); if (i < 0) i = 0;
+    const y = area.scrollTop + area.clientHeight / 2; let i = iCariAkhir(kotak, (k) => k.offsetTop <= y); if (i < 0) i = 0;
     if (area.scrollTop + area.clientHeight >= area.scrollHeight - 2 && area.scrollTop > 0) i = hal.length - 1;
     if (i !== kini) { kini = i; tulis(); }
   }, { passive: true });

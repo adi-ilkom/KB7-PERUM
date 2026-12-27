@@ -1,10 +1,11 @@
-import { html, ikon, rp, rangkumBulan, tambahBulan, linkWA, salin, unduhBlob, alamat, alamatNama } from '../lib/util.js?v=20261227-22';
-import { kepala, kosong, toast } from '../lib/ui.js?v=20261227-22';
-import { store, adalahAdmin } from '../data/store.js?v=20261227-22';
-import { app, bulanKini } from '../lib/app.js?v=20261227-22';
-import { jepitMulai, wajibIpl, sudahLunas, jumlahTarif } from '../lib/logic.js?v=20261227-22';
-import { qrisDinamis, periksaQris } from '../lib/qris.js?v=20261227-22';
-import { muat } from '../lib/cdn.js?v=20261227-22';
+import { html, ikon, rp, rangkumBulan, tambahBulan, linkWA, salin, unduhBlob, alamat, alamatNama } from '../lib/util.js?v=20261227-24';
+import { kepala, kosong, toast } from '../lib/ui.js?v=20261227-24';
+import { store, adalahAdmin } from '../data/store.js?v=20261227-24';
+import { app, bulanKini } from '../lib/app.js?v=20261227-24';
+import { jepitMulai, wajibIpl, sudahLunas, jumlahTarif } from '../lib/logic.js?v=20261227-24';
+import { qrisDinamis, periksaQris } from '../lib/qris.js?v=20261227-24';
+import { muat } from '../lib/cdn.js?v=20261227-24';
+import { gantiAnak } from '../lib/lawas.js?v=20261227-24';
 
 const v = { rumah: '', jenis: 'ipl', n: 1 };
 const nominal = () => v.jenis === 'ipl' ? jumlahTarif(store.db, bulanBayar()).total : store.db.settings.kompensasi_ronda;
@@ -36,7 +37,7 @@ export default {
   },
   async setelah(akar) {
     const el = akar.querySelector('#qr'); if (!el) return;
-    try { await muat('qrcode'); const c = qrCanvas(qrisDinamis(store.db.settings.qris_statis, nominal())); c.style.cssText = 'display:block;width:272px;height:272px'; el.replaceChildren(c); } catch (e) { el.textContent = e.message; }
+    try { await muat('qrcode'); const c = qrCanvas(qrisDinamis(store.db.settings.qris_statis, nominal())); c.style.cssText = 'display:block;width:272px;height:272px'; gantiAnak(el, c); } catch (e) { el.textContent = e.message; }
   },
   ubah: { rumah(x) { v.rumah = x; app.gambar(); }, jenis(x) { const [j, n] = x.split('-'); v.jenis = j; v.n = +n; app.gambar(); } },
   aksi: {

@@ -1,11 +1,12 @@
-import { html, ikon, waktuWIB } from '../lib/util.js?v=20261227-22';
-import { kepala, kosong, pilih, sibuk } from '../lib/ui.js?v=20261227-22';
-import { store } from '../data/store.js?v=20261227-22';
-import { app } from '../lib/app.js?v=20261227-22';
+import { html, ikon, waktuWIB } from '../lib/util.js?v=20261227-24';
+import { kepala, kosong, pilih, sibuk } from '../lib/ui.js?v=20261227-24';
+import { store } from '../data/store.js?v=20261227-24';
+import { app } from '../lib/app.js?v=20261227-24';
+import { akhirDari } from '../lib/lawas.js?v=20261227-24';
 const v = { daftar: [], untuk: null, habis: false, pelaku: '', galat: '', cari: '' }, N = 100;
 const CAP = { Hapus: 'cap-merah', Peringatan: 'cap-merah', 'Buka Buku': 'cap-merah', 'Batal Konfirmasi': 'cap-merah', Ubah: 'cap-emas', Tambah: 'cap-hijau', Konfirmasi: 'cap-hijau' };
 async function muat(lanjut) {
-  const db = store.db; try { const d = await store.backend.audit(lanjut ? v.daftar.at(-1).id : null, N); v.daftar = lanjut ? [...v.daftar, ...d] : d; v.habis = d.length < N; v.galat = ''; } catch (e) { v.galat = e.message; }
+  const db = store.db; try { const d = await store.backend.audit(lanjut ? akhirDari(v.daftar).id : null, N); v.daftar = lanjut ? [...v.daftar, ...d] : d; v.habis = d.length < N; v.galat = ''; } catch (e) { v.galat = e.message; }
   v.untuk = db; app.gambar();
 }
 export default {

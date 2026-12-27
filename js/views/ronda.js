@@ -1,15 +1,16 @@
-import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, HARI, alamat, labelAlamat, namaRumah, salin, BULAN_PENDEK, cocokWarga } from '../lib/util.js?v=20261227-22';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261227-22';
-import { store, hariIni, muatData, muatTahun, tahunSiap, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, bolehAturRonda, bolehArsipRonda, absensiBuka } from '../data/store.js?v=20261227-22';
-import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261227-22';
-import { HURUF, STATUS_RONDA, infoWarga, malamRonda, rekapMalam, TITIP, DITERIMA, daftarGrup, jadwalAktif, jadwalPada, akhirJadwal, halamanJadwal, malamJadwal, malamTerdekat, malamNonaktif, rondaAktif, hariPada, kapanRonda, jamTeks, batasTeks, malamHari, grupPada, liburPada, malamBerikut, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, terkunci } from '../lib/logic.js?v=20261227-22';
-import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261227-22';
-import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261227-22';
-import { tahap, malamSorot, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261227-22';
-import { posterAktif, aturanPoster, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261227-22';
-import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261227-22';
-import { aksiTunda, tombolTunda, barisLibur, kabarLibur } from './tunda-ronda.js?v=20261227-22';
-import acak from './acak-ronda.js?v=20261227-22';
+import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, HARI, alamat, labelAlamat, namaRumah, salin, BULAN_PENDEK, cocokWarga } from '../lib/util.js?v=20261227-24';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261227-24';
+import { store, hariIni, muatData, muatTahun, tahunSiap, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, bolehAturRonda, bolehArsipRonda, absensiBuka } from '../data/store.js?v=20261227-24';
+import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261227-24';
+import { HURUF, STATUS_RONDA, infoWarga, malamRonda, rekapMalam, TITIP, DITERIMA, daftarGrup, jadwalAktif, jadwalPada, akhirJadwal, halamanJadwal, malamJadwal, malamTerdekat, malamNonaktif, rondaAktif, hariPada, kapanRonda, jamTeks, batasTeks, malamHari, grupPada, liburPada, malamBerikut, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, terkunci } from '../lib/logic.js?v=20261227-24';
+import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261227-24';
+import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261227-24';
+import { tahap, malamSorot, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261227-24';
+import { posterAktif, aturanPoster, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261227-24';
+import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261227-24';
+import { aksiTunda, tombolTunda, barisLibur, kabarLibur } from './tunda-ronda.js?v=20261227-24';
+import acak from './acak-ronda.js?v=20261227-24';
+import { iCariAkhir, akhirDari } from '../lib/lawas.js?v=20261227-24';
 
 const v = { tinggi: 0, malam: null, tahun: null, tahunUang: null, draf: {}, umum: {}, nama: '', hari: '', geser: 0, periode: '', lipat: '', cariRekap: '' };
 /** Pengurus berizin bisa mengisi kapan saja; warga hanya selama jendela absensi hari itu. */
@@ -28,7 +29,7 @@ function daftarMalam() {
 }
 const pilihMalam = () => { const h = hariIni(), daftar = daftarMalam(), akhir = daftar[0];
   if (v.hari !== h && !(v.malam && adaDraf(v.malam))) { v.hari = h; v.malam = null; }
-  v.malam ??= akhir <= tambahHari(h, 1) || daftar.length < 2 ? akhir : daftar[1];
+  if (v.malam == null) v.malam = akhir <= tambahHari(h, 1) || daftar.length < 2 ? akhir : daftar[1];
   // Setelah lebih dari satu tahun, malamnya dipilih per tahun supaya daftarnya tetap pendek.
   const th = v.malam.slice(0, 4), tahun = [...new Set(daftar.map((t) => t.slice(0, 4)))].map((t) => [t, t]);
   return html`${tahun.length > 1 && pilih('th-malam', 'tahunMalam', th, tahun, 'Pilih tahun ronda')}${pilih('malam', 'malam', v.malam, daftar.filter((t) => t.startsWith(th)).map((t) => [t, `${tgl(t)}, ${grupPada(store.db, t) ? `Group ${grupPada(store.db, t)}` : liburPada(store.db, t) ? 'ditiadakan' : 'belum ada jadwal'}`]), 'Pilih malam ronda')}`; };
@@ -54,7 +55,7 @@ function tombolAbsen(t) {
 /** Halaman jadwal yang dibuka pertama kali: siklus yang memuat malam terdekat. Di arsip: siklus terakhir yang sudah berjalan. */
 function halamanAwal(dekat) {
   const d = store.db.jadwal, kunci = d.map((j) => `${j.mulai}+${j.jumlah_regu}+${j.libur.length}+${j.hari_aktif}`).join() + rondaAktif(store.db); if (v.periode !== kunci) { v.periode = kunci; v.geser = 0; }   // jadwal berganti: kembali ke siklus terdekat
-  if (arsip()) return Math.max(0, d.findLastIndex((j) => j.mulai <= hariIni()));
+  if (arsip()) return Math.max(0, iCariAkhir(d, (j) => j.mulai <= hariIni()));
   const i = d.indexOf(jadwalPada(store.db, dekat)); return i >= 0 ? i : d.findIndex((j) => j.mulai > dekat) >= 0 ? d.findIndex((j) => j.mulai > dekat) : dekat < d[0].mulai ? 0 : d.length;
 }
 const halaman = (dekat) => { const n = halamanAwal(dekat) + v.geser; return arsip() ? Math.min(store.db.jadwal.length - 1, Math.max(0, n)) : n; };
@@ -156,7 +157,7 @@ function formAnggota(a) {
       return kerjakan('simpan_anggota', { p: { id: a?.id, nama: tertaut ? a.nama : w?.nama || n.nama, grup: n.grup, catatan: n.catatan, is_ketua: n.is_ketua, warga_id } }, 'Anggota ronda tersimpan.');
     } });
 }
-const setDraf = (id, isi) => { const p = petugasMalam(store.db, v.malam).find((x) => x.anggota_id === id), d = v.draf[v.malam] ??= {}, baru = { status: p.status, catatan: p.catatan, ...d[id], ...isi }; if (baru.status === p.status && baru.catatan === p.catatan) delete d[id]; else d[id] = baru; };
+const setDraf = (id, isi) => { const p = petugasMalam(store.db, v.malam).find((x) => x.anggota_id === id), d = v.draf[v.malam] ?? (v.draf[v.malam] = {}), baru = { status: p.status, catatan: p.catatan, ...d[id], ...isi }; if (baru.status === p.status && baru.catatan === p.catatan) delete d[id]; else d[id] = baru; };
 const cari = (b) => store.db.anggota.find((a) => a.id === b.dataset.id);
 function poster() {
   const db = store.db, aktif = jadwalAktif(db), lama = db.jadwal.length > 1 && hariIni() < aktif.mulai, habis = malamTerdekat(db, hariIni()) > akhirJadwal(db, aktif);
@@ -193,7 +194,7 @@ export default {
     const el = akar.querySelector('#poster-aktif');
     if (el) pasangPoster(el, posterAktif(store.db, hariIni())).then(() => { if (el.isConnected) v.tinggi = el.offsetHeight; }).catch((e) => toast(e.message, 'galat'));
   },
-  ubah: { ...acak.ubah, malam(x) { v.malam = x; app.gambar(); }, tahunMalam(x) { const d = daftarMalam(); v.malam = d.find((t) => t.slice(0, 4) <= x) || d.at(-1); app.gambar(); }, tahunUang(x) { v.tahunUang = x; app.gambar(); }, tahun(x) { v.tahun = x; app.gambar(); }, cariRekap(x) { v.cariRekap = x; app.gambar(); }, status(x, el) { setDraf(el.dataset.id, { status: x }); app.gambar(); }, catatan(x, el) { setDraf(el.dataset.id, { catatan: x }); segarkanInfo(); }, umum(x) { v.umum[v.malam] = x; segarkanInfo(); }, nama(x) { v.nama = x; } },
+  ubah: { ...acak.ubah, malam(x) { v.malam = x; app.gambar(); }, tahunMalam(x) { const d = daftarMalam(); v.malam = d.find((t) => t.slice(0, 4) <= x) || akhirDari(d); app.gambar(); }, tahunUang(x) { v.tahunUang = x; app.gambar(); }, tahun(x) { v.tahun = x; app.gambar(); }, cariRekap(x) { v.cariRekap = x; app.gambar(); }, status(x, el) { setDraf(el.dataset.id, { status: x }); app.gambar(); }, catatan(x, el) { setDraf(el.dataset.id, { catatan: x }); segarkanInfo(); }, umum(x) { v.umum[v.malam] = x; segarkanInfo(); }, nama(x) { v.nama = x; } },
   aksi: { ...acak.aksi, ...aksiTunda((t) => { delete v.draf[t]; delete v.umum[t]; app.gambar(); }),
     posterPng: () => unduhPng(posterAktif(store.db, hariIni())), posterPdf: () => unduhPdf(posterAktif(store.db, hariIni())),
     geser(b) { v.geser += +b.dataset.n; app.gambar(); },

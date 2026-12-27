@@ -1,5 +1,6 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua } from './util.js?v=20261227-22';
+import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua } from './util.js?v=20261227-24';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261227-24';
 
 export const KANTONG = {
   kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },
@@ -65,10 +66,10 @@ export const pesertaRonda = (w) => w.status === 'Aktif' && w.wajib_ronda !== fal
 /** Isi bawaan bila database (atau data preview lama) belum mengenal jadwal fleksibel. */
 export function lengkapiRonda(db) {
   if (!db.jadwal?.length) db.jadwal = [{ mulai: JANGKAR_RONDA, jumlah_regu: 8, susunan: null }];
-  for (const j of db.jadwal) { j.libur ||= []; j.pola ||= 'mingguan'; j.hari_aktif ||= [0]; }   // migrasi-tunda-ronda.sql dan migrasi-pengaturan-ronda.sql
+  for (const j of db.jadwal) { if (!j.libur) j.libur = []; if (!j.pola) j.pola = 'mingguan'; if (!j.hari_aktif) j.hari_aktif = [0]; }   // migrasi-tunda-ronda.sql dan migrasi-pengaturan-ronda.sql
   db.ronda = { ...RONDA_BAWAAN, ...db.ronda };
-  for (const w of db.warga) w.wajib_ronda ??= true;
-  db.ronda_malam ||= [];
+  for (const w of db.warga) if (w.wajib_ronda == null) w.wajib_ronda = true;
+  if (!db.ronda_malam) db.ronda_malam = [];
   return db;
 }
 const rapiNama = (s) => s.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -93,7 +94,7 @@ export function tautkanRonda(db) {
   return db;
 }
 /** Bulan awal IPL yang berlaku: tidak pernah sebelum BATAS_IPL / awal pembukuan. */
-export const jepitMulai = (bulan, db) => [bulan || BATAS_IPL, BATAS_IPL, db?.settings.periode_mulai || BATAS_IPL].sort().at(-1);
+export const jepitMulai = (bulan, db) => akhirDari([bulan || BATAS_IPL, BATAS_IPL, db?.settings.periode_mulai || BATAS_IPL].sort());
 
 // ---------- Rincian (tarif) IPL ----------
 // db.rincian_ipl berisi satu baris per bulan mulai berlaku. Tagihan tiap bulan memakai rincian yang
@@ -109,7 +110,7 @@ export function lengkapiIpl(db) {
   db.rincian_ipl.sort((a, b) => a.berlaku_mulai < b.berlaku_mulai ? -1 : 1);
   return db;
 }
-export const rincianPada = (db, bulan) => db.rincian_ipl.findLast((r) => r.berlaku_mulai <= bulan) || db.rincian_ipl[0];
+export const rincianPada = (db, bulan) => cariAkhir(db.rincian_ipl, (r) => r.berlaku_mulai <= bulan) || db.rincian_ipl[0];
 export const totalPos = (pos) => pos.reduce((a, p) => a + p.nominal, 0);
 /** Porsi tiap dana dan totalnya: { kas, sampah, rukem, total }. */
 export function porsiPos(pos) {
@@ -234,7 +235,7 @@ export function targetSampah(db, bulan, hariIni) {
 }
 export const bulanTutup = (db) => db.lintas ? db.lintas.bulan_tutup : db.tutup_buku.map((t) => t.bulan).sort();
 /** Bulan sebelum bulan terakhir yang ditutup ikut terkunci, karena mengubahnya menggeser saldo yang sudah ditutup. */
-export const terkunci = (db, bulan) => bulan <= (bulanTutup(db).at(-1) || '');
+export const terkunci = (db, bulan) => bulan <= (akhirDari(bulanTutup(db)) || '');
 
 // ---------- Ronda ----------
 // Pengaturan Ronda (db.ronda): status aktif, pola hari, dan jam. Bawaannya kondisi Blok C, dipakai juga bila database belum memuat
@@ -247,7 +248,7 @@ export const jamTeks = (n) => `${dua(n)}.00`;
 export const jamRonda = (db) => `00.00–${jamTeks(atur(db).ronda_jam_selesai)} WIB`;
 export const batasTeks = (db) => jamTeks(atur(db).ronda_batas_absen);
 /** ['Senin','Rabu','Jumat'] -> 'Senin, Rabu, dan Jumat' */
-const dirangkai = (d) => d.length < 3 ? d.join(' dan ') : `${d.slice(0, -1).join(', ')}, dan ${d.at(-1)}`;
+const dirangkai = (d) => d.length < 3 ? d.join(' dan ') : `${d.slice(0, -1).join(', ')}, dan ${akhirDari(d)}`;
 export const namaHari = (hari) => dirangkai(hari.map((h) => HARI[h]));
 /** 'setiap malam Minggu', 'setiap malam', atau 'setiap malam Senin, Rabu, dan Jumat' */
 export const kapanRonda = (hari) => hari.length === 7 ? 'setiap malam' : `setiap malam ${namaHari(hari)}`;
@@ -277,13 +278,13 @@ const adaHari = (hari, t) => hari.includes(hariKe(t));
 // berikutnya. Tanggal regu selalu dihitung dari sini, jadi menghapus catatannya mengembalikan jadwal persis semula.
 // Aturan yang sama ada di privat.jadwal_pada dan public.grup_ronda_pada (supabase/schema.sql).
 const hariJ = (j) => j.hari_aktif || [0];
-export const jadwalAktif = (db) => db.jadwal.at(-1);
+export const jadwalAktif = (db) => akhirDari(db.jadwal);
 const pengganti = (db, j) => db.jadwal.find((x) => x.mulai > j.mulai);
 /** Banyaknya malam satu jadwal, termasuk yang ditiadakan. Jadwal yang digantikan sebelum selesai dihitung sampai penggantinya mulai. */
 export function panjangJadwal(db, j) { const n = j.jumlah_regu + j.libur.length, p = pengganti(db, j); return p ? Math.min(n, urutanSlot(j.mulai, hariJ(j), p.mulai)) : n; }
 /** Malam terakhir dari satu jadwal. */
 export const akhirJadwal = (db, j) => slotRonda(j.mulai, hariJ(j), panjangJadwal(db, j) - 1);
-export function jadwalPada(db, tanggal) { const j = db.jadwal.findLast((x) => x.mulai <= tanggal); return j && tanggal <= akhirJadwal(db, j) ? j : null; }
+export function jadwalPada(db, tanggal) { const j = cariAkhir(db.jadwal, (x) => x.mulai <= tanggal); return j && tanggal <= akhirJadwal(db, j) ? j : null; }
 /** Malam yang jatuh pada masa ronda dinonaktifkan: tidak dijadwalkan dan tidak pernah dianggap bolos. Padanan privat.malam_nonaktif. */
 export const malamNonaktif = (db, t) => atur(db).ronda_masa_nonaktif.some((m) => t >= m.dari && (!m.sampai || t < m.sampai));
 /** Catatan penundaan satu malam: { tanggal, alasan, keterangan, oleh, pada, jadwal_ikut, semula }, atau null. */
@@ -341,17 +342,17 @@ export function batalkanLibur(db, tanggal) {
  */
 export function mulaiTersedia(db, hari, hariIni, jam, absen) {
   const t = [JANGKAR_RONDA, jam >= batasAbsen(db) ? tambahHari(hariIni, 1) : hariIni, absen && tambahHari(absen, 1), ...db.jadwal.flatMap((j) => j.libur.map((l) => tambahHari(l.tanggal, 1))), ...atur(db).ronda_masa_nonaktif.map((m) => m.sampai)];
-  return slotMulai(hari, t.filter(Boolean).sort().at(-1));
+  return slotMulai(hari, akhirDari(t.filter(Boolean).sort()));
 }
 /**
  * Satu halaman tab Jadwal = satu siklus utuh. Halaman 0..n-1 adalah jadwal tersimpan; di luar itu halaman kosong sepanjang satu siklus.
  * Halaman pertama setelah jadwal terakhir selalu memuat malam `dekat`, jadi tombol mundur dari sana langsung ke siklus terakhir.
  */
 export function halamanJadwal(db, h, dekat) {
-  const j = db.jadwal[h]; if (j) { const daftar = malamJadwal(db, j); return { daftar, mulai: j.mulai, akhir: daftar.at(-1).tanggal }; }
+  const j = db.jadwal[h]; if (j) { const daftar = malamJadwal(db, j); return { daftar, mulai: j.mulai, akhir: akhirDari(daftar).tanggal }; }
   const x = h < 0 ? db.jadwal[0] : jadwalAktif(db), hari = hariJ(x), n = Math.max(1, x.jumlah_regu), p = panjangJadwal(db, x);
   const awal = h < 0 ? h * n : p + (h - db.jadwal.length + Math.max(0, Math.floor((urutanSlot(x.mulai, hari, dekat) - p) / n))) * n;
-  const daftar = Array.from({ length: n }, (_, i) => ({ tanggal: slotRonda(x.mulai, hari, awal + i), grup: null })); return { daftar, mulai: daftar[0].tanggal, akhir: daftar.at(-1).tanggal };
+  const daftar = Array.from({ length: n }, (_, i) => ({ tanggal: slotRonda(x.mulai, hari, awal + i), grup: null })); return { daftar, mulai: daftar[0].tanggal, akhir: akhirDari(daftar).tanggal };
 }
 export const daftarGrup = (db) => HURUF.slice(0, jadwalAktif(db).jumlah_regu);
 

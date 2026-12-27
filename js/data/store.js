@@ -1,15 +1,15 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261227-22';
-import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, rondaAktif, LABEL_PERAN } from '../lib/logic.js?v=20261227-22';
-import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261227-22';
-import { PENGELOLA_PBB } from '../lib/pbb.js?v=20261227-22';
-import { TABEL_TAHUN } from '../lib/tahun.js?v=20261227-22';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261227-24';
+import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, rondaAktif, LABEL_PERAN } from '../lib/logic.js?v=20261227-24';
+import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261227-24';
+import { PENGELOLA_PBB } from '../lib/pbb.js?v=20261227-24';
+import { TABEL_TAHUN } from '../lib/tahun.js?v=20261227-24';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
 export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null, uji: false };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js?v=20261227-22')).buat() : await (await import('./demo.js?v=20261227-22')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261227-24')).buat() : await (await import('./demo.js?v=20261227-24')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 
@@ -30,7 +30,7 @@ function gabung(d) {
   d.setoran.sort((a, b) => a.tanggal_ronda < b.tanggal_ronda ? -1 : a.tanggal_ronda > b.tanggal_ronda ? 1 : 0);
   d.ringkasan = Object.fromEntries(isi.map((b) => [b.tahun, b.ringkasan]));
   // Pembayaran yang dicatat saat alamat masih kosong memakai alamat yang dilengkapi kemudian.
-  const rumah = new Map(d.warga.map((w) => [w.id, w.no_rumah])); for (const i of d.ipl) i.no_rumah ||= rumah.get(i.warga_id);
+  const rumah = new Map(d.warga.map((w) => [w.id, w.no_rumah])); for (const i of d.ipl) if (!i.no_rumah) i.no_rumah = rumah.get(i.warga_id);
   return siapkan(d);
 }
 /** Melengkapi data yang belum dikenal database lama, menautkan regu, dan mengurutkan warga. */
@@ -38,7 +38,7 @@ function olah(d) {
   d.ronda_siap = !!d.jadwal; d.atur_ronda_siap = !!d.ronda; lengkapiRonda(d);   // migrasi-jadwal-ronda.sql dan migrasi-pengaturan-ronda.sql
   d.rincian_siap = !!d.rincian_ipl; lengkapiIpl(d);   // migrasi-rincian-ipl.sql
   // `izin` berasal dari migrasi-akun-pengurus.sql; tanpa itu izin mengikuti tipe akunnya.
-  d.akun_siap = !!d.izin; for (const a of d.staff) { a.permissions = izinAkun(a); a.jabatan ||= LABEL_PERAN[a.peran]; }
+  d.akun_siap = !!d.izin; for (const a of d.staff) { a.permissions = izinAkun(a); if (!a.jabatan) a.jabatan = LABEL_PERAN[a.peran]; }
   d.warga.sort(urutRumah); for (const w of d.warga) w.mulai_ipl = jepitMulai(w.mulai_ipl, d);
   return tautkanRonda(d);
 }
@@ -78,7 +78,7 @@ export function muatTahun(tahun) {
 /** Seluruh tahun sekaligus, khusus Backup Excel. */
 export async function dataLengkap() {
   const d = await store.backend.lengkap(); if (!d?.ok) throw new Error('Sesi berakhir. Silakan masuk kembali.');
-  const rumah = new Map(d.warga.map((w) => [w.id, w.no_rumah])); for (const i of d.ipl) i.no_rumah ||= rumah.get(i.warga_id);
+  const rumah = new Map(d.warga.map((w) => [w.id, w.no_rumah])); for (const i of d.ipl) if (!i.no_rumah) i.no_rumah = rumah.get(i.warga_id);
   return siapkan(olah(d));
 }
 export const rpc = (nama, args = {}) => store.backend.rpc(nama, args);

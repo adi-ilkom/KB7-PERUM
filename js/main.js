@@ -1,32 +1,33 @@
-import { html, ikon, tgl } from './lib/util.js?v=20261227-22';
-import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261227-22';
-import { tambal } from './lib/tambal.js?v=20261227-22';
-import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261227-22';
-import { jam, jalankanJam } from './lib/jam.js?v=20261227-22';
-import { tombolTema, gantiTema, warnaStatus, sinkronWarna } from './lib/tema.js?v=20261227-22';
-import { sinkronSapaan, isiSapaan, segarkanSapaan, tungguSapaan } from './lib/sapaan.js?v=20261227-22';
-import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261227-22';
-import { kunciGulir, lepasGulir } from './lib/kunci-gulir.js?v=20261227-22';
-import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261227-22';
-import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, adalahAdmin, bolehAturRonda } from './data/store.js?v=20261227-22';
-import { pitaUji, tombolUji, aksiUji, adaUji, pulihkanUji } from './views/uji.js?v=20261227-22';
-import gerbang from './views/gerbang.js?v=20261227-22';
-import beranda from './views/beranda.js?v=20261227-22';
-import keuangan from './views/keuangan.js?v=20261227-22';
-import ipl from './views/ipl.js?v=20261227-22';
-import warga from './views/warga.js?v=20261227-22';
-import ronda from './views/ronda.js?v=20261227-22';
-import peta from './views/peta.js?v=20261227-22';
-import pbb from './views/pbb.js?v=20261227-22';
-import struktur from './views/struktur.js?v=20261227-22';
-import kegiatan from './views/kegiatan.js?v=20261227-22';
-import dokumentasi from './views/dokumentasi.js?v=20261227-22';
-import pembayaran from './views/pembayaran.js?v=20261227-22';
-import riwayat from './views/riwayat.js?v=20261227-22';
-import pengaturan from './views/pengaturan.js?v=20261227-22';
-import { lepasRonda } from './views/pengaturan-ronda.js?v=20261227-22';
-import { jumlahTitip } from './lib/waktu-ronda.js?v=20261227-22';
-import { lepasSapaan } from './views/sapaan-momen.js?v=20261227-22';
+import { html, ikon, tgl } from './lib/util.js?v=20261227-24';
+import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261227-24';
+import { tambal } from './lib/tambal.js?v=20261227-24';
+import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261227-24';
+import { jam, jalankanJam } from './lib/jam.js?v=20261227-24';
+import { tombolTema, gantiTema, warnaStatus, sinkronWarna } from './lib/tema.js?v=20261227-24';
+import { sinkronSapaan, isiSapaan, segarkanSapaan, tungguSapaan } from './lib/sapaan.js?v=20261227-24';
+import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261227-24';
+import { kunciGulir, lepasGulir } from './lib/kunci-gulir.js?v=20261227-24';
+import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261227-24';
+import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, adalahAdmin, bolehAturRonda } from './data/store.js?v=20261227-24';
+import { pitaUji, tombolUji, aksiUji, adaUji, pulihkanUji } from './views/uji.js?v=20261227-24';
+import gerbang from './views/gerbang.js?v=20261227-24';
+import beranda from './views/beranda.js?v=20261227-24';
+import keuangan from './views/keuangan.js?v=20261227-24';
+import ipl from './views/ipl.js?v=20261227-24';
+import warga from './views/warga.js?v=20261227-24';
+import ronda from './views/ronda.js?v=20261227-24';
+import peta from './views/peta.js?v=20261227-24';
+import pbb from './views/pbb.js?v=20261227-24';
+import struktur from './views/struktur.js?v=20261227-24';
+import kegiatan from './views/kegiatan.js?v=20261227-24';
+import dokumentasi from './views/dokumentasi.js?v=20261227-24';
+import pembayaran from './views/pembayaran.js?v=20261227-24';
+import riwayat from './views/riwayat.js?v=20261227-24';
+import pengaturan from './views/pengaturan.js?v=20261227-24';
+import { lepasRonda } from './views/pengaturan-ronda.js?v=20261227-24';
+import { jumlahTitip } from './lib/waktu-ronda.js?v=20261227-24';
+import { lepasSapaan } from './views/sapaan-momen.js?v=20261227-24';
+import { gantiAnak } from './lib/lawas.js?v=20261227-24';
 
 const RUTE = { beranda, ipl, keuangan, ronda, warga, peta, pbb, struktur, kegiatan, dokumentasi, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['peta', 'Peta', 'map'], ['pbb', 'Data PBB', 'receipt-text'], ['struktur', 'Struktur Pengurus', 'network'], ['kegiatan', 'Kegiatan', 'megaphone'], ['dokumentasi', 'Dokumentasi', 'camera'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
@@ -105,7 +106,7 @@ if (window.PORTAL) window.PORTAL.belumSimpan = () => store.uji || Object.values(
 const UMUM = {
   tema: gantiTema, ...aksiUji, ulangTahun, pasang: () => pasangAplikasi(),
   tentang() { bukaTentang(); },
-  async keluar() { if (store.uji) return aksiUji.ujiKeluar(); document.querySelector('dialog[open]')?.close(); akar.replaceChildren(); try { await keluar(); } finally { history.replaceState(null, '', location.pathname); location.reload(); } },
+  async keluar() { if (store.uji) return aksiUji.ujiKeluar(); document.querySelector('dialog[open]')?.close(); gantiAnak(akar); try { await keluar(); } finally { history.replaceState(null, '', location.pathname); location.reload(); } },
   menu() {
     const d = dialog({ judul: 'Menu', lebar: 'laci', isi: html`<div class="flex flex-col min-h-full">${menu(jalur().r, MENU.filter((m) => !BAWAH.includes(m)))}</div>`, aksi: { keluar: UMUM.keluar, ujiMulai: UMUM.ujiMulai, pasang: (_, laci) => { laci.close(); return pasangAplikasi(); } } });
     kunciGulir(d);

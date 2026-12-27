@@ -1,11 +1,12 @@
 // Menunda malam ronda, membatalkannya, dan membagikan pengumumannya. Dipakai halaman Ronda; pemberitahuannya juga dipakai Beranda.
-import { html, ikon, tgl, tglHari, tambahHari, pukulWIB, salin, linkWA, unduhBlob } from '../lib/util.js?v=20261227-22';
-import { dialog, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261227-22';
-import { store, hariIni, bolehTunda } from '../data/store.js?v=20261227-22';
-import { kerjakan } from '../lib/app.js?v=20261227-22';
-import { ALASAN_LIBUR, MAKS_KET_LIBUR, jadwalPada, jadwalIkut, liburPada, malamBerikut, malamTunda, penggantiLibur, sebabLibur, grupPada, malamGeser, mundurTeks, majuTeks, hariPada, rondaAktif } from '../lib/logic.js?v=20261227-22';
-import { malamSorot } from '../lib/waktu-ronda.js?v=20261227-22';
-import { teksTunda, kartuTunda, berkasKartu } from '../lib/tunda.js?v=20261227-22';
+import { html, ikon, tgl, tglHari, tambahHari, pukulWIB, salin, linkWA, unduhBlob } from '../lib/util.js?v=20261227-24';
+import { dialog, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261227-24';
+import { store, hariIni, bolehTunda } from '../data/store.js?v=20261227-24';
+import { kerjakan } from '../lib/app.js?v=20261227-24';
+import { ALASAN_LIBUR, MAKS_KET_LIBUR, jadwalPada, jadwalIkut, liburPada, malamBerikut, malamTunda, penggantiLibur, sebabLibur, grupPada, malamGeser, mundurTeks, majuTeks, hariPada, rondaAktif } from '../lib/logic.js?v=20261227-24';
+import { malamSorot } from '../lib/waktu-ronda.js?v=20261227-24';
+import { teksTunda, kartuTunda, berkasKartu } from '../lib/tunda.js?v=20261227-24';
+import { gantiAnak } from '../lib/lawas.js?v=20261227-24';
 
 const absenAkhir = () => store.db.lintas.absensi_terakhir;
 /** Tombol tampil di malam terdekat. Bila absensinya sudah terisi, tombolnya tetap ada dan menjelaskan kenapa ditolak. */
@@ -43,7 +44,7 @@ function bagikan(t) {
   const wadah = d.querySelector('.kartu-tunda');
   // Gambar disiapkan lebih dulu: menu bagikan di iPhone hanya terbuka bila dipanggil langsung dari ketukan.
   kartuTunda(db, t).then((k) => {
-    kartu = k; k.kanvas.setAttribute('role', 'img'); k.kanvas.setAttribute('aria-label', 'Kartu pengumuman. Isinya sama dengan teks WhatsApp.'); wadah.replaceChildren(k.kanvas);
+    kartu = k; k.kanvas.setAttribute('role', 'img'); k.kanvas.setAttribute('aria-label', 'Kartu pengumuman. Isinya sama dengan teks WhatsApp.'); gantiAnak(wadah, k.kanvas);
     d.querySelector('[data-act=unduhKartu]').disabled = false; d.querySelector('[data-act=kirimKartu]').hidden = !navigator.canShare?.({ files: [berkas()] });
   }).catch((e) => { wadah.textContent = e.message; }).finally(() => wadah.removeAttribute('aria-busy'));
 }

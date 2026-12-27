@@ -1,9 +1,9 @@
-import { html, ikon, namaBulan, bulanPendek, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261227-22';
-import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk } from '../lib/ui.js?v=20261227-22';
-import { store, hariIni, bolehWarga, bolehStatusRonda, adalahAdmin } from '../data/store.js?v=20261227-22';
-import { app, kerjakan } from '../lib/app.js?v=20261227-22';
-import { daftarGrup, pesertaRonda, hitungMulaiIpl, jepitMulai } from '../lib/logic.js?v=20261227-22';
-import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261227-22';
+import { html, ikon, namaBulan, bulanPendek, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261227-24';
+import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk } from '../lib/ui.js?v=20261227-24';
+import { store, hariIni, bolehWarga, bolehStatusRonda, adalahAdmin } from '../data/store.js?v=20261227-24';
+import { app, kerjakan } from '../lib/app.js?v=20261227-24';
+import { daftarGrup, pesertaRonda, hitungMulaiIpl, jepitMulai } from '../lib/logic.js?v=20261227-24';
+import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261227-24';
 
 const v = { cari: '', status: '', grup: '' }, CAP = { Aktif: 'cap-hijau', Kosong: '', Pindah: 'cap-emas' };
 const regu = (w) => w.grup_ronda ? html`<span class="cap cap-navy">${ikon('shield', 'w-3.5 h-3.5')}Group ${w.grup_ronda}</span>` : pesertaRonda(w) ? html`<span class="cap">Belum masuk regu</span>` : w.status === 'Aktif' && html`<span class="cap cap-emas">Bebas Ronda</span>`;
@@ -34,7 +34,7 @@ function form(w) {
     const x = f.elements, dari = e?.target?.name;
     if (e?.type === 'change' || !e) {
       if (dari === 'blok') { const u = uraiRumah(x.blok.value); x.blok.value = u?.blok ?? rapiBlok(x.blok.value); if (u) x.nomor.value = u.nomor; } if (dari === 'nomor') x.nomor.value = rapiNomor(x.nomor.value);
-      if (dari === 'kategori') { if (x.kategori.value === 'baru') { x.tanggal_masuk.value ||= hariIni(); x.mulai_ipl.value = jepitMulai(hitungMulaiIpl(x.tanggal_masuk.value), db); } else x.mulai_ipl.value = awal; }
+      if (dari === 'kategori') { if (x.kategori.value === 'baru') { if (!x.tanggal_masuk.value) x.tanggal_masuk.value = hariIni(); x.mulai_ipl.value = jepitMulai(hitungMulaiIpl(x.tanggal_masuk.value), db); } else x.mulai_ipl.value = awal; }
     }
     if (dari === 'tanggal_masuk' && x.tanggal_masuk.value) x.mulai_ipl.value = jepitMulai(hitungMulaiIpl(x.tanggal_masuk.value), db);
     // Rumah kosong tidak wajib bernama dan tidak ditagih, jadi isian IPL-nya disembunyikan.

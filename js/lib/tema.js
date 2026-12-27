@@ -1,7 +1,7 @@
 // Mode Terang / Gelap. Terang adalah bawaan; pilihan disimpan di browser.
 // Nilai awal dipasang js/awal.js agar layar tidak berkedip.
 // Tema warna portal (data-warna) terpisah: satu pilihan Master Admin untuk semua orang, tersimpan di settings.tema_warna.
-import { html, ikon } from './util.js?v=20261227-22';
+import { html, ikon } from './util.js?v=20261227-24';
 
 const KUNCI = 'kb7c_tema', akar = document.documentElement;
 const gelap = () => akar.dataset.tema === 'gelap';

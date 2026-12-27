@@ -1,5 +1,6 @@
 // Komponen antarmuka bersama: ikon, toast, dialog, formulir.
-import { html, esc, ikon, angka, alamat, labelAlamat, namaBulan, tgl } from './util.js?v=20261227-22';
+import { html, esc, ikon, angka, alamat, labelAlamat, namaBulan, tgl } from './util.js?v=20261227-24';
+import { akhirDari, lengkapiDialog } from './lawas.js?v=20261227-24';
 
 export const gambarIkon = (akar = document) => window.lucide?.createIcons({ root: akar, attrs: { 'stroke-width': 1.9 } });
 
@@ -10,7 +11,7 @@ export function toast(pesan, jenis = 'ok', aksi) {
   el.querySelector('button')?.addEventListener('click', () => { el.remove(); aksi.klik(); });
   const wadah = document.getElementById('toast');
   // Dialog modal berada di top layer, jadi wadah toast dipindah ke dalamnya bila terbuka.
-  ([...document.querySelectorAll('dialog[open]')].at(-1) || document.body).append(wadah);
+  (akhirDari([...document.querySelectorAll('dialog[open]')]) || document.body).append(wadah);
   while (wadah.children.length > 2) wadah.firstChild.remove();
   wadah.append(el); gambarIkon(el); setTimeout(() => el.remove(), aksi ? 9000 : 4500);
 }
@@ -29,7 +30,7 @@ export function dialog({ judul, isi, kaki, lebar = '', aksi = {}, saatInput, saa
   d.addEventListener('close', () => { const t = document.getElementById('toast'); if (d.contains(t)) document.body.append(t); d.remove(); saatTutup?.(); });
   // Dialog mengembalikan fokus saat ditutup. Di iPhone itu membuka lagi menu <select> yang terakhir dipakai, jadi dilepas dulu.
   if (document.activeElement?.matches('select')) document.activeElement.blur();
-  d.showModal(); gambarIkon(d); return d;
+  lengkapiDialog(d).showModal(); gambarIkon(d); return d;
 }
 /** Kunci tombol selama proses berjalan dan tampilkan galat sebagai toast. */
 export async function sibuk(tombol, kerja) {

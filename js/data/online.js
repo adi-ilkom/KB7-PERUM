@@ -1,9 +1,10 @@
 // Backend Supabase. Semua tulis lewat RPC. Baca: get_portal_ringkas (tahun berjalan) dan get_data_tahun (tahun yang
 // dipilih). get_portal_data mengirim semua tahun, jadi hanya untuk Backup Excel dan salinan Mode Uji Coba.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261227-22';
-import { muat } from '../lib/cdn.js?v=20261227-22';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261227-22';
-import { hariIniWIB } from '../lib/util.js?v=20261227-22';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261227-24';
+import { muat } from '../lib/cdn.js?v=20261227-24';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261227-24';
+import { hariIniWIB } from '../lib/util.js?v=20261227-24';
+import { salinDalam } from '../lib/lawas.js?v=20261227-24';
 
 const KUNCI = 'kb7c_token_warga', BUCKET = 'dokumen-pbb';
 let dikunci = false;   // Mode Uji Coba aktif di halaman ini
@@ -88,7 +89,7 @@ export async function buat() {
       return d;
     },
     /** Isi satu tahun yang dipilih, disaring di server. */
-    tahun: async (t) => penuh ? structuredClone(isiTahun(penuh, t)) : panggil('get_data_tahun', { p_tahun: t, p_token: token() }),
+    tahun: async (t) => penuh ? salinDalam(isiTahun(penuh, t)) : panggil('get_data_tahun', { p_tahun: t, p_token: token() }),
     lengkap: () => panggil('get_portal_data', { p_token: token() }),
     audit: (sebelum, batas) => panggil('get_audit_logs', { p_token: token(), p_sebelum: sebelum, p_batas: batas }),
     /** Pita Sapaan Momen untuk Halaman Masuk; satu-satunya bacaan tanpa sesi. */

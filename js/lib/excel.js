@@ -1,7 +1,8 @@
 // Impor data warga dan backup .xlsx (SheetJS).
-import { muat } from './cdn.js?v=20261227-22';
-import { dua, waktuWIB, alamat, alamatNama, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261227-22';
-import { KANTONG, POS, bukuBesar, hitungMulaiIpl, jepitMulai, statusIpl } from './logic.js?v=20261227-22';
+import { muat } from './cdn.js?v=20261227-24';
+import { dua, waktuWIB, alamat, alamatNama, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261227-24';
+import { KANTONG, POS, bukuBesar, hitungMulaiIpl, jepitMulai, statusIpl } from './logic.js?v=20261227-24';
+import { bytesBlob, teksBlob } from './lawas.js?v=20261227-24';
 
 const KOLOM = [['nama', 'Nama Kepala Keluarga', /^nama/], ['blok', 'Blok', /^blok$/], ['nomor', 'Nomor Rumah', /^((nomor|no\.?) ?rumah|nomor)$/], ['no_hp', 'No HP', /hp|telp|telepon|\bwa\b|whatsapp/], ['status', 'Status Hunian', /^status/],
   ['tanggal_masuk', 'Tanggal Masuk', /tanggal masuk|tgl masuk/], ['mulai_ipl', 'Mulai Wajib IPL', /mulai/]];
@@ -37,7 +38,7 @@ const bacaBulan = (v) => {
 /** Baca & validasi file. Hasil: [{baris, data, galat[], lama}] */
 export async function bacaImpor(file, db) {
   await muat('xlsx'); const X = window.XLSX, csv = /\.csv$/i.test(file.name);
-  const wb = csv ? X.read(await file.text(), { type: 'string', raw: true }) : X.read(await file.arrayBuffer());
+  const wb = csv ? X.read(await teksBlob(file), { type: 'string', raw: true }) : X.read(await bytesBlob(file));
   const ws = wb.Sheets[wb.SheetNames.find((n) => /data warga/i.test(n)) || wb.SheetNames[0]], semua = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
   const iKepala = semua.findIndex((r) => r.some((c) => GABUNG.test(String(c).trim().toLowerCase())) && r.some((c) => /^nama/i.test(String(c).trim())));
   if (iKepala < 0) throw new Error('Baris judul kolom tidak ditemukan. Gunakan template yang disediakan (minimal kolom "Nama Kepala Keluarga", "Blok", dan "Nomor Rumah").');

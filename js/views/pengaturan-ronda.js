@@ -1,10 +1,11 @@
 // Pengaturan Ronda di menu Pengaturan: sakelar aktif/nonaktif (Master Admin), lalu pola hari dan jam (Master Admin dan RT).
 // Mengacak anggota tetap di halaman Ronda. Semua aturan di sini diperiksa lagi oleh server.
-import { html, ikon, tgl, tglHari, pukulWIB, HARI } from '../lib/util.js?v=20261227-22';
-import { konfirmasi } from '../lib/ui.js?v=20261227-22';
-import { store, hariIni, adalahAdmin, bolehAturRonda } from '../data/store.js?v=20261227-22';
-import { app, kerjakan } from '../lib/app.js?v=20261227-22';
-import { rondaAktif, jamTeks, jadwalAktif, malamBerikut, mulaiTersedia, slotMulai, kapanRonda, sebabLibur } from '../lib/logic.js?v=20261227-22';
+import { html, ikon, tgl, tglHari, pukulWIB, HARI } from '../lib/util.js?v=20261227-24';
+import { konfirmasi } from '../lib/ui.js?v=20261227-24';
+import { store, hariIni, adalahAdmin, bolehAturRonda } from '../data/store.js?v=20261227-24';
+import { app, kerjakan } from '../lib/app.js?v=20261227-24';
+import { rondaAktif, jamTeks, jadwalAktif, malamBerikut, mulaiTersedia, slotMulai, kapanRonda, sebabLibur } from '../lib/logic.js?v=20261227-24';
+import { cariAkhir } from '../lib/lawas.js?v=20261227-24';
 
 const MAKS_KET = 150, SEMUA = [0, 1, 2, 3, 4, 5, 6], URUT = [1, 2, 3, 4, 5, 6, 0];
 const POLA = [['mingguan', 'Mingguan', 'Satu malam setiap minggu'], ['harian', 'Harian', 'Setiap malam, 7 hari'], ['custom', 'Custom', 'Pilih 2 sampai 6 malam']];
@@ -46,7 +47,7 @@ function bagianJam(d, kunci) {
 }
 function bagianPola(d, kunci) {
   const db = store.db, sah = hariSah(d), ganti = beda('pola', 'hari'), habis = !malamBerikut(db, hariIni()), perlu = sah && !kunci && (ganti || habis), mulai = perlu && mulaiPola(d);
-  const libur = db.jadwal.flatMap((j) => j.libur).findLast((l) => l.tanggal >= hariIni()), buang = perlu && db.jadwal.filter((j) => j.mulai >= mulai);
+  const libur = cariAkhir(db.jadwal.flatMap((j) => j.libur), (l) => l.tanggal >= hariIni()), buang = perlu && db.jadwal.filter((j) => j.mulai >= mulai);
   return html`<form class="atur-ronda" data-kirim="simpanPolaRonda" novalidate><h3>Pola Hari Ronda</h3><fieldset ${kunci && html`disabled`}>
     <div class="pil-kategori pil-pola" role="radiogroup" aria-label="Pola hari ronda">${POLA.map(([k, l, s]) => html`<label><input type="radio" id="pola-${k}" name="pola-ronda" value="${k}" data-ubah="rondaPola" ${d.pola === k && html`checked`}><span><b>${l}</b><small>${s}</small></span></label>`)}</div>
     <p class="judul-kolom mt-4">${d.pola === 'mingguan' ? 'Pilih 1 malam' : d.pola === 'harian' ? 'Semua malam aktif' : `Pilih 2 sampai 6 malam (${d.hari.length} dipilih)`}</p>

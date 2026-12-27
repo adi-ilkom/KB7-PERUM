@@ -1,5 +1,6 @@
 // Aturan dokumen PBB yang dipakai halaman (views/pbb.js), Supabase (data/online.js), dan mesin lokal (data/demo.js).
 // Batas sebenarnya dijaga bucket Storage dan RPC di supabase/schema.sql.
+import { bytesBlob } from './lawas.js?v=20261227-24';
 export const JUDUL_PBB = 'Daftar NOP PBB';
 export const MAKS_PDF = 5 * 1048576;
 /** Tipe akun yang boleh mengunggah, mengganti, dan menghapus. */
@@ -12,7 +13,7 @@ export async function periksaPdf(f) {
   if (f.name.length > 255) throw new Error('Nama file terlalu panjang. Persingkat dulu namanya.');
   if (!f.size) throw new Error('File ini kosong. Pilih file PDF lain.');
   if (f.size > MAKS_PDF) throw new Error(`Ukuran file ${ukuranBerkas(f.size)}, melebihi batas 5 MB. Perkecil dulu PDF-nya, lalu pilih lagi.`);
-  if (!new TextDecoder('latin1').decode(await f.slice(0, 1024).arrayBuffer()).includes('%PDF-')) throw new Error('Isi file ini bukan PDF yang sah, walaupun namanya .pdf.');
+  if (!new TextDecoder('latin1').decode(await bytesBlob(f.slice(0, 1024))).includes('%PDF-')) throw new Error('Isi file ini bukan PDF yang sah, walaupun namanya .pdf.');
 }
 export function ukuranBerkas(b) {
   const f = (n, d) => n.toLocaleString('id-ID', { maximumFractionDigits: d });

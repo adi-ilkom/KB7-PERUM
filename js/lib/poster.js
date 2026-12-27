@@ -1,9 +1,10 @@
 // Poster Jadwal Ronda: templat HTML/CSS murni, pratinjau, serta ekspor PNG dan PDF.
 // Poster hidup di Shadow DOM dengan gaya sendiri, jadi warnanya tidak pernah ikut Mode Gelap
 // dan isi yang diekspor sama persis dengan yang tampil di layar.
-import { muat } from './cdn.js?v=20261227-22';
-import { html, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua, HARI, hariKe } from './util.js?v=20261227-22';
-import { HURUF, jadwalAktif, daftarGrup, anggotaGrup, malamJadwal, sebabLibur, slotRonda, jamTeks, kapanRonda, mundurTeks, malamHari } from './logic.js?v=20261227-22';
+import { muat } from './cdn.js?v=20261227-24';
+import { html, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua, HARI, hariKe } from './util.js?v=20261227-24';
+import { HURUF, jadwalAktif, daftarGrup, anggotaGrup, malamJadwal, sebabLibur, slotRonda, jamTeks, kapanRonda, mundurTeks, malamHari } from './logic.js?v=20261227-24';
+import { akhirDari } from './lawas.js?v=20261227-24';
 
 const LEBAR = 1200, LOGO = 'assets/logo-blok-c.png', FONT = 'assets/arimo-latin.woff2';
 const ATURAN = `1. Ronda dilakukan setiap malam minggu
@@ -99,9 +100,9 @@ function templat({ mulai, hari = [0], malam, libur = [], regu, setelan: s }, log
   if (!malam?.length) malam = regu.map((_, i) => ({ tanggal: slotRonda(mulai, hari, i), i }));
   const n = regu.length, ttd = [s.keamanan, s.rt].filter((p) => p.aktif);
   const potong = Array.from({ length: Math.ceil(malam.length / 4) }, (_, i) => i * 4);
-  return html`<div class="poster" style="${skala(regu, s)}"><div class="kepala"><div class="logo ${s.logo && 'ganti'}"><img src="${logo}" alt=""/></div><h1 class="judul">JADWAL RONDA<br/>${hari.length === 1 ? `MALAM ${HARI[hari[0]].toUpperCase()}` : hari.length === 7 ? 'SETIAP MALAM' : 'WARGA'}</h1><p class="subjudul">PERUM KUTABUMI 7 ASTINA - BLOK C</p><p class="pita">PERIODE: ${tgl(malam[0].tanggal).toUpperCase()} s/d ${tgl(malam.at(-1).tanggal).toUpperCase()}</p></div>${penyesuaian(libur, hari)}
+  return html`<div class="poster" style="${skala(regu, s)}"><div class="kepala"><div class="logo ${s.logo && 'ganti'}"><img src="${logo}" alt=""/></div><h1 class="judul">JADWAL RONDA<br/>${hari.length === 1 ? `MALAM ${HARI[hari[0]].toUpperCase()}` : hari.length === 7 ? 'SETIAP MALAM' : 'WARGA'}</h1><p class="subjudul">PERUM KUTABUMI 7 ASTINA - BLOK C</p><p class="pita">PERIODE: ${tgl(malam[0].tanggal).toUpperCase()} s/d ${tgl(akhirDari(malam).tanggal).toUpperCase()}</p></div>${penyesuaian(libur, hari)}
   <div class="isi"><div class="kiri">${potong.map((o) => { const m = malam.slice(o, o + 4);
-    return html`<table class="matriks"><colgroup><col/>${m.map(() => html`<col/>`)}</colgroup><tbody><tr><th class="bulan" colspan="${m.length + 1}">${judulBulan(m[0].tanggal, m.at(-1).tanggal)}</th></tr><tr><th class="m">GROUP<br/>RONDA</th>${m.map(({ tanggal: t }, i) => html`<th class="m">${hari.length === 1 ? `M${o + i + 1}` : HARI[hariKe(t)].toUpperCase()}<br/>(${t.slice(8)} ${BULAN_PENDEK[t.slice(5, 7) - 1]})</th>`)}</tr>
+    return html`<table class="matriks"><colgroup><col/>${m.map(() => html`<col/>`)}</colgroup><tbody><tr><th class="bulan" colspan="${m.length + 1}">${judulBulan(m[0].tanggal, akhirDari(m).tanggal)}</th></tr><tr><th class="m">GROUP<br/>RONDA</th>${m.map(({ tanggal: t }, i) => html`<th class="m">${hari.length === 1 ? `M${o + i + 1}` : HARI[hariKe(t)].toUpperCase()}<br/>(${t.slice(8)} ${BULAN_PENDEK[t.slice(5, 7) - 1]})</th>`)}</tr>
     ${regu.map((_, g) => html`<tr class="${g % 2 ? 'genap' : ''}"><td>GROUP ${HURUF[g]}</td>${m.map((x) => html`<td>${x.i === g && html`<i class="segi"></i>`}</td>`)}</tr>`)}</tbody></table>`; })}
     <div class="legenda"><i class="segi"></i><span>: Jadwal Tugas Ronda</span></div>
     ${s.aturan.trim() && html`<div class="note"><h2>NOTE / ATURAN RONDA:</h2>${s.aturan.split('\n').filter((b) => b.trim()).map((b) => html`<p>${b.trim()}</p>`)}</div>`}</div>
@@ -113,12 +114,12 @@ function templat({ mulai, hari = [0], malam, libur = [], regu, setelan: s }, log
 const keDataUrl = (blob) => new Promise((ok, gagal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => gagal(new Error('Gagal membaca berkas.')); r.readAsDataURL(blob); });
 let aset, siap = null;
 /** Font dan logo bawaan dimuat sekali sebagai data URL supaya kanvas ekspor tidak pernah tercemar. */
-export const muatAset = () => aset ??= (async () => {
+export const muatAset = () => aset ?? (aset = (async () => {
   const ambil = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('Gagal memuat bahan poster. Periksa koneksi internet lalu coba lagi.'); return keDataUrl(await r.blob()); };
   const [font, logo] = await Promise.all([ambil(FONT), ambil(LOGO)]);
   const f = new FontFace('ArimoPoster', `url(${font})`, { weight: '400 700' }); document.fonts.add(await f.load());
   return siap = { font, logo };
-})().catch((e) => { aset = null; throw e; });
+})().catch((e) => { aset = null; throw e; }));
 
 /** Kecilkan nama yang terlalu panjang; bila masih tidak muat, lipat ke baris berikutnya. */
 function paskan(akar) {

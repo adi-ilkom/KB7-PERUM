@@ -1,9 +1,9 @@
 // Satu sumber waktu ronda untuk seluruh tampilan: tab Jadwal, kotak pembuka absensi, kartu Ronda Terdekat, dan lencana navigasi.
 // Jamnya Asia/Jakarta dari jam portal (disamakan dengan server), bukan zona waktu perangkat. Aturan tahapnya di tahapRonda (logic.js).
-import { html, ikon, pukulWIB, tambahHari } from './util.js?v=20261227-22';
-import { malamBerikut, malamTerdekat, rondaAktif, tahapRonda } from './logic.js?v=20261227-22';
-import { app } from './app.js?v=20261227-22';
-import { store, hariIni, absensiBuka, bolehKeuangan } from '../data/store.js?v=20261227-22';
+import { html, ikon, pukulWIB, tambahHari } from './util.js?v=20261227-24';
+import { malamBerikut, malamTerdekat, rondaAktif, tahapRonda } from './logic.js?v=20261227-24';
+import { app } from './app.js?v=20261227-24';
+import { store, hariIni, absensiBuka, bolehKeuangan } from '../data/store.js?v=20261227-24';
 
 /** Absensi terakhir ikut di kiriman pertama server, jadi status malam ini sudah benar sebelum arsip tahunnya selesai dimuat. */
 const sudahAbsen = (t) => store.db.lintas.absensi_terakhir === t || store.db.absensi.some((a) => a.tanggal === t);
@@ -29,7 +29,7 @@ function periksa() {
 /** Dipanggil setiap selesai menggambar. pola = bentuk alamat halamannya; `henti` = halaman ini sedang tidak perlu dipantau. */
 export function pantauJam(pola, henti) {
   halaman = pola; if (henti || !rondaAktif(store.db)) return berhenti();
-  tanda = tandaKini(); detak ||= setInterval(periksa, 5000);
+  tanda = tandaKini(); if (!detak) detak = setInterval(periksa, 5000);
 }
 addEventListener('hashchange', () => { if (!halaman?.test(location.hash)) berhenti(); });
 document.addEventListener('visibilitychange', () => { if (detak && !document.hidden) periksa(); });

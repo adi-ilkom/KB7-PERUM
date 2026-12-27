@@ -1,12 +1,12 @@
 // Pembuat & pengacak jadwal ronda (khusus Admin). Semua berjalan di draf; jadwal yang dilihat
 // warga baru berubah setelah "Terapkan sebagai Jadwal Aktif". Haknya dijaga lagi di database.
-import { html, ikon, tgl, tglHari, pukulWIB, HARI, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js?v=20261227-22';
-import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js?v=20261227-22';
-import { store, hariIni } from '../data/store.js?v=20261227-22';
-import { app, kerjakan } from '../lib/app.js?v=20261227-22';
-import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, pesertaRonda, mulaiTersedia, slotRonda, slotMulai } from '../lib/logic.js?v=20261227-22';
-import { MAKS_REGU, MIN_REGU, batasRegu, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js?v=20261227-22';
-import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js?v=20261227-22';
+import { html, ikon, tgl, tglHari, pukulWIB, HARI, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js?v=20261227-24';
+import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js?v=20261227-24';
+import { store, hariIni } from '../data/store.js?v=20261227-24';
+import { app, kerjakan } from '../lib/app.js?v=20261227-24';
+import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, pesertaRonda, mulaiTersedia, slotRonda, slotMulai } from '../lib/logic.js?v=20261227-24';
+import { MAKS_REGU, MIN_REGU, batasRegu, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js?v=20261227-24';
+import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js?v=20261227-24';
 
 const KUNCI = 'kb7c_draf_ronda', v = { draf: null, pilih: null, cari: '', buka: false, tinggi: 0, gagalSimpan: false };
 const simpanDraf = () => { if (store.uji) return; try { localStorage.setItem(KUNCI, JSON.stringify(v.draf)); v.gagalSimpan = false; } catch { v.gagalSimpan = true; /* penyimpanan penuh atau diblokir: draf tetap ada selama halaman terbuka */ } };
@@ -30,7 +30,7 @@ const wajib = (w) => v.draf.wajib[w.id] ?? w.wajib_ronda;
 const peserta = () => store.db.warga.filter((w) => pesertaRonda({ status: w.status, wajib_ronda: wajib(w) }));
 /** Draf selalu dicocokkan dengan Data Warga terbaru: yang keluar dilepas, yang baru masuk antrean. */
 function draf() {
-  if (!v.draf) { let d = null; try { d = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* rusak: buat baru */ } v.draf = sahDraf(d) ? d : drafBaru(); const t = v.draf.setelan, s = store.db.settings; t.rt.jabatan = rapiJabatan(t.rt.jabatan); t.rt.nama ||= s.nama_ketua_rt || ''; t.keamanan.nama ||= s.nama_ketua_ronda || ''; }
+  if (!v.draf) { let d = null; try { d = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* rusak: buat baru */ } v.draf = sahDraf(d) ? d : drafBaru(); const t = v.draf.setelan, s = store.db.settings; t.rt.jabatan = rapiJabatan(t.rt.jabatan); if (!t.rt.nama) t.rt.nama = s.nama_ketua_rt || ''; if (!t.keamanan.nama) t.keamanan.nama = s.nama_ketua_ronda || ''; }
   const d = v.draf; for (const id of Object.keys(d.wajib)) if (!rumah(id)) delete d.wajib[id];
   const p = peserta();
   d.jumlah = d.mode === 'target' ? reguDariTarget(p.length, d.target) : batasRegu(d.jumlah, p.length);

@@ -65,6 +65,8 @@ footer p{margin:0;font-size:14px;font-weight:700;text-align:center}
 {
 const cv=document.getElementById('c'),g=cv.getContext('2d'),$=i=>document.getElementById(i);
 const still=matchMedia('(prefers-reduced-motion: reduce)');
+// roundRect belum ada di browser lama (Chrome < 99, Safari < 16)
+const kotak=(x,y,w,h,r)=>{if(g.roundRect)return g.roundRect(x,y,w,h,r);r=Math.min(r,w/2,h/2);g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const pop=t=>{t=clamp(t,0,1);return t===1?1:1+2.2*Math.pow(t-1,3)+1.2*Math.pow(t-1,2)};
@@ -295,7 +297,7 @@ function draw(){
   g.textAlign='center';g.textBaseline='middle';
   for(const [n,x,y,v] of STREETS){const q=ROADS.find(o=>n==='JL. '+o[5].toUpperCase()),la=ease((b-q.t-.6)/.4);if(la<=0)continue;const on=sel&&n==='JL. '+(sel.jl||'').toUpperCase();
     g.globalAlpha=la;g.save();g.transform(.866,.5,-.866,.5,px(x,y),py(x,y));if(v)g.rotate(-Math.PI/2);
-    g.font=`800 21px ${F}`;const w=g.measureText(n).width+18;g.fillStyle=on?'#f2b33a':night>.5?'#0f8a66':'#0b6b4f';g.beginPath();g.roundRect(-w/2,-13,w,26,5);g.fill();g.fillStyle=on?'#14263a':'#fff';g.fillText(n,0,2);g.restore()}
+    g.font=`800 21px ${F}`;const w=g.measureText(n).width+18;g.fillStyle=on?'#f2b33a':night>.5?'#0f8a66':'#0b6b4f';g.beginPath();kotak(-w/2,-13,w,26,5);g.fill();g.fillStyle=on?'#14263a':'#fff';g.fillText(n,0,2);g.restore()}
   g.restore();
   // pelataran blok
   for(const n of ORDER){const B=BLK[n],k=pop((b-B.t)/.6);if(b<B.t)continue;const h=Math.max(.2,SL*k);
@@ -334,7 +336,7 @@ function draw(){
   // nomor kavling
   g.textAlign='center';g.textBaseline='middle';
   if(S>.42){const fs=clamp(11/S*1.02,9,17);g.globalAlpha=ease((S-.42)/.12);
-    const put=(n,x,y,t,on)=>{if(b<t)return;const X=px(x,y),Y=py(x,y,SL+3),w=fs*(n.length*.58+.75);g.fillStyle=on?'#f2b33a':'#fff';g.beginPath();g.roundRect(X-w/2,Y-fs*.65,w,fs*1.3,fs*.4);g.fill();g.fillStyle='#14263a';g.fillText(n,X,Y+fs*.09)};
+    const put=(n,x,y,t,on)=>{if(b<t)return;const X=px(x,y),Y=py(x,y,SL+3),w=fs*(n.length*.58+.75);g.fillStyle=on?'#f2b33a':'#fff';g.beginPath();kotak(X-w/2,Y-fs*.65,w,fs*1.3,fs*.4);g.fill();g.fillStyle='#14263a';g.fillText(n,X,Y+fs*.09)};
     g.font=`800 ${fs}px ${F}`;for(const l of lots)put(l.n,l.nx,l.ny,l.tn,l===sel);
     g.font=`700 ${fs*.8}px ${F}`;for(const o of tags)put(o.n,o.x,o.y,BLK[o.b].t+.4,o===sel);g.globalAlpha=1}
   // awan & burung
@@ -345,7 +347,7 @@ function draw(){
   const fs=clamp(15/S,26,46);g.font=`900 ${fs}px ${F}`;
   ORDER.forEach((n,i)=>{const B=BLK[n],k=pop((b-B.t-.3)/.5);if(b<B.t+.3||(sel&&sel.b!==n&&S>.9))return;const X=px(...B.at),Y=py(...B.at,58)-Math.sin(clock*1.6+i)*3,w=fs*1.95*k,h=fs*1.25*k;
     g.fillStyle=C(B.c[1],.72);g.beginPath();g.moveTo(X-7,Y+h/2-1);g.lineTo(X+7,Y+h/2-1);g.lineTo(X,Y+h/2+13*k);g.fill();
-    g.beginPath();g.roundRect(X-w/2,Y-h/2,w,h,fs*.24);g.fillStyle=`rgb(${B.c[1].map(v=>v*.82|0)})`;g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke();
+    g.beginPath();kotak(X-w/2,Y-h/2,w,h,fs*.24);g.fillStyle=`rgb(${B.c[1].map(v=>v*.82|0)})`;g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke();
     if(k>.8){g.fillStyle='#fff';g.fillText(n,X,Y+fs*.08)}});
   // penanda kavling terpilih
   if(sel){const x=sel.h?(sel.h.x0+sel.h.x1)/2:sel.x,y=sel.h?(sel.h.y0+sel.h.y1)/2:sel.y,X=px(x,y),Y=py(x,y,sel.h&&prog(sel)>.6?sel.tall+20:8)-3-Math.abs(Math.sin(clock*3))*5,u=1/clamp(S,.5,1.4);
@@ -428,7 +430,7 @@ addEventListener('resize',size);
 spawn();walkers.forEach(w=>walk(w,0));walk(cart,0);
 if(still.matches){T=ST[5];hour=9}
 size();showHour();status();play(!still.matches);raf=requestAnimationFrame(loop);
-still.addEventListener('change',e=>{if(e.matches){T=ST[5];play(false)}});
+const diam=e=>{if(e.matches){T=ST[5];play(false)}};still.addEventListener?still.addEventListener('change',diam):still.addListener(diam);
 document.fonts?.ready.then(()=>{dirty=true});
 window.peta={T:v=>{T=v},ST,lots,pos(b,n){const l=lots.find(q=>q.b===b&&q.n===n),x=(l.h.x0+l.h.x1)/2,y=(l.h.y0+l.h.y1)/2;return[(px(x,y)-view.x)*view.s+W/2,(py(x,y,SL+l.tall)-view.y)*view.s+(H-foot)/2+22]},cars:()=>cars};
 }

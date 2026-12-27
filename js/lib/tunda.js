@@ -1,7 +1,8 @@
 // Pengumuman penundaan ronda: teks WhatsApp dan kartu PNG. Kartunya dilukis langsung di kanvas, tanpa layanan luar.
-import { tgl, tglHari, namaRumah } from './util.js?v=20261227-22';
-import { liburPada, penggantiLibur, sebabLibur, anggotaPada, malamHari, mundurTeks, hariPada, jamRonda } from './logic.js?v=20261227-22';
-import { muatAset } from './poster.js?v=20261227-22';
+import { tgl, tglHari, namaRumah } from './util.js?v=20261227-24';
+import { liburPada, penggantiLibur, sebabLibur, anggotaPada, malamHari, mundurTeks, hariPada, jamRonda } from './logic.js?v=20261227-24';
+import { muatAset } from './poster.js?v=20261227-24';
+import { kotakBulat } from './lawas.js?v=20261227-24';
 
 const JUDUL = 'PEMBERITAHUAN PENYESUAIAN JADWAL RONDA', TEMPAT = 'Perumahan Kutabumi 7 Astina Blok C';
 export const berkasKartu = (tanggal) => `Pengumuman-Ronda-Ditiadakan-${tanggal}.png`;
@@ -37,7 +38,7 @@ function susun(x, isi, logo, tinggi, lukis) {
     for (const b of baris(teks, lebar)) { if (lukis) x.fillText(b, rata === 'center' ? kiri + lebar / 2 : kiri, y + px * .98); y += px * jarak; }
     return y;
   };
-  const kotak = (kiri, y, w, h, r, warna, garis, tebal = 2) => { if (!lukis) return; x.beginPath(); x.roundRect(kiri, y, w, h, r); x.fillStyle = warna; x.fill(); if (garis) { x.strokeStyle = garis; x.lineWidth = tebal; x.stroke(); } };
+  const kotak = (kiri, y, w, h, r, warna, garis, tebal = 2) => { if (!lukis) return; x.beginPath(); kotakBulat(x, kiri, y, w, h, r); x.fillStyle = warna; x.fill(); if (garis) { x.strokeStyle = garis; x.lineWidth = tebal; x.stroke(); } };
   if (lukis) {
     x.fillStyle = '#eef2f8'; x.fillRect(0, 0, L, tinggi);
     const g = x.createRadialGradient(L / 2, 0, 0, L / 2, 0, 700); g.addColorStop(0, '#1d4b88'); g.addColorStop(.55, '#133765'); g.addColorStop(1, '#0b2547');

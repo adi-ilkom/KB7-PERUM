@@ -1,8 +1,8 @@
-import { html, ikon, unduhBlob } from '../lib/util.js?v=20261227-22';
-import { kepala, kosong, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261227-22';
-import { store, rpc, bolehPbb } from '../data/store.js?v=20261227-22';
-import { app } from '../lib/app.js?v=20261227-22';
-import { JUDUL_PBB, periksaPdf, ukuranBerkas, namaAcak } from '../lib/pbb.js?v=20261227-22';
+import { html, ikon, unduhBlob } from '../lib/util.js?v=20261227-24';
+import { kepala, kosong, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261227-24';
+import { store, rpc, bolehPbb } from '../data/store.js?v=20261227-24';
+import { app } from '../lib/app.js?v=20261227-24';
+import { JUDUL_PBB, periksaPdf, ukuranBerkas, namaAcak } from '../lib/pbb.js?v=20261227-24';
 
 // Keterangan dokumen, berkas PDF, dan penampilnya baru dimuat saat halaman ini dibuka. Penampil dilepas saat halaman ditinggalkan;
 // berkasnya tetap di memori selama tab terbuka, jadi membuka lagi halaman ini tidak mengunduh ulang.
@@ -20,7 +20,7 @@ function pakaiBerkas(path, blob) {
 function ambilBerkas() {
   const path = v.dok.file_path; if (berkas.path === path && berkas.blob) return Promise.resolve(berkas.blob);
   if (berkas.path !== path) pakaiBerkas(path, null);
-  const ini = berkas; return ini.janji ??= store.backend.pbb.berkas(path).then((b) => { if (berkas === ini) pakaiBerkas(path, b); return b; }).finally(() => { ini.janji = null; });
+  const ini = berkas; return ini.janji ?? (ini.janji = store.backend.pbb.berkas(path).then((b) => { if (berkas === ini) pakaiBerkas(path, b); return b; }).finally(() => { ini.janji = null; }));
 }
 async function muat() {
   const ini = v = { ...awal(), memuat: true };
@@ -34,7 +34,7 @@ async function muat() {
 async function tampilkan() {
   const ini = v; if (ini.pdf || ini.galatPdf || ini.membuka) return; ini.membuka = true;
   try {
-    const [blob, { bukaPdf }] = await Promise.all([ambilBerkas(), import('../lib/penampil-pdf.js?v=20261227-22')]), pdf = await bukaPdf(blob);
+    const [blob, { bukaPdf }] = await Promise.all([ambilBerkas(), import('../lib/penampil-pdf.js?v=20261227-24')]), pdf = await bukaPdf(blob);
     if (v !== ini || !diSini()) pdf.tutup(); else ini.pdf = pdf;
   } catch (e) { console.warn(e); ini.galatPdf = /fetch|import|module/i.test(e.message) ? 'Penampil dokumen gagal dimuat. Periksa koneksi internet Anda.' : e.message; }
   ini.membuka = false; if (v === ini) segarkan();

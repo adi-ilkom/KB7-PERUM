@@ -1,8 +1,9 @@
 // Menyaring data lengkap menjadi bentuk yang sama dengan kiriman server: data dasar + lintas tahun + isi satu tahun.
 // Dipakai mesin lokal (Mode Preview dan Mode Uji Coba) dan database yang belum menjalankan
 // migrasi-filter-tahun-saldo-awal.sql. Padanan di supabase/schema.sql: privat.lintas_tahun, privat.data_tahun, privat.ringkasan_kas.
-import { POS, TITIP, JANGKAR_RONDA, jepitMulai, ringkasTahun, saldo, siapkan } from './logic.js?v=20261227-22';
-import { tambahBulan } from './util.js?v=20261227-22';
+import { POS, TITIP, JANGKAR_RONDA, jepitMulai, ringkasTahun, saldo, siapkan } from './logic.js?v=20261227-24';
+import { tambahBulan } from './util.js?v=20261227-24';
+import { akhirDari } from './lawas.js?v=20261227-24';
 
 /** Tabel yang bertambah setiap tahun, jadi hanya dikirim untuk tahun yang dibuka. */
 export const TABEL_TAHUN = ['ipl', 'transaksi', 'kewajiban', 'tutup_buku', 'absensi', 'ronda_malam', 'setoran'];
@@ -16,12 +17,12 @@ export function isiTahun(d, tahun) {
 function lintasTahun(d, hariIni) {
   const n = tahunBerjalan(hariIni, d.settings), awal = +d.settings.periode_mulai.slice(0, 4), penuh = siapkan({ ...d }), belum = {}, depan = {};
   const akhir = (...t) => Math.max(n, ...t.flat().filter(Boolean).map((x) => +x.slice(0, 4)));
-  for (const w of d.warga) if (w.status === 'Aktif') for (let b = jepitMulai(w.mulai_ipl, d); b < `${n}-01`; b = tambahBulan(b, 1)) if (!penuh.peta.has(w.id + '|' + b)) (belum[w.id] ??= []).push(b);
-  for (const i of d.ipl) if (i.bulan > `${n}-12`) (depan[i.warga_id] ??= []).push(i.bulan);
+  for (const w of d.warga) if (w.status === 'Aktif') for (let b = jepitMulai(w.mulai_ipl, d); b < `${n}-01`; b = tambahBulan(b, 1)) if (!penuh.peta.has(w.id + '|' + b)) (belum[w.id] ?? (belum[w.id] = [])).push(b);
+  for (const i of d.ipl) if (i.bulan > `${n}-12`) (depan[i.warga_id] ?? (depan[i.warga_id] = [])).push(i.bulan);
   for (const k in depan) depan[k].sort();
   const disetor = (j) => d.kewajiban.filter((k) => k.jenis === j).reduce((a, k) => a + k.total, 0);
   return { tahun: n, saldo: Object.fromEntries(POS.map((k) => [k, saldo(penuh, k)])), disetor: { sampah: disetor('sampah'), rukem: disetor('rukem') }, belum, depan,
-    titip: d.setoran.filter((s) => s.status === TITIP), bulan_tutup: d.tutup_buku.map((t) => t.bulan).sort(), absensi_terakhir: d.absensi.map((a) => a.tanggal).sort().at(-1) || null,
+    titip: d.setoran.filter((s) => s.status === TITIP), bulan_tutup: d.tutup_buku.map((t) => t.bulan).sort(), absensi_terakhir: akhirDari(d.absensi.map((a) => a.tanggal).sort()) || null,
     daftar_tahun: { kas: [awal, akhir(d.transaksi.map((t) => t.tanggal), d.ipl.map((i) => i.tanggal_bayar), d.setoran.map((s) => s.tanggal_terima))], ipl: [awal, Math.max(n + 1, akhir(d.ipl.map((i) => i.bulan)))], ronda: [+JANGKAR_RONDA.slice(0, 4), akhir(d.absensi.map((a) => a.tanggal))] } };
 }
 /** Padanan public.get_portal_ringkas. */

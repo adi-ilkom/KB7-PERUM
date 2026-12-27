@@ -1,9 +1,10 @@
 // Kotak Transparansi Rincian IPL di halaman IPL, beserta form ubahnya (Admin & RT).
-import { html, ikon, rp, tgl, angka, namaBulan, hariIniWIB, bulanDari } from '../lib/util.js?v=20261227-22';
-import { dialog, kolom, gambarIkon } from '../lib/ui.js?v=20261227-22';
-import { store, hariIni, bolehRincian } from '../data/store.js?v=20261227-22';
-import { kerjakan, bulanKini } from '../lib/app.js?v=20261227-22';
-import { BATAS_IPL, rincianPada, totalPos, jepitMulai } from '../lib/logic.js?v=20261227-22';
+import { html, ikon, rp, tgl, angka, namaBulan, hariIniWIB, bulanDari } from '../lib/util.js?v=20261227-24';
+import { dialog, kolom, gambarIkon } from '../lib/ui.js?v=20261227-24';
+import { store, hariIni, bolehRincian } from '../data/store.js?v=20261227-24';
+import { kerjakan, bulanKini } from '../lib/app.js?v=20261227-24';
+import { BATAS_IPL, rincianPada, totalPos, jepitMulai } from '../lib/logic.js?v=20261227-24';
+import { akhirDari } from '../lib/lawas.js?v=20261227-24';
 
 const DANA = [['kas', 'Kas Murni'], ['sampah', 'Sampah'], ['rukem', 'Rukem']];
 let buka = false;
@@ -12,7 +13,7 @@ addEventListener('hashchange', () => { if (!/^#\/ipl(\/|$)/.test(location.hash))
 
 export function rincianIpl() {
   const db = store.db, r = rincianPada(db, bulanKini()), nanti = db.rincian_ipl.filter((x) => x.berlaku_mulai > bulanKini() && x !== r);
-  const diubah = [r, ...nanti].map((x) => x.updated_at).filter(Boolean).sort().at(-1);
+  const diubah = akhirDari([r, ...nanti].map((x) => x.updated_at).filter(Boolean).sort());
   return html`<section class="rincian ${buka && 'buka'}" aria-label="Rincian IPL">
     <button type="button" id="tombol-rincian" class="rincian-kepala" data-act="rincian" aria-expanded="${String(buka)}" aria-controls="isi-rincian">
       <span class="rincian-ikon">${ikon('receipt-text')}</span>
@@ -39,7 +40,7 @@ const baris = (p, i, n) => html`<fieldset class="pos-baris" data-pos><legend>Pos
 function formRincian() {
   const db = store.db; if (!db.rincian_siap) throw new Error('Database belum diperbarui untuk fitur ini. Jalankan migrasi-rincian-ipl.sql di SQL Editor Supabase.');
   // Yang diubah selalu rincian terakhir, termasuk kenaikan yang belum mulai berlaku.
-  const asal = db.rincian_ipl.at(-1), lama = totalPos(asal.pos);
+  const asal = akhirDari(db.rincian_ipl), lama = totalPos(asal.pos);
   const d = dialog({ judul: 'Edit Rincian IPL',
     isi: html`<div id="daftar-pos"></div><button type="button" class="tombol tombol-garis w-full" data-act="tambahPos">${ikon('plus')}Tambah Pos</button>
       <p class="catatan mt-4" id="total-pos" aria-live="polite"></p>
