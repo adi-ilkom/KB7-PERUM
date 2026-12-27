@@ -190,9 +190,19 @@ html:not(.login-locked) { scroll-padding-block:calc(var(--atas,65px) + var(--lek
 /* Peta: bingkai mengisi sisa layar di antara kepala dan navigasi bawah. Layar penuh menutupi keduanya. */
 .utama:has(> .peta) { display:flex; flex-direction:column; height:calc(100dvh - var(--atas,calc(65px + env(safe-area-inset-top))) - var(--bawah)); min-height:max-content; padding-bottom:12px; }
 .peta { flex:1; display:flex; flex-direction:column; min-height:min(400px,calc(100dvh - 100px)); }
-.peta-atas { display:flex; align-items:center; gap:8px; margin-bottom:10px; border-bottom:1px solid var(--garis); } .peta-atas .subtab { flex:1; margin:0; border:0; } .peta-atas .tombol { flex:none; margin-bottom:8px; white-space:nowrap; }
+/* Baris judul: judul di kiri, Layar Penuh di kanan, keterangan di bawah keduanya. */
+.utama.rapat > .kepala-hal:has(+ .peta) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0 12px; margin-bottom:12px; } .kepala-hal:has(+ .peta) > div:first-child { display:contents; } .kepala-hal:has(+ .peta) p { grid-area:2/1/auto/-1; }
+.utama.rapat > .kepala-hal:has(+ .peta) .tombol { padding-inline:12px; font-size:14px; }
+/* Pilihan versi: dua kotak tombol terpisah, 50:50 di HP. Warna aktifnya lebih cerah daripada --active-bg dan hanya dipakai di sini; teksnya >= 4,5:1. */
+.peta-atas { --p-aktif:#2563EB; --p-teks:#fff; display:flex; align-items:center; gap:12px; margin-bottom:12px; } .peta-atas .tombol { flex:none; white-space:nowrap; }
+.peta-atas .subtab { flex:1; min-width:0; gap:13px; margin:0; padding:0; border:0; overflow:visible; }
+.peta-atas .subtab a { flex:1 1 0; display:flex; align-items:center; justify-content:center; min-height:48px; padding:8px 6px; border:1.5px solid var(--netral); background:var(--halus); color:var(--judul); font-size:16px; font-weight:700; line-height:1.25; } .peta-atas .subtab a:hover { background:var(--halus-2); }
+.peta-atas .subtab a[aria-current],.peta-atas .subtab a[aria-current]:hover { background:var(--p-aktif); color:var(--p-teks); border-color:var(--p-aktif); font-weight:800; box-shadow:0 3px 10px color-mix(in srgb,var(--p-aktif) 42%,transparent); }
+[data-warna=hijau] .peta-atas { --p-aktif:#10B981; --p-teks:#03251C; } [data-warna=merah] .peta-atas { --p-aktif:#DC2626; } [data-warna=ungu] .peta-atas { --p-aktif:#5B52F0; } [data-warna=emas] .peta-atas { --p-aktif:#F59E0B; --p-teks:#2A1800; }
+[data-tema=gelap] .peta-atas { --p-aktif:#60A5FA; --p-teks:#0A1322; } [data-tema=gelap][data-warna=hijau] .peta-atas { --p-aktif:#34D399; } [data-tema=gelap][data-warna=merah] .peta-atas { --p-aktif:#F87171; } [data-tema=gelap][data-warna=ungu] .peta-atas { --p-aktif:#A5B4FC; } [data-tema=gelap][data-warna=emas] .peta-atas { --p-aktif:#FBBF24; }
+@media (min-width:640px) { .peta-atas .subtab a { flex:0 0 160px; } } @media (max-width:479px) { .peta-lebar { display:none; } }
 .peta iframe { flex:1; display:block; width:100%; min-height:0; border:1px solid var(--garis); border-radius:var(--radius); background:var(--halus); }
-.peta-penuh { position:fixed; inset:0; z-index:50; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background:var(--latar); } .peta-penuh .peta-atas { margin:0; padding:6px 10px 0; } .peta-penuh iframe { border:0; border-radius:0; }
+.peta-penuh { position:fixed; inset:0; z-index:50; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background:var(--latar); } .peta-penuh .peta-atas { margin:0; padding:8px 10px; } .peta-penuh iframe { border:0; border-radius:0; }
 html:has(.peta-penuh) { overflow:hidden; scrollbar-gutter:auto; }
 
 /* Data PBB: kartu dokumen dan penampil PDF. Halaman PDF selalu putih seperti aslinya; gulirnya di dalam kotak, jadi portal tidak melebar. */
