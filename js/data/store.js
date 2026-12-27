@@ -1,20 +1,20 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261227-12';
-import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, grupPada, LABEL_PERAN } from '../lib/logic.js?v=20261227-12';
-import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261227-12';
-import { PENGELOLA_PBB } from '../lib/pbb.js?v=20261227-12';
-import { TABEL_TAHUN } from '../lib/tahun.js?v=20261227-12';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261227-18';
+import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, rondaAktif, LABEL_PERAN } from '../lib/logic.js?v=20261227-18';
+import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261227-18';
+import { PENGELOLA_PBB } from '../lib/pbb.js?v=20261227-18';
+import { TABEL_TAHUN } from '../lib/tahun.js?v=20261227-18';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
 export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null, uji: false };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js?v=20261227-12')).buat() : await (await import('./demo.js?v=20261227-12')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261227-18')).buat() : await (await import('./demo.js?v=20261227-18')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 
 /** Benar bila warga sedang boleh mengisi absensi malam itu. Server memeriksa ulang saat menyimpan. */
-export const absensiBuka = (tanggal) => !!store.db?.absen_siap && jendelaWarga(tanggal, hariIni(), pukulWIB()) && !!grupPada(store.db, tanggal);
+export const absensiBuka = (tanggal) => !!store.db?.absen_siap && jendelaWarga(store.db, tanggal, hariIni(), pukulWIB());
 
 /**
  * Muatan awal hanya berisi tahun berjalan (`isi`) dan ringkasan lintas tahun (`lintas`). Tahun lain diminta
@@ -35,7 +35,7 @@ function gabung(d) {
 }
 /** Melengkapi data yang belum dikenal database lama, menautkan regu, dan mengurutkan warga. */
 function olah(d) {
-  d.ronda_siap = !!d.jadwal; lengkapiRonda(d);   // migrasi-jadwal-ronda.sql
+  d.ronda_siap = !!d.jadwal; d.atur_ronda_siap = !!d.ronda; lengkapiRonda(d);   // migrasi-jadwal-ronda.sql dan migrasi-pengaturan-ronda.sql
   d.rincian_siap = !!d.rincian_ipl; lengkapiIpl(d);   // migrasi-rincian-ipl.sql
   // `izin` berasal dari migrasi-akun-pengurus.sql; tanpa itu izin mengikuti tipe akunnya.
   d.akun_siap = !!d.izin; for (const a of d.staff) { a.permissions = izinAkun(a); a.jabatan ||= LABEL_PERAN[a.peran]; }
@@ -97,9 +97,15 @@ export const bolehStatusRonda = punya('statusRonda');
 export const bolehKeuangan = punya('keuangan');
 export const bolehTutupBuku = punya('tutupBuku');
 export const bolehRincian = punya('tarif');
-export const bolehAbsensi = punya('absensi');
-export const bolehTunda = punya('tunda');
-export const bolehAnggota = punya('anggota');
+/** Selama ronda dinonaktifkan, seluruh data ronda menjadi arsip yang hanya bisa dibaca. */
+const punyaRonda = (hak) => () => !!store.db && rondaAktif(store.db) && berhak(store, hak);
+export const bolehAbsensi = punyaRonda('absensi');
+export const bolehTunda = punyaRonda('tunda');
+export const bolehAnggota = punyaRonda('anggota');
+/** Pola hari dan jam ronda. Tetap bernilai benar saat nonaktif supaya RT bisa membuka halamannya dan membaca keterangannya. */
+export const bolehAturRonda = punya('aturRonda');
+/** Arsip ronda selama dinonaktifkan. */
+export const bolehArsipRonda = () => ['master_admin', 'rt', 'bendahara'].includes(store.peran);
 export const bolehPengumuman = punya('pengumuman');
 /** Terkunci pada tipe akun, seperti privat.wajib di RPC-nya. */
 export const bolehPbb = () => PENGELOLA_PBB.includes(store.peran);

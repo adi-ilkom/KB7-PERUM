@@ -1,9 +1,9 @@
 // Poster Jadwal Ronda: templat HTML/CSS murni, pratinjau, serta ekspor PNG dan PDF.
 // Poster hidup di Shadow DOM dengan gaya sendiri, jadi warnanya tidak pernah ikut Mode Gelap
 // dan isi yang diekspor sama persis dengan yang tampil di layar.
-import { muat } from './cdn.js?v=20261227-12';
-import { html, tambahHari, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua } from './util.js?v=20261227-12';
-import { HURUF, jadwalAktif, daftarGrup, anggotaGrup, malamJadwal, sebabLibur } from './logic.js?v=20261227-12';
+import { muat } from './cdn.js?v=20261227-18';
+import { html, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua, HARI, hariKe } from './util.js?v=20261227-18';
+import { HURUF, jadwalAktif, daftarGrup, anggotaGrup, malamJadwal, sebabLibur, slotRonda, jamTeks, kapanRonda, mundurTeks, malamHari } from './logic.js?v=20261227-18';
 
 const LEBAR = 1200, LOGO = 'assets/logo-blok-c.png', FONT = 'assets/arimo-latin.woff2';
 const ATURAN = `1. Ronda dilakukan setiap malam minggu
@@ -12,18 +12,23 @@ const ATURAN = `1. Ronda dilakukan setiap malam minggu
 4. Kondisi sakit parah tidak dikenakan kompensasi
 5. Bagi yang bekerja dimalam minggu mohon info kepada ketua group`;
 
+/** Aturan bawaan mengikuti Pengaturan Ronda; teks yang ditulis sendiri oleh pengurus tidak pernah diubah. */
+export function aturanPoster(db, teks) {
+  if (teks != null && teks.trim() !== ATURAN) return teks; const { ronda_hari_aktif: hari, ronda_jam_selesai: selesai } = db.ronda;
+  return ATURAN.replace('setiap malam minggu', hari.length === 1 && !hari[0] ? 'setiap malam minggu' : kapanRonda(hari)).replace('04.00', jamTeks(selesai)).replace('dimalam minggu', hari.length > 1 ? 'pada malam rondanya' : hari[0] ? `di malam ${HARI[hari[0]]}` : 'dimalam minggu');
+}
 /** Data dan draf lama sempat menyimpan 'RT 02'; penulisan resminya 'RT 002'. */
 export const rapiJabatan = (s) => String(s ?? '').replace(/\bRT\s*02\b/g, 'RT 002');
 /** Pengaturan poster: yang tersimpan di atas nilai bawaan. */
 export function setelanPoster(db, hariIni) {
   const p = db.poster || {}, rt = { aktif: true, header: 'Approved', jabatan: '( Ketua RT 002 )', ...p.rt }, s = db.settings;
-  return { logo: p.logo || '', aturan: p.aturan ?? ATURAN, tempat_tanggal: p.tempat_tanggal ?? `Tangerang, ${tgl(hariIni)}`,
+  return { logo: p.logo || '', aturan: aturanPoster(db, p.aturan), tempat_tanggal: p.tempat_tanggal ?? `Tangerang, ${tgl(hariIni)}`,
     // Nama yang belum ditulis di poster mengikuti Kop Surat & Pejabat.
     rt: { ...rt, nama: rt.nama || s.nama_ketua_rt || '', jabatan: rapiJabatan(rt.jabatan) },
     keamanan: { aktif: false, header: 'Mengetahui', jabatan: '( Keamanan Blok C )', ...p.keamanan, nama: p.keamanan?.nama || s.nama_ketua_ronda || '' } };
 }
 /** Poster jadwal resmi terakhir, selalu mengikuti regu di Menu Ronda. Tanggalnya sudah melewati malam yang ditunda. */
-export const posterAktif = (db, hariIni) => ({ mulai: jadwalAktif(db).mulai, minggu: malamJadwal(db, jadwalAktif(db)).filter((m) => m.grup).map((m) => m.tanggal), libur: jadwalAktif(db).libur, setelan: setelanPoster(db, hariIni),
+export const posterAktif = (db, hariIni) => ({ mulai: jadwalAktif(db).mulai, hari: jadwalAktif(db).hari_aktif, malam: malamJadwal(db, jadwalAktif(db)).filter((m) => m.grup).map((m) => ({ tanggal: m.tanggal, i: HURUF.indexOf(m.grup) })), libur: jadwalAktif(db).libur, setelan: setelanPoster(db, hariIni),
   regu: daftarGrup(db).map((g) => anggotaGrup(db, g).map((a) => ({ nama: a.nama, rumah: a.warga?.no_rumah, ketua: a.is_ketua }))) });
 export const namaBerkas = (m) => `Jadwal-Ronda-Blok-C-${m.mulai}`;
 
@@ -87,17 +92,17 @@ function judulBulan(a, z) {
 const kotakTtd = (p) => html`<div class="kotak"><p class="atas">${p.header || '\u00a0'}</p><p class="asli">(tanda tangan asli)</p><p class="nama">${p.nama || '....................'}</p><p class="jabatan">${p.jabatan || '\u00a0'}</p></div>`;
 
 /** Blok merah penyesuaian jadwal. Lebih dari satu penundaan ditulis sebagai daftar dua kolom; tinggi poster mengikuti isinya. */
-const penyesuaian = (libur) => libur.length > 0 && html`<div class="sesuai"><h2>PENYESUAIAN JADWAL</h2>${libur.length === 1
-  ? html`<p>Ronda warga malam Minggu <b>${tgl(libur[0].tanggal)}</b> ditiadakan (pengamanan dialihkan kepada pihak keamanan) sehubungan dengan <b>${sebabLibur(libur[0])}</b>. Jadwal seluruh regu otomatis disesuaikan mundur 1 minggu.</p>`
-  : html`<p>Ronda warga pada malam Minggu berikut ditiadakan (pengamanan dialihkan kepada pihak keamanan):</p><ul>${libur.map((l) => html`<li><b>${tgl(l.tanggal)}</b>: ${sebabLibur(l)}</li>`)}</ul><p>Jadwal seluruh regu setelahnya otomatis disesuaikan mundur 1 minggu untuk setiap penundaan.</p>`}</div>`;
-function templat({ mulai, minggu, libur = [], regu, setelan: s }, logo) {
-  minggu ||= regu.map((_, i) => tambahHari(mulai, i * 7));
+const penyesuaian = (libur, hari) => libur.length > 0 && html`<div class="sesuai"><h2>PENYESUAIAN JADWAL</h2>${libur.length === 1
+  ? html`<p>Ronda warga ${malamHari(libur[0].tanggal)} <b>${tgl(libur[0].tanggal)}</b> ditiadakan (pengamanan dialihkan kepada pihak keamanan) sehubungan dengan <b>${sebabLibur(libur[0])}</b>. Jadwal seluruh regu otomatis disesuaikan ${mundurTeks(hari)}.</p>`
+  : html`<p>Ronda warga pada ${hari.length === 1 ? `malam ${HARI[hari[0]]}` : 'malam'} berikut ditiadakan (pengamanan dialihkan kepada pihak keamanan):</p><ul>${libur.map((l) => html`<li><b>${tgl(l.tanggal)}</b>: ${sebabLibur(l)}</li>`)}</ul><p>Jadwal seluruh regu setelahnya otomatis disesuaikan ${mundurTeks(hari)} untuk setiap penundaan.</p>`}</div>`;
+function templat({ mulai, hari = [0], malam, libur = [], regu, setelan: s }, logo) {
+  if (!malam?.length) malam = regu.map((_, i) => ({ tanggal: slotRonda(mulai, hari, i), i }));
   const n = regu.length, ttd = [s.keamanan, s.rt].filter((p) => p.aktif);
-  const potong = Array.from({ length: Math.ceil(n / 4) }, (_, i) => i * 4);
-  return html`<div class="poster" style="${skala(regu, s)}"><div class="kepala"><div class="logo ${s.logo && 'ganti'}"><img src="${logo}" alt=""/></div><h1 class="judul">JADWAL RONDA<br/>MALAM MINGGU</h1><p class="subjudul">PERUM KUTABUMI 7 ASTINA - BLOK C</p><p class="pita">PERIODE: ${tgl(minggu[0]).toUpperCase()} s/d ${tgl(minggu.at(-1)).toUpperCase()}</p></div>${penyesuaian(libur)}
-  <div class="isi"><div class="kiri">${potong.map((o) => { const m = minggu.slice(o, o + 4);
-    return html`<table class="matriks"><colgroup><col/>${m.map(() => html`<col/>`)}</colgroup><tbody><tr><th class="bulan" colspan="${m.length + 1}">${judulBulan(m[0], m.at(-1))}</th></tr><tr><th class="m">GROUP<br/>RONDA</th>${m.map((t, i) => html`<th class="m">M${o + i + 1}<br/>(${t.slice(8)} ${BULAN_PENDEK[t.slice(5, 7) - 1]})</th>`)}</tr>
-    ${regu.map((_, g) => html`<tr class="${g % 2 ? 'genap' : ''}"><td>GROUP ${HURUF[g]}</td>${m.map((_, i) => html`<td>${o + i === g && html`<i class="segi"></i>`}</td>`)}</tr>`)}</tbody></table>`; })}
+  const potong = Array.from({ length: Math.ceil(malam.length / 4) }, (_, i) => i * 4);
+  return html`<div class="poster" style="${skala(regu, s)}"><div class="kepala"><div class="logo ${s.logo && 'ganti'}"><img src="${logo}" alt=""/></div><h1 class="judul">JADWAL RONDA<br/>${hari.length === 1 ? `MALAM ${HARI[hari[0]].toUpperCase()}` : hari.length === 7 ? 'SETIAP MALAM' : 'WARGA'}</h1><p class="subjudul">PERUM KUTABUMI 7 ASTINA - BLOK C</p><p class="pita">PERIODE: ${tgl(malam[0].tanggal).toUpperCase()} s/d ${tgl(malam.at(-1).tanggal).toUpperCase()}</p></div>${penyesuaian(libur, hari)}
+  <div class="isi"><div class="kiri">${potong.map((o) => { const m = malam.slice(o, o + 4);
+    return html`<table class="matriks"><colgroup><col/>${m.map(() => html`<col/>`)}</colgroup><tbody><tr><th class="bulan" colspan="${m.length + 1}">${judulBulan(m[0].tanggal, m.at(-1).tanggal)}</th></tr><tr><th class="m">GROUP<br/>RONDA</th>${m.map(({ tanggal: t }, i) => html`<th class="m">${hari.length === 1 ? `M${o + i + 1}` : HARI[hariKe(t)].toUpperCase()}<br/>(${t.slice(8)} ${BULAN_PENDEK[t.slice(5, 7) - 1]})</th>`)}</tr>
+    ${regu.map((_, g) => html`<tr class="${g % 2 ? 'genap' : ''}"><td>GROUP ${HURUF[g]}</td>${m.map((x) => html`<td>${x.i === g && html`<i class="segi"></i>`}</td>`)}</tr>`)}</tbody></table>`; })}
     <div class="legenda"><i class="segi"></i><span>: Jadwal Tugas Ronda</span></div>
     ${s.aturan.trim() && html`<div class="note"><h2>NOTE / ATURAN RONDA:</h2>${s.aturan.split('\n').filter((b) => b.trim()).map((b) => html`<p>${b.trim()}</p>`)}</div>`}</div>
   <div class="kanan"><div class="regu ${n <= 8 && 'pas'}">${regu.map((d, g) => html`<div class="kartu"><h3>GROUP ${HURUF[g]}</h3><ol>${d.map((a, i) => html`<li class="${a.ketua && 'ketua'}"><b>${i + 1}.</b><span>${namaRumah(a.nama, a.rumah)}${a.ketua && ' (Ketua)'}</span></li>`)}</ol></div>`)}</div>

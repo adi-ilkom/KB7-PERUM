@@ -1,7 +1,7 @@
 // Pengumuman penundaan ronda: teks WhatsApp dan kartu PNG. Kartunya dilukis langsung di kanvas, tanpa layanan luar.
-import { tgl, tglHari, namaRumah } from './util.js?v=20261227-12';
-import { liburPada, penggantiLibur, sebabLibur, anggotaPada } from './logic.js?v=20261227-12';
-import { muatAset } from './poster.js?v=20261227-12';
+import { tgl, tglHari, namaRumah } from './util.js?v=20261227-18';
+import { liburPada, penggantiLibur, sebabLibur, anggotaPada, malamHari, mundurTeks, hariPada, jamRonda } from './logic.js?v=20261227-18';
+import { muatAset } from './poster.js?v=20261227-18';
 
 const JUDUL = 'PEMBERITAHUAN PENYESUAIAN JADWAL RONDA', TEMPAT = 'Perumahan Kutabumi 7 Astina Blok C';
 export const berkasKartu = (tanggal) => `Pengumuman-Ronda-Ditiadakan-${tanggal}.png`;
@@ -9,9 +9,9 @@ export const berkasKartu = (tanggal) => `Pengumuman-Ronda-Ditiadakan-${tanggal}.
 export function teksTunda(db, tanggal) {
   const l = liburPada(db, tanggal), p = penggantiLibur(db, tanggal), ketua = p && anggotaPada(db, p.tanggal).find((a) => a.is_ketua);
   return [`*${JUDUL}*\n${TEMPAT}`, 'Yth. Bapak/Ibu Warga Blok C,',
-    `Dengan hormat, kami sampaikan bahwa ronda warga malam Minggu, *${tgl(tanggal)}* pukul 00.00–04.00 WIB *DITIADAKAN* sehubungan dengan *${sebabLibur(l)}*.`,
+    `Dengan hormat, kami sampaikan bahwa ronda warga ${malamHari(tanggal)}, *${tgl(tanggal)}* pukul ${jamRonda(db)} *DITIADAKAN* sehubungan dengan *${sebabLibur(l)}*.`,
     '🛡️ Pengamanan lingkungan pada malam tersebut dialihkan kepada pihak keamanan.',
-    p && `📅 *Jadwal pengganti*\nGroup ${p.grup}${ketua ? ` (Ketua: ${namaRumah(ketua.nama, ketua.warga?.no_rumah)})` : ''} bertugas pada malam Minggu, *${tgl(p.tanggal)}*. Jadwal seluruh regu setelahnya ikut mundur 1 minggu.`,
+    p && `📅 *Jadwal pengganti*\nGroup ${p.grup}${ketua ? ` (Ketua: ${namaRumah(ketua.nama, ketua.warga?.no_rumah)})` : ''} bertugas pada ${malamHari(p.tanggal)}, *${tgl(p.tanggal)}*. Jadwal seluruh regu setelahnya ikut ${mundurTeks(hariPada(db, tanggal))}.`,
     'Jadwal terbaru dapat dilihat di:\nhttps://blokc.adiputra.org', 'Terima kasih atas perhatian dan kerja samanya.\n*Pengurus Blok C*'].filter(Boolean).join('\n\n');
 }
 
@@ -54,7 +54,7 @@ function susun(x, isi, logo, tinggi, lukis) {
   const panel = (atas, isiPanel, gambar) => { const simpan = lukis; lukis = false; const bawah = isiPanel(atas); lukis = simpan; gambar(bawah - atas); isiPanel(atas); return bawah; };
   const dalam = TEPI + 44, lebar = w - 88;
   y = panel(y, (a) => {
-    let b = tulis('Ronda warga malam Minggu', dalam, a + 38, lebar, 32, { warna: TINTA, rata: 'center' });
+    let b = tulis(`Ronda warga ${isi.malam}`, dalam, a + 38, lebar, 32, { warna: TINTA, rata: 'center' });
     b = tulis(isi.tanggal, dalam, b + 6, lebar, 60, { tebal: 1, warna: MERAH, rata: 'center' }) + 12;
     kotak(L / 2 - 190, b, 380, 74, 37, MERAH); tulis('DITIADAKAN', dalam, b + 16, lebar, 38, { tebal: 1, warna: '#fff', rata: 'center' });
     return b + 74 + 40;
@@ -68,7 +68,7 @@ function susun(x, isi, logo, tinggi, lukis) {
     let b = tulis('JADWAL PENGGANTI', dalam, a + 28, lebar, 26, { tebal: 1, warna: '#f1cf7d' });
     b = tulis(`Group ${isi.pengganti.grup}`, dalam, b + 6, lebar, 50, { tebal: 1, warna: '#fff' });
     b = tulis(isi.pengganti.tanggal, dalam, b, lebar, 38, { tebal: 1, warna: '#fff' });
-    return tulis('Jadwal seluruh regu setelahnya otomatis mundur 1 minggu.', dalam, b + 8, lebar, 28, { warna: '#d3deef' }) + 28;
+    return tulis(`Jadwal seluruh regu setelahnya otomatis ${isi.mundur}.`, dalam, b + 8, lebar, 28, { warna: '#d3deef' }) + 28;
   }, (h) => { kotak(TEPI, y, w, h, 20, NAVY); }) + 18;
 
   y = Math.max(y + 22, 1350 - 116);
@@ -80,7 +80,7 @@ function susun(x, isi, logo, tinggi, lukis) {
 export async function kartuTunda(db, tanggal) {
   const aset = await muatAset(); await Promise.all([400, 700].map((b) => document.fonts.load(`${b} 30px ArimoPoster`)));
   const logo = new Image(); logo.src = db.poster?.logo || aset.logo; await logo.decode();
-  const l = liburPada(db, tanggal), p = penggantiLibur(db, tanggal), isi = { tanggal: tgl(tanggal), alasan: sebabLibur(l), pengganti: p && { grup: p.grup, tanggal: tglHari(p.tanggal) } };
+  const l = liburPada(db, tanggal), p = penggantiLibur(db, tanggal), isi = { tanggal: tgl(tanggal), malam: malamHari(tanggal), mundur: mundurTeks(hariPada(db, tanggal)), alasan: sebabLibur(l), pengganti: p && { grup: p.grup, tanggal: tglHari(p.tanggal) } };
   const c = document.createElement('canvas'), x = c.getContext('2d'), tinggi = Math.ceil(susun(x, isi, logo, 0, false));
   c.width = L * 2; c.height = tinggi * 2; x.scale(2, 2); susun(x, isi, logo, tinggi, true);
   const blob = await new Promise((ok) => c.toBlob(ok, 'image/png')); if (!blob) throw new Error('Gambar pengumuman gagal dibuat. Coba lagi.');

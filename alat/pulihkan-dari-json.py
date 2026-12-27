@@ -16,9 +16,9 @@ HASIL = Path(__file__).resolve().parent.parent / 'supabase'
 FORMAT, VERSI = 'blokc-backup-penuh', (1, 2)   # versi 1: akun masih di tabel.profiles
 # Tabel baru wajib ditambahkan di TABEL, HAPUS, dan ISI. Backup yang memuat tabel di luar daftar ini ditolak, supaya tidak ada yang hilang diam-diam.
 TABEL = ['settings', 'warga', 'rincian_ipl', 'ipl_pembayaran', 'kewajiban', 'transaksi', 'tutup_buku', 'ronda_anggota', 'ronda_jadwal',
-         'ronda_absensi', 'ronda_malam', 'ronda_setoran', 'ronda_poster', 'struktur_pengurus', 'dokumen_pbb', 'kegiatan', 'video', 'audit_logs']
-# Tabel yang belum ada saat backup lama dibuat: dianggap kosong. Berkas PDF Data PBB tidak ikut di JSON, jadi perlu diunggah ulang.
-TABEL_SUSULAN = ['dokumen_pbb']
+         'ronda_absensi', 'ronda_malam', 'ronda_setoran', 'ronda_poster', 'ronda_pengaturan', 'struktur_pengurus', 'dokumen_pbb', 'kegiatan', 'video', 'audit_logs']
+# Tabel yang belum ada saat backup lama dibuat: dianggap kosong, atau diisi nilai bawaan. Berkas PDF Data PBB tidak ikut di JSON, jadi perlu diunggah ulang.
+TABEL_SUSULAN = {'dokumen_pbb': [], 'ronda_pengaturan': [{'id': 1}]}
 # SQL Editor Supabase membatasi ukuran satu kali Run (sekitar 1 MB, termasuk tanda kutip yang digandakan browser).
 MAKS_BAGIAN, POTONG = 550_000, 40_000
 
@@ -30,6 +30,7 @@ HAPUS = '''
   delete from public.dokumen_pbb;
   delete from public.struktur_pengurus;
   delete from public.ronda_poster;
+  delete from public.ronda_pengaturan;
   delete from public.ronda_setoran;   -- merujuk ronda_absensi
   delete from public.ronda_malam;
   delete from public.ronda_absensi;   -- merujuk ronda_anggota
@@ -59,6 +60,7 @@ ISI = {
     'ronda_malam': "insert into public.ronda_malam (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_malam, d #> '{tabel,ronda_malam}');",
     'ronda_setoran': "insert into public.ronda_setoran (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_setoran, d #> '{tabel,ronda_setoran}');",
     'ronda_poster': "insert into public.ronda_poster (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_poster, d #> '{tabel,ronda_poster}');",
+    'ronda_pengaturan': "insert into public.ronda_pengaturan (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_pengaturan, d #> '{tabel,ronda_pengaturan}');",
     'struktur_pengurus': "insert into public.struktur_pengurus (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.struktur_pengurus, d #> '{tabel,struktur_pengurus}');",
     'dokumen_pbb': "insert into public.dokumen_pbb (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.dokumen_pbb, d #> '{tabel,dokumen_pbb}');",
     'kegiatan': "insert into public.kegiatan (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.kegiatan, d #> '{tabel,kegiatan}');",
@@ -130,7 +132,7 @@ def baca(berkas):
         berhenti('File ini berasal dari Mode Uji Coba atau Mode Preview, bukan data asli.')
     for t in TABEL_SUSULAN:
         if t not in d.get('daftar_tabel', []) and isinstance(d.get('tabel'), dict):
-            d['tabel'].setdefault(t, [])
+            d['tabel'].setdefault(t, TABEL_SUSULAN[t])
     kurang = [t for t in TABEL if not isinstance(d.get('tabel', {}).get(t), list)]
     if kurang or 'kuitansi_seq' not in d.get('sequence', {}):
         berhenti('Isi backup tidak lengkap: ' + (', '.join(kurang) or 'nomor kuitansi'))

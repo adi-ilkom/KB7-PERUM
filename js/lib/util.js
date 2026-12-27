@@ -12,7 +12,7 @@ export const angka = (s) => Number(String(s ?? '').replace(/\D/g, '')) || 0;
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 export const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+export const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 export const dua = (n) => String(n).padStart(2, '0');
 
 // Tanggal selalu string 'YYYY-MM-DD' dan dihitung di UTC agar bebas masalah zona waktu.

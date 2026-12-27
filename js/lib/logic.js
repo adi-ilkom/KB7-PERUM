@@ -1,5 +1,5 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah } from './util.js?v=20261227-12';
+import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua } from './util.js?v=20261227-18';
 
 export const KANTONG = {
   kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },
@@ -12,9 +12,6 @@ export const POS = Object.keys(KANTONG);
 export const HURUF = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 export const STATUS_RONDA = ['Hadir', 'Kompensasi', 'Sakit', 'Izin Kerja', 'Alfa'];
 export const JANGKAR_RONDA = '2026-12-27';
-/** Batas pengisian absensi oleh warga: Minggu jadwal itu, 00.00.00 s/d jam ini (padanan privat.jendela_absensi_warga). */
-export const BATAS_WARGA = '09:00:00', INFO_WARGA = 'Pengisian warga dibuka setiap Minggu pukul 00.00–09.00 WIB';
-export const jendelaWarga = (tanggal, hari, jam) => tanggal === hari && tanggal >= JANGKAR_RONDA && hariKe(tanggal) === 0 && jam <= BATAS_WARGA;
 /** Tagihan dan tunggakan IPL tidak pernah dihitung sebelum bulan ini. */
 export const BATAS_IPL = '2027-01';
 export const TITIP = 'Titip di Ketua Ronda';
@@ -28,7 +25,7 @@ export const LABEL_PERAN = { master_admin: 'Admin', bendahara: 'Bendahara', rt: 
 export const IZIN = [
   ['warga', 'Kelola Data Warga', 'Tambah/ubah data warga, status rumah (aktif/kosong/pindah), dan impor Excel.', 'Data Warga'],
   ['keuangan_ipl', 'Kelola Keuangan & IPL', 'Catat pembayaran IPL, kas masuk, dan kas keluar.', 'Keuangan & IPL'],
-  ['ronda_absen', 'Kelola Absensi Ronda', 'Mencatat kehadiran dan catatan jaga malam Minggu, serta menunda malam ronda. Tidak bisa mengacak jadwal.', 'Absensi Ronda'],
+  ['ronda_absen', 'Kelola Absensi Ronda', 'Mencatat kehadiran dan catatan jaga malam, serta menunda malam ronda. Tidak bisa mengacak jadwal.', 'Absensi Ronda'],
   ['pengumuman_dok', 'Kelola Pengumuman & Dokumentasi', 'Buat, ubah, dan hapus pengumuman warga serta dokumentasi kegiatan.', 'Pengumuman & Dokumentasi'],
 ];
 /** Izin akun yang belum pernah diatur (padanan privat.izin_bawaan). */
@@ -41,13 +38,15 @@ export const HAK = {
   hp: { label: 'Melihat No. HP warga', izin: ['warga', 'keuangan_ipl'], kunci: 'Perlu izin Data Warga atau Keuangan & IPL' },
   keuangan: { label: 'Kelola keuangan dan IPL', ket: 'Pembayaran IPL, kas masuk, kas keluar, kewajiban rutin, dan penerimaan kompensasi ronda', izin: ['keuangan_ipl'] },
   absensi: { label: 'Mencatat absensi ronda', ket: 'Mengisi dan mengoreksi kehadiran kapan saja', izin: ['ronda_absen'] },
-  tunda: { label: 'Menunda atau meliburkan malam ronda', ket: 'Seluruh regu setelahnya otomatis mundur 1 minggu', izin: ['ronda_absen'], selalu: ['rt'] },
+  tunda: { label: 'Menunda atau meliburkan malam ronda', ket: 'Seluruh regu setelahnya otomatis mundur ke jadwal ronda berikutnya', izin: ['ronda_absen'], selalu: ['rt'] },
   pengumuman: { label: 'Kelola pengumuman dan dokumentasi', ket: 'Agenda, pengumuman, dan video kegiatan', izin: ['pengumuman_dok'] },
   tutupBuku: { label: 'Tutup buku bulanan', izin: ['keuangan_ipl'], tipe: ['bendahara'], kunci: 'Hanya Master Admin dan akun bendahara utama' },
   anggota: { label: 'Mengubah anggota regu ronda', izin: ['ronda_absen'], tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
   statusRonda: { label: 'Mengatur status Wajib/Bebas Ronda', izin: ['warga'], tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
   tarif: { label: 'Mengubah rincian tarif IPL', tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
   acak: { label: 'Membuat atau mengacak jadwal ronda', ...ADMIN_SAJA },
+  aturRonda: { label: 'Mengatur pola hari dan jam ronda', tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
+  statusAktifRonda: { label: 'Mengaktifkan atau menonaktifkan ronda', ...ADMIN_SAJA },
   hapusWarga: { label: 'Menghapus data warga', ...ADMIN_SAJA },
   bukaBuku: { label: 'Membuka kembali buku yang ditutup', ...ADMIN_SAJA },
   akun: { label: 'Mengelola akun pengurus dan PIN Warga', ...ADMIN_SAJA },
@@ -66,7 +65,8 @@ export const pesertaRonda = (w) => w.status === 'Aktif' && w.wajib_ronda !== fal
 /** Isi bawaan bila database (atau data preview lama) belum mengenal jadwal fleksibel. */
 export function lengkapiRonda(db) {
   if (!db.jadwal?.length) db.jadwal = [{ mulai: JANGKAR_RONDA, jumlah_regu: 8, susunan: null }];
-  for (const j of db.jadwal) j.libur ||= [];   // migrasi-tunda-ronda.sql
+  for (const j of db.jadwal) { j.libur ||= []; j.pola ||= 'mingguan'; j.hari_aktif ||= [0]; }   // migrasi-tunda-ronda.sql dan migrasi-pengaturan-ronda.sql
+  db.ronda = { ...RONDA_BAWAAN, ...db.ronda };
   for (const w of db.warga) w.wajib_ronda ??= true;
   db.ronda_malam ||= [];
   return db;
@@ -237,32 +237,72 @@ export const bulanTutup = (db) => db.lintas ? db.lintas.bulan_tutup : db.tutup_b
 export const terkunci = (db, bulan) => bulan <= (bulanTutup(db).at(-1) || '');
 
 // ---------- Ronda ----------
-// Tiap jadwal yang diterapkan tersimpan di db.jadwal (urut tanggal mulai). Jadwal yang sudah
-// diganti menyimpan `susunan` regunya, jadi malam ronda sebelum jadwal baru tidak ikut berubah.
-// Satu jadwal berlaku satu putaran saja (jumlah_regu malam Minggu), atau sampai jadwal penggantinya mulai.
+// Pengaturan Ronda (db.ronda): status aktif, pola hari, dan jam. Bawaannya kondisi Blok C, dipakai juga bila database belum memuat
+// migrasi-pengaturan-ronda.sql. Hari memakai angka hariKe: 0 = Minggu ... 6 = Sabtu.
+export const RONDA_BAWAAN = { ronda_aktif: true, ronda_keterangan_nonaktif: 'Saat ini tidak ada jadwal ronda warga.', ronda_pola: 'mingguan', ronda_hari_aktif: [0], ronda_jam_mulai: 0, ronda_jam_selesai: 4, ronda_batas_absen: 9, ronda_berlaku_mulai: JANGKAR_RONDA, ronda_masa_nonaktif: [] };
+const atur = (db) => db.ronda || RONDA_BAWAAN;
+export const rondaAktif = (db) => atur(db).ronda_aktif;
+export const jamTeks = (n) => `${dua(n)}.00`;
+/** '00.00–04.00 WIB' */
+export const jamRonda = (db) => `00.00–${jamTeks(atur(db).ronda_jam_selesai)} WIB`;
+export const batasTeks = (db) => jamTeks(atur(db).ronda_batas_absen);
+/** ['Senin','Rabu','Jumat'] -> 'Senin, Rabu, dan Jumat' */
+const dirangkai = (d) => d.length < 3 ? d.join(' dan ') : `${d.slice(0, -1).join(', ')}, dan ${d.at(-1)}`;
+export const namaHari = (hari) => dirangkai(hari.map((h) => HARI[h]));
+/** 'setiap malam Minggu', 'setiap malam', atau 'setiap malam Senin, Rabu, dan Jumat' */
+export const kapanRonda = (hari) => hari.length === 7 ? 'setiap malam' : `setiap malam ${namaHari(hari)}`;
+/** Sebutan satu malam: ronda pukul 00.00 hari Minggu = 'malam Minggu'. */
+export const malamHari = (t) => `malam ${HARI[hariKe(t)]}`;
+/** Pola yang berlaku pada satu tanggal; di luar jadwal memakai Pengaturan Ronda. */
+export const hariPada = (db, t) => jadwalPada(db, t)?.hari_aktif || atur(db).ronda_hari_aktif;
+/** Seberapa jauh regu bergeser bila satu malam ditunda. */
+export const mundurTeks = (hari) => hari.length === 1 ? 'mundur 1 minggu' : hari.length === 7 ? 'mundur 1 hari' : 'mundur ke hari ronda berikutnya';
+export const majuTeks = (hari) => hari.length === 1 ? 'maju 1 minggu' : hari.length === 7 ? 'maju 1 hari' : 'maju ke hari ronda sebelumnya';
+
+// Hari aktif ke-n (0 = tanggal mulai itu sendiri; boleh negatif). Dihitung langsung, tanpa perulangan sampai ketemu.
+// Padanan privat.slot_ronda dan privat.urutan_ronda (supabase/schema.sql).
+const geseran = (hari, mulai) => [0, 1, 2, 3, 4, 5, 6].filter((i) => hari.includes((hariKe(mulai) + i) % 7));
+export const slotRonda = (mulai, hari, n) => { const k = hari.length, sisa = ((n % k) + k) % k; return tambahHari(mulai, (n - sisa) / k * 7 + geseran(hari, mulai)[sisa]); };
+/** Banyaknya hari aktif pada mulai <= t < tanggal. */
+const urutanSlot = (mulai, hari, tanggal) => { const d = selisihHari(tanggal, mulai); return Math.floor(d / 7) * hari.length + geseran(hari, mulai).filter((i) => i < d % 7).length; };
+/** Hari aktif pertama pada atau setelah t. */
+export const slotMulai = (hari, t) => slotRonda(t, hari, 0);
+const adaHari = (hari, t) => hari.includes(hariKe(t));
+
+// Tiap jadwal yang diterapkan tersimpan di db.jadwal (urut tanggal mulai) bersama polanya sendiri (hari_aktif), jadi mengganti pola
+// tidak menggeser jadwal lama. Jadwal yang sudah diganti menyimpan `susunan` regunya, jadi malam sebelumnya tidak ikut berubah.
+// Satu jadwal berlaku satu putaran saja (jumlah_regu malam ronda), atau sampai jadwal penggantinya mulai.
 // Di luar itu tidak ada regu: jadwalPada dan grupPada mengembalikan null, tidak pernah diputar ulang.
-// Malam yang ditunda dicatat di `libur` pada jadwalnya: malam itu tanpa regu, dan setiap malam setelahnya mundur
-// 7 hari. Tanggal regu selalu dihitung dari sini, jadi menghapus catatannya mengembalikan jadwal persis semula.
+// Malam yang ditunda dicatat di `libur` pada jadwalnya: malam itu tanpa regu, dan setiap malam setelahnya mundur ke hari aktif
+// berikutnya. Tanggal regu selalu dihitung dari sini, jadi menghapus catatannya mengembalikan jadwal persis semula.
 // Aturan yang sama ada di privat.jadwal_pada dan public.grup_ronda_pada (supabase/schema.sql).
+const hariJ = (j) => j.hari_aktif || [0];
 export const jadwalAktif = (db) => db.jadwal.at(-1);
-/** Malam Minggu terakhir dari satu jadwal. */
-export function akhirJadwal(db, j) {
-  const akhir = tambahHari(j.mulai, (j.jumlah_regu + j.libur.length - 1) * 7), ganti = db.jadwal.find((x) => x.mulai > j.mulai);
-  return ganti && ganti.mulai <= akhir ? tambahHari(ganti.mulai, -7) : akhir;
-}
+const pengganti = (db, j) => db.jadwal.find((x) => x.mulai > j.mulai);
+/** Banyaknya malam satu jadwal, termasuk yang ditiadakan. Jadwal yang digantikan sebelum selesai dihitung sampai penggantinya mulai. */
+export function panjangJadwal(db, j) { const n = j.jumlah_regu + j.libur.length, p = pengganti(db, j); return p ? Math.min(n, urutanSlot(j.mulai, hariJ(j), p.mulai)) : n; }
+/** Malam terakhir dari satu jadwal. */
+export const akhirJadwal = (db, j) => slotRonda(j.mulai, hariJ(j), panjangJadwal(db, j) - 1);
 export function jadwalPada(db, tanggal) { const j = db.jadwal.findLast((x) => x.mulai <= tanggal); return j && tanggal <= akhirJadwal(db, j) ? j : null; }
-/** Catatan penundaan satu malam: { tanggal, alasan, keterangan, oleh, pada, jadwal_ikut }, atau null. */
+/** Malam yang jatuh pada masa ronda dinonaktifkan: tidak dijadwalkan dan tidak pernah dianggap bolos. Padanan privat.malam_nonaktif. */
+export const malamNonaktif = (db, t) => atur(db).ronda_masa_nonaktif.some((m) => t >= m.dari && (!m.sampai || t < m.sampai));
+/** Catatan penundaan satu malam: { tanggal, alasan, keterangan, oleh, pada, jadwal_ikut, semula }, atau null. */
 export const liburPada = (db, tanggal) => jadwalPada(db, tanggal)?.libur.find((l) => l.tanggal === tanggal) || null;
 export function grupPada(db, tanggal) {
-  const j = jadwalPada(db, tanggal); if (!j || j.libur.some((l) => l.tanggal === tanggal)) return null;
-  return HURUF[Math.floor(selisihHari(tanggal, j.mulai) / 7) - j.libur.filter((l) => l.tanggal < tanggal).length];
+  const j = jadwalPada(db, tanggal); if (!j || !adaHari(hariJ(j), tanggal) || j.libur.some((l) => l.tanggal === tanggal) || malamNonaktif(db, tanggal)) return null;
+  return HURUF[urutanSlot(j.mulai, hariJ(j), tanggal) - j.libur.filter((l) => l.tanggal < tanggal).length];
 }
-/** Semua malam Minggu satu jadwal, termasuk yang ditiadakan (grup null). */
-export const malamJadwal = (db, j) => jadwalRonda(db, j.mulai, selisihHari(akhirJadwal(db, j), j.mulai) / 7 + 1);
-/** Malam bertugas pertama pada atau setelah satu tanggal Minggu: { tanggal, grup }, atau null bila belum ada jadwalnya. */
+/** Semua malam satu jadwal, termasuk yang ditiadakan atau dinonaktifkan (grup null). */
+export const malamJadwal = (db, j) => Array.from({ length: panjangJadwal(db, j) }, (_, i) => { const tanggal = slotRonda(j.mulai, hariJ(j), i); return { tanggal, grup: grupPada(db, tanggal) }; });
+/** Malam bertugas pertama pada atau setelah satu tanggal: { tanggal, grup }, atau null bila belum ada jadwalnya. */
 export function malamBerikut(db, dari) {
-  for (let t = dari < db.jadwal[0].mulai ? db.jadwal[0].mulai : dari, z = akhirJadwal(db, jadwalAktif(db)); t <= z; t = tambahHari(t, 7)) { const grup = grupPada(db, t); if (grup) return { tanggal: t, grup }; }
+  for (const j of db.jadwal) if (akhirJadwal(db, j) >= dari) { const m = malamJadwal(db, j).find((x) => x.grup && x.tanggal >= dari); if (m) return m; }
   return null;
+}
+/** Malam ronda terdekat pada atau setelah satu tanggal, termasuk yang ditiadakan. Di luar jadwal: hari aktif terdekat menurut Pengaturan Ronda. */
+export function malamTerdekat(db, dari) {
+  for (const j of db.jadwal) if (akhirJadwal(db, j) >= dari) { const m = malamJadwal(db, j).find((x) => x.tanggal >= dari && !malamNonaktif(db, x.tanggal)); if (m) return m.tanggal; }
+  return slotMulai(atur(db).ronda_hari_aktif, dari < JANGKAR_RONDA ? JANGKAR_RONDA : dari);
 }
 
 // ---------- Penundaan / peliburan malam ronda ----------
@@ -273,25 +313,63 @@ export const MAKS_KET_LIBUR = 150;
 export const sebabLibur = (l) => l.alasan === 'Lainnya' ? l.keterangan : l.alasan + (l.keterangan ? ` (${l.keterangan})` : '');
 /** Regu yang seharusnya bertugas pada malam yang ditiadakan, beserta tanggal penggantinya. */
 export function penggantiLibur(db, tanggal) { const j = jadwalPada(db, tanggal), m = malamBerikut(db, tanggal); return m && jadwalPada(db, m.tanggal) === j ? m : null; }
-/** Malam yang boleh ditunda sekarang: malam bertugas terdekat yang absensinya belum diisi. absen = tanggal absensi terakhir. */
-export function malamTunda(db, hariIni, absen) { let m = malamBerikut(db, mingguTerdekat(hariIni)); while (m && absen >= m.tanggal) m = malamBerikut(db, tambahHari(m.tanggal, 7)); return m; }
-/** Jadwal berikutnya yang ikut mundur karena jadwal j bertambah satu minggu dan menyentuhnya. */
+/** Hari aktif berikutnya setelah satu malam, menurut pola jadwal malam itu. */
+export const malamGeser = (db, tanggal) => slotRonda(tanggal, hariJ(jadwalPada(db, tanggal)), 1);
+/** Malam yang boleh ditunda sekarang: malam bertugas terdekat yang absensinya belum diisi dan batas absensinya belum lewat. absen = tanggal absensi terakhir. */
+export function malamTunda(db, hariIni, jam, absen) {
+  const awal = jam >= batasAbsen(db) ? tambahHari(hariIni, 1) : hariIni; return malamBerikut(db, absen >= awal ? tambahHari(absen, 1) : awal);
+}
+/** Jadwal berikutnya yang ikut bergeser karena jadwal j bertambah satu malam dan menyentuhnya: [{ jadwal, ke }]. */
 export function jadwalIkut(db, j) {
-  const h = []; let akhir = tambahHari(j.mulai, (j.jumlah_regu + j.libur.length + 1) * 7);
-  for (const x of db.jadwal) if (x.mulai > j.mulai) { if (x.mulai >= akhir) break; h.push(x); akhir = tambahHari(x.mulai, (x.jumlah_regu + x.libur.length + 1) * 7); }
+  const h = []; let akhir = slotRonda(j.mulai, hariJ(j), panjangJadwal(db, j));
+  for (const x of db.jadwal) if (x.mulai > j.mulai) { if (x.mulai > akhir) break; const ke = slotMulai(hariJ(x), tambahHari(akhir, 1)); h.push({ jadwal: x, ke }); akhir = slotRonda(ke, hariJ(x), panjangJadwal(db, x) - 1); }
   return h;
 }
-export const daftarGrup = (db) => HURUF.slice(0, jadwalAktif(db).jumlah_regu);
-export function mingguTerdekat(hariIni) {
-  const t = tambahHari(hariIni, (7 - hariKe(hariIni)) % 7);
-  return t < JANGKAR_RONDA ? JANGKAR_RONDA : t;
+/**
+ * Membatalkan satu penundaan. Letak jadwal berikutnya hanya bergantung pada banyaknya malam yang ditunda, jadi yang dikembalikan selalu
+ * geseran terakhir; catatan geseran milik penundaan yang tersisa diturunkan satu per satu.
+ */
+export function batalkanLibur(db, tanggal) {
+  const j = jadwalPada(db, tanggal), sisa = []; let geser;
+  for (const l of j.libur) { if (l.tanggal > tanggal) { const { semula, ...lain } = l; sisa.push({ ...lain, ...geser }); } else if (l.tanggal < tanggal) { sisa.push(l); continue; } geser = { jadwal_ikut: l.jadwal_ikut || 0, ...(l.semula && { semula: l.semula }) }; }
+  const lain = db.jadwal.filter((x) => x.mulai > j.mulai); if (geser.jadwal_ikut && lain.some((x) => x.libur.length)) throw new Error('Ada penundaan lain pada jadwal berikutnya. Batalkan yang itu lebih dulu.');
+  lain.slice(0, geser.jadwal_ikut).forEach((x, i) => { x.mulai = geser.semula?.[i] || tambahHari(x.mulai, -7); }); j.libur = sisa;
 }
 /**
- * Tahap satu malam ronda menurut tanggal dan jam WIB ('HH:MM:SS'): mendatang | ronda (00.00–03.59) | menunggu (04.00–08.59) | selesai.
- * Hari itu juga selesai begitu absensinya terisi, atau tepat pukul 09.00 walaupun belum diisi.
+ * Tanggal mulai jadwal baru paling awal: hari aktif yang belum lewat batas absensinya, setelah absensi terakhir, setelah malam yang
+ * ditiadakan, dan setelah masa nonaktif. Aturan yang sama diperiksa lagi di server.
  */
-export const tahapRonda = (tanggal, hari, jam, terisi) => tanggal > hari ? 'mendatang' : tanggal < hari || terisi || jam >= '09:00' ? 'selesai' : jam < '04:00' ? 'ronda' : 'menunggu';
-export const jadwalRonda = (db, mulai, n) => Array.from({ length: n }, (_, i) => { const tanggal = tambahHari(mulai, i * 7); return { tanggal, grup: grupPada(db, tanggal) }; });
+export function mulaiTersedia(db, hari, hariIni, jam, absen) {
+  const t = [JANGKAR_RONDA, jam >= batasAbsen(db) ? tambahHari(hariIni, 1) : hariIni, absen && tambahHari(absen, 1), ...db.jadwal.flatMap((j) => j.libur.map((l) => tambahHari(l.tanggal, 1))), ...atur(db).ronda_masa_nonaktif.map((m) => m.sampai)];
+  return slotMulai(hari, t.filter(Boolean).sort().at(-1));
+}
+/**
+ * Satu halaman tab Jadwal = satu siklus utuh. Halaman 0..n-1 adalah jadwal tersimpan; di luar itu halaman kosong sepanjang satu siklus.
+ * Halaman pertama setelah jadwal terakhir selalu memuat malam `dekat`, jadi tombol mundur dari sana langsung ke siklus terakhir.
+ */
+export function halamanJadwal(db, h, dekat) {
+  const j = db.jadwal[h]; if (j) { const daftar = malamJadwal(db, j); return { daftar, mulai: j.mulai, akhir: daftar.at(-1).tanggal }; }
+  const x = h < 0 ? db.jadwal[0] : jadwalAktif(db), hari = hariJ(x), n = Math.max(1, x.jumlah_regu), p = panjangJadwal(db, x);
+  const awal = h < 0 ? h * n : p + (h - db.jadwal.length + Math.max(0, Math.floor((urutanSlot(x.mulai, hari, dekat) - p) / n))) * n;
+  const daftar = Array.from({ length: n }, (_, i) => ({ tanggal: slotRonda(x.mulai, hari, awal + i), grup: null })); return { daftar, mulai: daftar[0].tanggal, akhir: daftar.at(-1).tanggal };
+}
+export const daftarGrup = (db) => HURUF.slice(0, jadwalAktif(db).jumlah_regu);
+
+// ---------- Jam ronda (WIB) ----------
+// Satu-satunya aturan waktu. Dipakai tab Jadwal, kotak pembuka absensi, kartu Beranda, dan lencana lewat lib/waktu-ronda.js.
+// Padanan privat.jendela_absensi_warga (supabase/schema.sql). jam = 'HH:MM:SS' WIB.
+const batasAbsen = (db) => `${dua(atur(db).ronda_batas_absen)}:00`;
+/** Absensi warga terbuka: hari ronda itu, 00.00.00 sampai sebelum batas absensi. */
+export const jendelaWarga = (db, tanggal, hari, jam) => rondaAktif(db) && tanggal === hari && jam < batasAbsen(db) && !!grupPada(db, tanggal);
+export const infoWarga = (db, hari) => { const h = hariPada(db, hari); return `Pengisian warga dibuka ${h.length === 7 ? 'setiap hari' : `setiap ${namaHari(h)}`} pukul 00.00–${batasTeks(db)} WIB`; };
+/**
+ * Tahap satu malam: mendatang | ronda (00.00 sampai jam selesai) | menunggu (sampai batas absensi) | libur (ditiadakan) | selesai.
+ * Hari itu juga selesai begitu absensinya terisi, atau tepat di batas absensi walaupun belum diisi.
+ */
+export function tahapRonda(db, tanggal, hari, jam, terisi) {
+  if (tanggal > hari) return 'mendatang'; if (tanggal < hari || terisi || jam >= batasAbsen(db) || !rondaAktif(db)) return 'selesai';
+  return !grupPada(db, tanggal) ? 'libur' : jam < `${dua(atur(db).ronda_jam_selesai)}:00` ? 'ronda' : 'menunggu';
+}
 const urutRegu = (a, b) => b.is_ketua - a.is_ketua || a.urutan - b.urutan || a.nama.localeCompare(b.nama);
 /** Semua yang tercatat di satu regu, termasuk yang sedang Bebas Ronda atau rumahnya Kosong/Pindah. */
 export const catatanGrup = (db, grup) => db.anggota.filter((a) => a.grup === grup && a.aktif).sort(urutRegu);

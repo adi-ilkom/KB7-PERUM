@@ -1,7 +1,9 @@
 // Aturan murni pembuat jadwal ronda (tanpa DOM). Regu: { ketua: id|null, anggota: [id] }.
-import { HURUF } from './logic.js?v=20261227-12';
+import { HURUF } from './logic.js?v=20261227-18';
 
-export const MAKS_REGU = HURUF.length;
+export const MAKS_REGU = HURUF.length, MIN_REGU = 2;
+/** Regu tidak pernah lebih banyak dari pesertanya, jadi tidak ada regu kosong. */
+export const batasRegu = (n, peserta) => Math.max(MIN_REGU, Math.min(MAKS_REGU, peserta, n));
 /** Bilangan acak 0..n-1 tanpa bias (nilai di luar kelipatan n dibuang). */
 function acakSampai(n) {
   const batas = Math.floor(2 ** 32 / n) * n, a = new Uint32Array(1);
@@ -23,7 +25,7 @@ export function acakRegu(regu, peserta) {
   return regu.map((r, i) => ({ ketua: r.ketua, anggota: antre.splice(0, dasar + lebih.has(i) - !!r.ketua) }));
 }
 /** Jumlah regu supaya isinya sedekat mungkin dengan target orang per regu. */
-export const reguDariTarget = (peserta, target) => Math.min(MAKS_REGU, Math.max(1, Math.round(peserta / Math.max(1, target))));
+export const reguDariTarget = (peserta, target) => batasRegu(Math.round(peserta / Math.max(1, target)), peserta);
 export const aturJumlah = (regu, n) => Array.from({ length: n }, (_, i) => regu[i] || { ketua: null, anggota: [] });
 /** Buang yang bukan peserta lagi, dan yang tercatat dua kali. */
 export function rapikan(regu, peserta) {
