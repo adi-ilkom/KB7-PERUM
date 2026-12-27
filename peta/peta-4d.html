@@ -43,7 +43,7 @@ footer p{margin:0;font-size:14px;font-weight:700;text-align:center}
 </style>
 </head>
 <body>
-<canvas id="c" role="img" aria-label="Peta isometrik beranimasi Blok C1 sampai C7 dan B5 dengan Jl. Edelweiss, Lavender, Bougenville, Acasia, Orchid, Jasmine, dan Aster"></canvas>
+<canvas id="c" role="img" aria-label="Peta isometrik beranimasi Blok C1 sampai C7 dan B5 dengan Jl. Edelweiss, Lavender, Bougenville, Acasia, Orchid, Tulip, dan Aster"></canvas>
 <header><div><h1>Peta 4D Blok C</h1><p id="ket">Tahap 1: lahan kosong</p></div><div id="jam" aria-label="Jam di peta">08.00</div></header>
 <section id="kartu" hidden aria-live="polite">
 <h2 id="kno"></h2><div class="jl" id="kjl"></div><p class="cat" id="kcat"></p>
@@ -119,13 +119,13 @@ const seq=[...lots].sort((a,b)=>ORDER.indexOf(a.b)-ORDER.indexOf(b.b)||a.n-b.n);
 seq.forEach((l,i)=>{l.i=i;l.t=ST[3]+i*(ST[4]-ST[3]-BUILD-.3)/seq.length;l.tn=BLK[l.b].t+.25+(+l.n)*.02;
   // alamat menurut foto daftar jalan
   const n=+l.n,b=l.b;l.cat='';
-  l.jl=b==='C1'?(n>8?'Edelweiss':'Lavender'):b==='C2'?(n>8?'Lavender':'Bougenville'):b==='C3'?(n>3?'Bougenville':'Acasia'):b==='C4'?(n>10?'Orchid':'Jasmine'):b==='C5'?(n>10?'Jasmine':'Aster'):b==='C6'?'Acasia':b==='C7'?'Aster':'Orchid';
+  l.jl=b==='C1'?(n>8?'Edelweiss':'Lavender'):b==='C2'?(n>8?'Lavender':'Bougenville'):b==='C3'?(n>3?'Bougenville':'Acasia'):b==='C4'?(n>10?'Orchid':'Tulip'):b==='C5'?(n>10?'Tulip':'Aster'):b==='C6'?'Acasia':b==='C7'?'Aster':'Orchid';
   if(b==='B5')l.cat='Blok B5 tidak tercantum di daftar jalan. Nama ini mengikuti jalan di depannya.';
   if(b==='C7'&&n===15)l.cat='Daftar jalan hanya memuat no. 01–14. Nama ini mengikuti jalan di depannya.'});
 // ruas jalan, dibuka berurutan: [x0,y0,x1,y1,arah,nama]
-const ROADS=[[806,195,855,762,1,'Edelweiss'],[589,205,640,762,1,'Lavender'],[374,220,424,762,1,'Bougenville'],[138,520,188,1198,1,'Acasia'],[138,705,1080,770,0,'Orchid'],[138,930,762,978,0,'Jasmine'],[10,1146,775,1198,0,'Aster'],[374,200,857,281,0,''],[712,762,762,1198,1,'']];
+const ROADS=[[806,195,855,762,1,'Edelweiss'],[589,205,640,762,1,'Lavender'],[374,220,424,762,1,'Bougenville'],[138,520,188,1198,1,'Acasia'],[138,705,1080,770,0,'Orchid'],[138,930,762,978,0,'Tulip'],[10,1146,775,1198,0,'Aster'],[374,200,857,281,0,''],[712,762,762,1198,1,'']];
 ROADS.forEach((q,i)=>q.t=ST[1]+i*.42);
-const STREETS=[['JL. ORCHID',348,735,0],['JL. ORCHID',905,735,0],['JL. JASMINE',450,955,0],['JL. ASTER',450,1173,0],['JL. EDELWEISS',831,440,1],['JL. LAVENDER',614,492,1],['JL. BOUGENVILLE',399,440,1],['JL. ACASIA',163,850,1]];
+const STREETS=[['JL. ORCHID',348,735,0],['JL. ORCHID',905,735,0],['JL. TULIP',450,955,0],['JL. ASTER',450,1173,0],['JL. EDELWEISS',831,440,1],['JL. LAVENDER',614,492,1],['JL. BOUGENVILLE',399,440,1],['JL. ACASIA',163,850,1]];
 const trees=[];
 const tr=(x,y,r)=>trees.push({x,y,r:r||9+rnd()*5,p:rnd()*6,t:ST[4]+rnd()*1.5,k:rnd()*3|0});
 for(const [x,y] of [[868,245],[870,300],[874,352],[870,405],[878,455],[890,505],[872,530],[898,560],[880,592],[935,606],[782,790],[798,800],[786,850],[798,880],[780,925],[788,985],[774,1035],[778,1085],[769,1125],[1036,694],[480,222],[560,219],[640,216],[720,213],[785,212]])tr(x,y);
