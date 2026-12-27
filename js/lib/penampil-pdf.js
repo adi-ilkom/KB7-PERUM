@@ -1,7 +1,7 @@
 // Penampil PDF di atas kanvas dengan PDF.js, dimuat hanya dari halaman Data PBB. PDF.js disimpan di assets/ (bukan CDN) karena pekerjanya
 // (worker) harus seasal dengan portal. Halaman digambar saat mendekati layar dan dilepas saat jauh, supaya memori HP tetap kecil.
-import { html, ikon } from './util.js?v=20261227-18';
-import { gambarIkon } from './ui.js?v=20261227-18';
+import { html, ikon } from './util.js?v=20261227-20';
+import { gambarIkon } from './ui.js?v=20261227-20';
 
 const ALAMAT = new URL('assets/pdfjs-4.10.38/', document.baseURI).href;
 const BESAR = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4], MAKS_PIKSEL = 12e6;   // iPhone menolak kanvas di atas 16,7 juta piksel

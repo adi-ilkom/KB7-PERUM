@@ -1,35 +1,36 @@
-import { html, ikon, tgl } from './lib/util.js?v=20261227-18';
-import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261227-18';
-import { tambal } from './lib/tambal.js?v=20261227-18';
-import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261227-18';
-import { jam, jalankanJam } from './lib/jam.js?v=20261227-18';
-import { tombolTema, gantiTema, warnaStatus, sinkronWarna } from './lib/tema.js?v=20261227-18';
-import { sinkronSapaan, isiSapaan, segarkanSapaan, tungguSapaan } from './lib/sapaan.js?v=20261227-18';
-import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261227-18';
-import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261227-18';
-import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, adalahAdmin, bolehAturRonda } from './data/store.js?v=20261227-18';
-import { pitaUji, tombolUji, aksiUji, adaUji, pulihkanUji } from './views/uji.js?v=20261227-18';
-import gerbang from './views/gerbang.js?v=20261227-18';
-import beranda from './views/beranda.js?v=20261227-18';
-import keuangan from './views/keuangan.js?v=20261227-18';
-import ipl from './views/ipl.js?v=20261227-18';
-import warga from './views/warga.js?v=20261227-18';
-import ronda from './views/ronda.js?v=20261227-18';
-import peta from './views/peta.js?v=20261227-18';
-import pbb from './views/pbb.js?v=20261227-18';
-import struktur from './views/struktur.js?v=20261227-18';
-import kegiatan from './views/kegiatan.js?v=20261227-18';
-import dokumentasi from './views/dokumentasi.js?v=20261227-18';
-import pembayaran from './views/pembayaran.js?v=20261227-18';
-import riwayat from './views/riwayat.js?v=20261227-18';
-import pengaturan from './views/pengaturan.js?v=20261227-18';
-import { lepasRonda } from './views/pengaturan-ronda.js?v=20261227-18';
-import { jumlahTitip } from './lib/waktu-ronda.js?v=20261227-18';
-import { lepasSapaan } from './views/sapaan-momen.js?v=20261227-18';
+import { html, ikon, tgl } from './lib/util.js?v=20261227-20';
+import { gambarIkon, dialog, sibuk, toast, kosong } from './lib/ui.js?v=20261227-20';
+import { tambal } from './lib/tambal.js?v=20261227-20';
+import { app, tahunBergeser, ulangTahun } from './lib/app.js?v=20261227-20';
+import { jam, jalankanJam } from './lib/jam.js?v=20261227-20';
+import { tombolTema, gantiTema, warnaStatus, sinkronWarna } from './lib/tema.js?v=20261227-20';
+import { sinkronSapaan, isiSapaan, segarkanSapaan, tungguSapaan } from './lib/sapaan.js?v=20261227-20';
+import { siapkanPwa, tombolPasang, pasangAplikasi } from './lib/pwa.js?v=20261227-20';
+import { kunciGulir, lepasGulir } from './lib/kunci-gulir.js?v=20261227-20';
+import { kredit, tautanTentang, bukaTentang, kopCetak, kakiCetak } from './lib/kredit.js?v=20261227-20';
+import { store, ONLINE, mulaiStore, muatData, sinkronJam, keluar, hariIni, adalahAdmin, bolehAturRonda } from './data/store.js?v=20261227-20';
+import { pitaUji, tombolUji, aksiUji, adaUji, pulihkanUji } from './views/uji.js?v=20261227-20';
+import gerbang from './views/gerbang.js?v=20261227-20';
+import beranda from './views/beranda.js?v=20261227-20';
+import keuangan from './views/keuangan.js?v=20261227-20';
+import ipl from './views/ipl.js?v=20261227-20';
+import warga from './views/warga.js?v=20261227-20';
+import ronda from './views/ronda.js?v=20261227-20';
+import peta from './views/peta.js?v=20261227-20';
+import pbb from './views/pbb.js?v=20261227-20';
+import struktur from './views/struktur.js?v=20261227-20';
+import kegiatan from './views/kegiatan.js?v=20261227-20';
+import dokumentasi from './views/dokumentasi.js?v=20261227-20';
+import pembayaran from './views/pembayaran.js?v=20261227-20';
+import riwayat from './views/riwayat.js?v=20261227-20';
+import pengaturan from './views/pengaturan.js?v=20261227-20';
+import { lepasRonda } from './views/pengaturan-ronda.js?v=20261227-20';
+import { jumlahTitip } from './lib/waktu-ronda.js?v=20261227-20';
+import { lepasSapaan } from './views/sapaan-momen.js?v=20261227-20';
 
 const RUTE = { beranda, ipl, keuangan, ronda, warga, peta, pbb, struktur, kegiatan, dokumentasi, pembayaran, riwayat, pengaturan };
 const MENU = [['beranda', 'Beranda', 'house'], ['ipl', 'IPL Warga', 'calendar-check'], ['keuangan', 'Keuangan', 'wallet'], ['ronda', 'Ronda', 'shield'], ['warga', 'Data Warga', 'users'], ['peta', 'Peta', 'map'], ['pbb', 'Data PBB', 'receipt-text'], ['struktur', 'Struktur Pengurus', 'network'], ['kegiatan', 'Kegiatan', 'megaphone'], ['dokumentasi', 'Dokumentasi', 'camera'], ['pembayaran', 'Info Pembayaran', 'credit-card'], ['riwayat', 'Riwayat Perubahan', 'history'], ['pengaturan', 'Pengaturan', 'settings']];
-const BAWAH = MENU.slice(0, 4);   // isi navigasi bawah di HP; tidak diulang di laci Menu
+const BAWAH = MENU.filter(([r]) => ['beranda', 'ipl', 'keuangan', 'ronda', 'peta'].includes(r));   // isi navigasi bawah di HP; tidak diulang di laci Menu
 const akar = document.getElementById('app');
 const boleh = (r) => r !== 'pengaturan' || adalahAdmin() || bolehAturRonda();   // RT hanya melihat bagian Pengaturan Ronda
 const jalur = () => { let [r, sub] = location.hash.replace(/^#\/?/, '').split('/'); if (r === 'kegiatan' && sub === 'video') r = 'dokumentasi'; /* tautan lama */ return { r: RUTE[r] && boleh(r) ? r : 'beranda', sub }; };
@@ -88,9 +89,9 @@ function gambar() {
     const { r, sub } = jalur(); tampil = RUTE[r]; sinkronWarna(store.db.settings.tema_warna, store.uji, r === 'pengaturan'); sinkronSapaan(store.db.settings, store.uji); if (r !== 'pengaturan') { lepasSapaan(); lepasRonda(); }
     const bawah = BAWAH.map(([a, b, c]) => [a, b === 'IPL Warga' ? 'IPL' : b, c]), titip = jumlahTitip();
     tambal(akar, html`${pita()}${kopCetak()}<header class="atas">${pitaUji()}<div class="atas-isi"><img src="assets/logo-blok-c.png" alt="Logo Blok C" width="42" height="42"><div><strong>Kutabumi 7 Astina Blok C</strong><small>RT 002 / RW 016, Sukatani, Rajeg</small></div>
-      ${jam('jam-atas')}${tombolTema()}<button type="button" class="tombol-ikon khusus-hp" data-act="menu" aria-label="Buka menu">${ikon('menu')}</button></div></header>
+      ${jam('jam-atas')}${tombolTema()}<button type="button" class="tombol-menu khusus-hp ${!BAWAH.some(([a]) => a === r) && 'aktif'}" data-act="menu" aria-haspopup="dialog" aria-label="${BAWAH.some(([a]) => a === r) ? 'Menu' : 'Menu, halaman ini ada di dalamnya'}">${ikon('menu', 'w-6 h-6')}<span>Menu</span></button></div></header>
       <div class="rangka"><aside class="sisi">${menu(r)}</aside><div><main class="utama ${['ipl', 'keuangan', 'peta'].includes(r) && 'rapat'}" id="utama" tabindex="-1">${isiHalaman(sub)}</main><footer class="kaki">${kredit()} <span class="whitespace-nowrap">• ${tautanTentang()}</span></footer>${kakiCetak()}</div></div>
-      <nav class="bawah" aria-label="Navigasi bawah">${bawah.map(([a, l, i]) => html`<a href="#/${a}" ${a === r && html`aria-current="page"`}>${ikon(i, 'w-6 h-6')}${l}${a === 'ronda' && titip ? html`<span class="hitungan lencana-bawah"><span aria-hidden="true">${titip > 99 ? '99+' : titip}</span><span class="sr-only"> (${titip} setoran menunggu konfirmasi)</span></span>` : ''}</a>`)}<button type="button" data-act="menu">${ikon('menu', 'w-6 h-6')}Menu</button></nav>`);
+      <nav class="bawah" aria-label="Navigasi bawah">${bawah.map(([a, l, i]) => html`<a href="#/${a}" ${a === r && html`aria-current="page"`}>${ikon(i, 'w-6 h-6')}${l}${a === 'ronda' && titip ? html`<span class="hitungan lencana-bawah"><span aria-hidden="true">${titip > 99 ? '99+' : titip}</span><span class="sr-only"> (${titip} setoran menunggu konfirmasi)</span></span>` : ''}</a>`)}</nav>`);
   }
   isiSapaan(akar); kunciLayar(!store.db); warnaStatus(); gambarIkon(akar); ukurKepala(); amatiLekat(); jalankanJam(jamBerubah); tampil.setelah?.(akar);
   const tab = akar.querySelector('.subtab [aria-current]'); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;
@@ -107,7 +108,9 @@ const UMUM = {
   async keluar() { if (store.uji) return aksiUji.ujiKeluar(); document.querySelector('dialog[open]')?.close(); akar.replaceChildren(); try { await keluar(); } finally { history.replaceState(null, '', location.pathname); location.reload(); } },
   menu() {
     const d = dialog({ judul: 'Menu', lebar: 'laci', isi: html`<div class="flex flex-col min-h-full">${menu(jalur().r, MENU.filter((m) => !BAWAH.includes(m)))}</div>`, aksi: { keluar: UMUM.keluar, ujiMulai: UMUM.ujiMulai, pasang: (_, laci) => { laci.close(); return pasangAplikasi(); } } });
-    d.addEventListener('click', (e) => { if (e.target.closest('a')) d.close(); });
+    kunciGulir(d);
+    // Kuncinya dilepas sebelum berpindah halaman, jadi halaman tujuan langsung bisa digulir dari atas.
+    d.addEventListener('click', (e) => { if (e.target.closest('a')) { d.close(); lepasGulir(); } });
   },
 };
 document.addEventListener('click', (e) => {
@@ -117,7 +120,7 @@ document.addEventListener('click', (e) => {
 akar.addEventListener('change', (e) => { const n = e.target.dataset?.ubah; if (n) tampil.ubah?.[n]?.(e.target.value, e.target); });
 akar.addEventListener('input', (e) => { const n = e.target.dataset?.ketik; if (n) tampil.ubah?.[n]?.(e.target.value, e.target); });
 akar.addEventListener('submit', (e) => { const n = e.target.dataset?.kirim; if (n) { e.preventDefault(); sibuk(e.target.querySelector('[type=submit]'), () => tampil.aksi[n](e.target)); } });
-window.addEventListener('hashchange', () => { document.querySelector('dialog[open]')?.close(); gambar(); if (store.db) { scrollTo(0, 0); document.getElementById('utama')?.focus({ preventScroll: true }); } });
+window.addEventListener('hashchange', () => { lepasGulir(); document.querySelector('dialog[open]')?.close(); gambar(); if (store.db) { scrollTo(0, 0); document.getElementById('utama')?.focus({ preventScroll: true }); } });
 
 // Segarkan otomatis saat kembali ke aplikasi, kecuali ada formulir terbuka / absensi belum disimpan.
 let terakhir = Date.now();
