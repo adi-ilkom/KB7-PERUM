@@ -1,6 +1,6 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua } from './util.js?v=20261227-24';
-import { akhirDari, cariAkhir } from './lawas.js?v=20261227-24';
+import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua } from './util.js?v=20261227-31';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261227-31';
 
 export const KANTONG = {
   kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },

@@ -1,7 +1,7 @@
 // Pita Sapaan Momen: satu kalimat yang ditulis manual oleh Master Admin (settings.sapaan_aktif dan sapaan_teks).
 // Hanya tampil di Beranda dan Halaman Masuk. Teksnya selalu dipasang lewat textContent, bukan disisipkan sebagai HTML.
-import { html } from './util.js?v=20261227-24';
-import { store } from '../data/store.js?v=20261227-24';
+import { html } from './util.js?v=20261227-31';
+import { store } from '../data/store.js?v=20261227-31';
 
 export const MAKS_SAPAAN = 70;
 const KUNCI = 'kb7c_sapaan';

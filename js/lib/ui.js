@@ -1,6 +1,6 @@
 // Komponen antarmuka bersama: ikon, toast, dialog, formulir.
-import { html, esc, ikon, angka, alamat, labelAlamat, namaBulan, tgl } from './util.js?v=20261227-24';
-import { akhirDari, lengkapiDialog } from './lawas.js?v=20261227-24';
+import { html, esc, ikon, angka, alamat, labelAlamat, namaBulan, tgl } from './util.js?v=20261227-31';
+import { akhirDari, lengkapiDialog } from './lawas.js?v=20261227-31';
 
 export const gambarIkon = (akar = document) => window.lucide?.createIcons({ root: akar, attrs: { 'stroke-width': 1.9 } });
 

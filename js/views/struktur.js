@@ -1,8 +1,8 @@
-import { html, ikon, nomorWA } from '../lib/util.js?v=20261227-24';
-import { kepala, kosong, formulir, konfirmasi } from '../lib/ui.js?v=20261227-24';
-import { store, adalahAdmin } from '../data/store.js?v=20261227-24';
-import { kerjakan } from '../lib/app.js?v=20261227-24';
-import { KERANGKA, kelompokkan, rapiHp, tampilHp, rapiAlamat } from '../lib/struktur.js?v=20261227-24';
+import { html, ikon, nomorWA } from '../lib/util.js?v=20261227-31';
+import { kepala, kosong, formulir, konfirmasi } from '../lib/ui.js?v=20261227-31';
+import { store, adalahAdmin } from '../data/store.js?v=20261227-31';
+import { kerjakan } from '../lib/app.js?v=20261227-31';
+import { KERANGKA, kelompokkan, rapiHp, tampilHp, rapiAlamat } from '../lib/struktur.js?v=20261227-31';
 
 // Bagian `struktur` dikirim server setelah migrasi-struktur-pengurus.sql dijalankan.
 const siap = () => !!store.db.struktur, data = () => store.db.struktur || [];

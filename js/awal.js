@@ -10,3 +10,8 @@ try { const w = sessionStorage.getItem('kb7c_uji_warna') || localStorage.getItem
 document.querySelector('meta[name=theme-color]').content = BILAH_TEMA[document.documentElement.dataset.warna][document.documentElement.dataset.tema === 'gelap' ? 1 : 0];
 // Tawaran pasang dari browser bisa datang sebelum modul siap; dipakai js/lib/pwa.js.
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.TAWARAN_PASANG = e; }, { once: true });
+// Browser lama: css/lawas.css (dibuat alat/css_lawas.py) memuat gaya yang sama dalam bentuk lama. Browser modern lulus semua tes dan tidak mengunduh apa pun.
+if (!(window.CSS && [['inset', '0'], ['padding-inline', '0'], ['aspect-ratio', '1'], ['height', '1dvh'], ['color', 'color-mix(in srgb,red,red)']].every(([n, v]) => CSS.supports(n, v)) && ['a:has(b)', 'a:focus-visible', 'a:is(b)'].every((p) => CSS.supports(`selector(${p})`)))) {
+  const v = document.currentScript.src.split('?')[1] || '';
+  document.write(`<link rel="stylesheet" href="css/lawas.css?${v}"><script defer src="js/lawas-tata.js?${v}"><\/script>`);
+}

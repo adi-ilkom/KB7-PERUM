@@ -5,14 +5,14 @@
 
 Versi berbentuk TTTTBBHH-N (tanggal WIB). Sumbernya <meta name="versi"> di index.html; nomor yang sama
 dipasang sebagai ?v= pada CSS/JS lokal di index.html dan semua import antarmodul di js/, serta menjadi
-nama cache di sw.js. css/tailwind.css ikut dibuat ulang (alat/css.py).
+nama cache di sw.js. css/tailwind.css ikut dibuat ulang (alat/css.py), lalu css/lawas.css (alat/css_lawas.py).
 Semua import WAJIB memakai nomor yang sama, karena alamat berbeda dianggap modul berbeda oleh browser.
 """
 import re, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import css
+import css, css_lawas
 
 AKAR = Path(__file__).resolve().parent.parent
 INDEX = AKAR / 'index.html'
@@ -56,6 +56,11 @@ def utama():
         beda.append('css/tailwind.css')
         if not cek:
             css.HASIL.write_bytes(gaya)
+    lama = css_lawas.bangun(gaya)
+    if not css_lawas.HASIL.exists() or css_lawas.HASIL.read_bytes().replace(b'\r\n', b'\n') != lama:
+        beda.append('css/lawas.css')
+        if not cek:
+            css_lawas.HASIL.write_bytes(lama)
     for p in berkas:
         lama = baca(p)
         baru = pasang(p, lama, versi)

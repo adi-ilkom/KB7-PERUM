@@ -1,10 +1,10 @@
 // Poster Jadwal Ronda: templat HTML/CSS murni, pratinjau, serta ekspor PNG dan PDF.
 // Poster hidup di Shadow DOM dengan gaya sendiri, jadi warnanya tidak pernah ikut Mode Gelap
 // dan isi yang diekspor sama persis dengan yang tampil di layar.
-import { muat } from './cdn.js?v=20261227-24';
-import { html, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua, HARI, hariKe } from './util.js?v=20261227-24';
-import { HURUF, jadwalAktif, daftarGrup, anggotaGrup, malamJadwal, sebabLibur, slotRonda, jamTeks, kapanRonda, mundurTeks, malamHari } from './logic.js?v=20261227-24';
-import { akhirDari } from './lawas.js?v=20261227-24';
+import { muat } from './cdn.js?v=20261227-31';
+import { html, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua, HARI, hariKe } from './util.js?v=20261227-31';
+import { HURUF, jadwalAktif, daftarGrup, anggotaGrup, malamJadwal, sebabLibur, slotRonda, jamTeks, kapanRonda, mundurTeks, malamHari } from './logic.js?v=20261227-31';
+import { akhirDari } from './lawas.js?v=20261227-31';
 
 const LEBAR = 1200, LOGO = 'assets/logo-blok-c.png', FONT = 'assets/arimo-latin.woff2';
 const ATURAN = `1. Ronda dilakukan setiap malam minggu
@@ -63,7 +63,8 @@ const GAYA = `
 .kartu h3{height:calc(52px*var(--kk));line-height:calc(48px*var(--kk));background:#0e2a52;border-bottom:4px solid #d6a63d;color:#fff;text-align:center;font-size:calc(25px*var(--kk));font-weight:700}
 .kartu ol{list-style:none;padding:calc(10px*var(--kk)) 5px calc(12px*var(--kk)) 17px}
 .kartu li{display:flex;gap:.28em;font-size:calc(21px*var(--kk));line-height:calc(28.6px*var(--kk))}
-.kartu li b{font-weight:400;flex:none}.kartu li span{white-space:nowrap}.kartu li.lipat span{white-space:normal;overflow-wrap:anywhere}
+.kartu li b{font-weight:400;flex:none}.kartu li span{white-space:nowrap}
+@supports (not (appearance:none)) and (not (inset:0)){.isi>*+*{margin-left:26px}.legenda>*+*{margin-left:11px}.kartu li>*+*{margin-left:.28em}}.kartu li.lipat span{white-space:normal;overflow-wrap:anywhere}
 .kartu .ketua,.kartu .ketua b{color:#b3161d;font-weight:700}
 .ttd{margin-top:20px;display:grid;grid-template-columns:282px;justify-content:end;gap:8px 0}
 .ttd.dua{grid-template-columns:1fr 1fr;justify-content:stretch;column-gap:20px}
