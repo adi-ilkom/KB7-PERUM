@@ -1,9 +1,10 @@
-import { html, ikon, namaBulan, bulanPendek, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261227-31';
-import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk } from '../lib/ui.js?v=20261227-31';
-import { store, hariIni, bolehWarga, bolehStatusRonda, adalahAdmin } from '../data/store.js?v=20261227-31';
-import { app, kerjakan } from '../lib/app.js?v=20261227-31';
-import { daftarGrup, pesertaRonda, hitungMulaiIpl, jepitMulai } from '../lib/logic.js?v=20261227-31';
-import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261227-31';
+import { html, ikon, namaBulan, bulanPendek, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261227-33';
+import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk } from '../lib/ui.js?v=20261227-33';
+import { store, hariIni, bolehWarga, bolehStatusRonda, adalahAdmin } from '../data/store.js?v=20261227-33';
+import { app, kerjakan } from '../lib/app.js?v=20261227-33';
+import { daftarGrup, pesertaRonda, hitungMulaiIpl, jepitMulai } from '../lib/logic.js?v=20261227-33';
+import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261227-33';
+import { pasangKontak } from '../lib/kontak.js?v=20261227-33';
 
 const v = { cari: '', status: '', grup: '' }, CAP = { Aktif: 'cap-hijau', Kosong: '', Pindah: 'cap-emas' };
 const regu = (w) => w.grup_ronda ? html`<span class="cap cap-navy">${ikon('shield', 'w-3.5 h-3.5')}Group ${w.grup_ronda}</span>` : pesertaRonda(w) ? html`<span class="cap">Belum masuk regu</span>` : w.status === 'Aktif' && html`<span class="cap cap-emas">Bebas Ronda</span>`;
@@ -42,7 +43,7 @@ function form(w) {
     x.nama.required = aktif; f.querySelector('label[for=f-nama] span').hidden = !aktif;
     atur(x.kategori[0], aktif); atur(x.mulai_ipl, aktif); if (x.wajib_ronda) atur(x.wajib_ronda, aktif); atur(x.tanggal_masuk, aktif && x.kategori.value === 'baru'); x.mulai_ipl.disabled = !aktif;
   }
-  const f = d.querySelector('form'); sesuaikan(null, f);
+  const f = d.querySelector('form'); sesuaikan(null, f); pasangKontak(d);
   // Dijepit saat isian ditinggalkan, bukan saat diketik, supaya tahun bisa diketik utuh.
   f.elements.mulai_ipl.addEventListener('blur', (e) => { if (e.target.value && e.target.value < awal) e.target.value = awal; });
 }

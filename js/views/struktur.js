@@ -1,8 +1,9 @@
-import { html, ikon, nomorWA } from '../lib/util.js?v=20261227-31';
-import { kepala, kosong, formulir, konfirmasi } from '../lib/ui.js?v=20261227-31';
-import { store, adalahAdmin } from '../data/store.js?v=20261227-31';
-import { kerjakan } from '../lib/app.js?v=20261227-31';
-import { KERANGKA, kelompokkan, rapiHp, tampilHp, rapiAlamat } from '../lib/struktur.js?v=20261227-31';
+import { html, ikon, nomorWA } from '../lib/util.js?v=20261227-33';
+import { kepala, kosong, formulir, konfirmasi } from '../lib/ui.js?v=20261227-33';
+import { store, adalahAdmin } from '../data/store.js?v=20261227-33';
+import { kerjakan } from '../lib/app.js?v=20261227-33';
+import { KERANGKA, kelompokkan, rapiHp, tampilHp, rapiAlamat } from '../lib/struktur.js?v=20261227-33';
+import { pasangKontak, pasangSaranWarga } from '../lib/kontak.js?v=20261227-33';
 
 // Bagian `struktur` dikirim server setelah migrasi-struktur-pengurus.sql dijalankan.
 const siap = () => !!store.db.struktur, data = () => store.db.struktur || [];
@@ -35,7 +36,7 @@ function form(x) {
       { nama: 'keterangan', label: 'Keterangan / tugas singkat (opsional)', tipe: 'textarea', lebar: 1 },
     ],
     simpan: (n, kode) => kerjakan('simpan_struktur_pengurus', { p: { ...n, alamat: rapiAlamat(n.alamat), no_hp: rapiHp(n.no_hp), id: x?.id, client_request_id: x ? undefined : kode } }, 'Data pengurus tersimpan.') });
-  const f = d.querySelector('form'), isi = f.elements;
+  const f = d.querySelector('form'), isi = f.elements; pasangSaranWarga(d, store.db.warga); pasangKontak(d);
   function segarkan() {
     d.querySelector('[data-wadah=kelompok]').innerHTML = saranKelompok(isi.kelompok.value);
     d.querySelector('[data-wadah=jabatan]').innerHTML = saranJabatan(isi.kelompok.value, isi.jabatan.value);
