@@ -1,15 +1,15 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261227-34';
-import { siapkan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, rondaAktif, LABEL_PERAN } from '../lib/logic.js?v=20261227-34';
-import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261227-34';
-import { PENGELOLA_PBB } from '../lib/pbb.js?v=20261227-34';
-import { TABEL_TAHUN } from '../lib/tahun.js?v=20261227-34';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261230-3';
+import { siapkan, satukanSaldo, satukanRingkasan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, rondaAktif, LABEL_PERAN } from '../lib/logic.js?v=20261230-3';
+import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261230-3';
+import { PENGELOLA_PBB } from '../lib/pbb.js?v=20261230-3';
+import { TABEL_TAHUN } from '../lib/tahun.js?v=20261230-3';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
 export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null, uji: false };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js?v=20261227-34')).buat() : await (await import('./demo.js?v=20261227-34')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261230-3')).buat() : await (await import('./demo.js?v=20261230-3')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 
@@ -43,7 +43,7 @@ function olah(d) {
   return tautkanRonda(d);
 }
 async function ambilTahun(tahun) {
-  const b = await store.backend.tahun(tahun); if (!b?.ok) throw new Error('Sesi berakhir. Silakan masuk kembali.'); return b;
+  const b = await store.backend.tahun(tahun); if (!b?.ok) throw new Error('Sesi berakhir. Silakan masuk kembali.'); b.ringkasan = satukanRingkasan(b.ringkasan); return b;
 }
 let sinkron = 0;   // bertambah tiap kali jam disamakan, supaya jawaban yang datang terlambat tidak menimpanya
 const samakan = (server, perangkat) => { const s = server - perangkat; aturSelisih(Math.abs(s) > 3000 ? s : 0); sinkron++; };
@@ -63,6 +63,7 @@ export async function muatData() {
   if (!d?.ok) { store.db = null; store.peran = null; return false; }
   // Jam portal mengikuti jam server, bukan jam HP.
   if (d.waktu) samakan(Date.parse(d.waktu), (mulai + Date.now()) / 2);
+  d.isi.ringkasan = satukanRingkasan(d.isi.ringkasan); d.lintas.saldo = satukanSaldo(d.lintas.saldo);
   d.absen_siap = !!d.isi.ronda_malam;   // migrasi-absensi-ronda-warga.sql
   bagian = new Map([...tambahan.filter(Boolean), d.isi].map((b) => [b.tahun, b])); sedang = new Map(); delete d.isi;
   store.db = gabung(olah(d)); store.peran = d.peran; store.nama = d.nama; store.permissions = d.izin || null; store.jabatan = d.jabatan || LABEL_PERAN[d.peran];
@@ -96,6 +97,10 @@ export const bolehWarga = punya('warga');
 export const bolehStatusRonda = punya('statusRonda');
 export const bolehKeuangan = punya('keuangan');
 export const bolehTutupBuku = punya('tutupBuku');
+/** Form Saldo Bersih 10 Januari: tipe akunnya sama dengan Tutup Buku. */
+export const bolehSaldoBersih = bolehTutupBuku;
+/** Salah bila migrasi-kas-tunggal.sql belum dijalankan. */
+export const kasSiap = () => !!store.db?.settings.tanggal_saldo_awal;
 export const bolehRincian = punya('tarif');
 /** Selama ronda dinonaktifkan, seluruh data ronda menjadi arsip yang hanya bisa dibaca. */
 const punyaRonda = (hak) => () => !!store.db && rondaAktif(store.db) && berhak(store, hak);

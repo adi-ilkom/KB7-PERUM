@@ -1,8 +1,8 @@
 // Impor data warga dan backup .xlsx (SheetJS).
-import { muat } from './cdn.js?v=20261227-34';
-import { dua, waktuWIB, alamat, alamatNama, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261227-34';
-import { KANTONG, POS, bukuBesar, hitungMulaiIpl, jepitMulai, statusIpl } from './logic.js?v=20261227-34';
-import { bytesBlob, teksBlob } from './lawas.js?v=20261227-34';
+import { muat } from './cdn.js?v=20261230-3';
+import { dua, waktuWIB, capWaktu, namaBulan, tgl, rangkumBulan, alamat, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261230-3';
+import { KANTONG, bukuBesar, ketIpl, rekapBulan, tanggalSaldoBersih, hitungMulaiIpl, jepitMulai, statusIpl } from './logic.js?v=20261230-3';
+import { bytesBlob, teksBlob } from './lawas.js?v=20261230-3';
 
 const KOLOM = [['nama', 'Nama Kepala Keluarga', /^nama/], ['blok', 'Blok', /^blok$/], ['nomor', 'Nomor Rumah', /^((nomor|no\.?) ?rumah|nomor)$/], ['no_hp', 'No HP', /hp|telp|telepon|\bwa\b|whatsapp/], ['status', 'Status Hunian', /^status/],
   ['tanggal_masuk', 'Tanggal Masuk', /tanggal masuk|tgl masuk/], ['mulai_ipl', 'Mulai Wajib IPL', /mulai/]];
@@ -54,12 +54,23 @@ export async function bacaImpor(file, db) {
   });
   if (!hasil.length) throw new Error('File tidak berisi baris data.'); return hasil;
 }
+/** Rekapan akhir bulan: Kas Blok C dan Kas Ronda di lembar terpisah. Angkanya dari rekapBulan, sama dengan layar dan PDF. */
+export async function excelRekapan(db, bulan) {
+  await muat('xlsx'); const X = window.XLSX, wb = X.utils.book_new(), r = rekapBulan(db, bulan), nama = namaBulan(bulan), awal = bulan === db.settings.periode_mulai ? `Saldo Bersih ${tgl(tanggalSaldoBersih(db))}` : 'Saldo Awal Bulan';
+  const lembar = (judul, isi, lebar) => { const ws = X.utils.aoa_to_sheet(isi); ws['!cols'] = lebar.map((wch) => ({ wch })); for (const k of Object.keys(ws)) if (k[0] !== '!' && ws[k].t === 'n') ws[k].z = '#,##0'; X.utils.book_append_sheet(wb, ws, judul); };
+  const baris = (e) => [e.tanggal, e.ket, e.penerima || '', e.jumlah], jml = (d) => d.reduce((a, e) => a + e.jumlah, 0), kepala = ['Tanggal', 'Keterangan', 'Diserahkan ke', 'Jumlah (Rp)'], lebar = [14, 52, 28, 16];
+  lembar('Kas Blok C', [[`REKAPAN KAS BLOK C, ${nama.toUpperCase()}`], [], kepala, ['', awal, '', r.awal], [], ['PEMASUKAN'], ['', `IPL masuk (${r.ipl.rumah} rumah)`, '', r.ipl.jumlah], ...r.lain.map(baris), ['', 'Total Pemasukan', '', r.masuk], [], ['PENGELUARAN'],
+    ...r.tagihan.flatMap((t) => t.daftar.length ? t.daftar.map(baris) : [['', `${t.nama} (${t.bayar ? 'sudah lunas' : 'belum dibayar'})`, '', 0]]), ...r.operasional.map(baris), ['', 'Total Operasional', '', jml(r.operasional)], ['', 'Total Pengeluaran', '', r.keluar], [], ['', 'Saldo Akhir Bulan', '', r.akhir]], lebar);
+  lembar('Kas Ronda', [[`REKAPAN KAS RONDA, ${nama.toUpperCase()} (terpisah dari Kas Blok C)`], [], kepala, ['', awal, '', r.ronda.awal], ...r.ronda.daftarMasuk.map(baris), ['', 'Total Masuk', '', r.ronda.masuk], ...r.ronda.daftarKeluar.map(baris), ['', 'Total Keluar', '', r.ronda.keluar], ['', 'Saldo Akhir Bulan', '', r.ronda.akhir]], lebar);
+  lembar('IPL Masuk', [['Tanggal Bayar', 'Alamat', 'Nama', 'Bulan IPL', 'Jumlah (Rp)', 'No. Kuitansi'], ...r.ipl.daftar.filter((e) => !e.batal).map((e) => [e.tanggal, e.no_rumah ? alamat(e.no_rumah) : '', e.nama, rangkumBulan(e.bulan), e.jumlah, e.id])], [14, 18, 28, 22, 14, 20]);
+  X.writeFile(wb, `Rekapan-Kas-Blok-C-${bulan}.xlsx`); return wb;
+}
 export async function backupExcel(db, hariIni) {
   await muat('xlsx'); const X = window.XLSX, wb = X.utils.book_new();
   const lembar = (nama, kepala, baris) => { const ws = X.utils.aoa_to_sheet([kepala, ...baris]); ws['!cols'] = kepala.map((k, i) => ({ wch: Math.min(48, Math.max(k.length, ...baris.slice(0, 200).map((b) => String(b[i] ?? '').length)) + 2) })); ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: baris.length, c: kepala.length - 1 } }) }; X.utils.book_append_sheet(wb, ws, nama); };
   lembar('Warga', ['Nama Kepala Keluarga', 'Blok', 'Nomor Rumah', 'Alamat Lengkap', 'No HP', 'Status Hunian', 'Tanggal Masuk', 'Mulai Wajib IPL', 'Status Ronda', 'Group Ronda'], db.warga.map((w) => { const r = uraiRumah(w.no_rumah); return [w.nama, r?.blok || w.no_rumah || '', r?.nomor || '', w.no_rumah ? alamat(w.no_rumah) : '', w.no_hp ?? '', w.status, w.tanggal_masuk ?? '', w.mulai_ipl ?? '', w.wajib_ronda ? 'Wajib Ronda' : 'Bebas Ronda', w.grup_ronda ?? '']; }));
-  lembar('Transaksi', ['Tanggal', 'Jenis', 'Kategori', 'Keterangan', ...POS.map((k) => KANTONG[k].nama), 'Jumlah', 'Dicatat oleh'], bukuBesar(db).map((e) => { const t = e.jenis === 'masuk' ? 1 : -1; return [e.tanggal, e.jenis === 'masuk' ? 'Masuk' : 'Keluar', e.kategori, e.ket || `IPL ${alamatNama(e.no_rumah, e.nama)}: ${e.bulan.join(', ')} (${e.id})`, ...POS.map((k) => (e.pos[k] || 0) * t), e.jumlah * t, e.oleh]; }));
-  lembar('IPL', ['No Kuitansi', 'Alamat', 'Nama', 'Bulan IPL', 'Tanggal Bayar', 'Nominal', 'Porsi Kas', 'Porsi Sampah', 'Porsi Rukem', 'Metode', 'Catatan', 'Dicatat oleh'], db.ipl.map((i) => [i.no_kuitansi, i.no_rumah ? alamat(i.no_rumah) : '', i.nama, i.bulan, i.tanggal_bayar, i.nominal, i.kas, i.sampah, i.rukem, i.metode, i.catatan, i.dicatat_oleh]));
+  lembar('Transaksi', ['Tanggal', 'Kas', 'Jenis', 'Kategori', 'Keterangan', 'Diserahkan ke', 'Jumlah', 'Status', 'Dicatat', 'Dicatat oleh'], bukuBesar(db).map((e) => [e.tanggal, KANTONG[e.dana].nama, e.jenis === 'masuk' ? 'Masuk' : 'Keluar', e.kategori, e.ket || `${ketIpl(e)} (${e.id})`, e.penerima || '', e.jumlah * (e.jenis === 'masuk' ? 1 : -1), e.batal ? 'Dibatalkan karena salah input' : 'Sah', e.dicatat ? capWaktu(e.dicatat) : '', e.oleh]));
+  lembar('IPL', ['No Kuitansi', 'Alamat', 'Nama', 'Bulan IPL', 'Tanggal Bayar', 'Nominal', 'Metode', 'Catatan', 'Status', 'Dicatat', 'Dicatat oleh'], db.ipl.map((i) => [i.no_kuitansi, i.no_rumah ? alamat(i.no_rumah) : '', i.nama, i.bulan, i.tanggal_bayar, i.nominal, i.metode, i.catatan, i.dibatalkan_pada ? 'Dibatalkan karena salah input' : i.termasuk_saldo_awal ? 'Lunas, termasuk Saldo Bersih' : 'Lunas', i.dibuat_pada ? capWaktu(i.dibuat_pada) : '', i.dicatat_oleh]));
   const tahun = [...new Set([hariIni.slice(0, 4), ...db.ipl.map((i) => i.bulan.slice(0, 4))])].sort(), nama = { lunas: 'Lunas', menunggak: 'Menunggak', belum: 'Belum jatuh tempo', netral: '-' };
   for (const t of tahun) lembar(`Matriks IPL ${t}`, ['Alamat', 'Nama', ...Array.from({ length: 12 }, (_, i) => `${t}-${dua(i + 1)}`)], db.warga.map((w) => [w.no_rumah ? alamat(w.no_rumah) : '', w.nama, ...Array.from({ length: 12 }, (_, i) => nama[statusIpl(db, w, `${t}-${dua(i + 1)}`, hariIni)])]));
   const setoran = new Map(db.setoran.map((s) => [s.absensi_id, s]));
@@ -68,7 +79,7 @@ export async function backupExcel(db, hariIni) {
   lembar('Anggota Ronda', ['Group', 'Nama', 'Alamat', 'Ketua', 'Catatan', 'Aktif'], db.anggota.map((a) => [a.grup, a.nama, a.warga?.no_rumah ? alamat(a.warga.no_rumah) : '', a.is_ketua ? 'Ya' : '', a.catatan, a.aktif ? 'Ya' : 'Tidak']));
   lembar('Kegiatan', ['Tanggal', 'Judul', 'Lokasi', 'Keterangan', 'Estimasi', 'Realisasi'], db.kegiatan.map((k) => [k.tanggal, k.judul, k.lokasi, k.keterangan, k.estimasi, k.realisasi]));
   lembar('Video', ['Tanggal', 'Judul', 'Deskripsi', 'Link'], db.video.map((v) => [v.tanggal, v.judul, v.deskripsi, `https://youtu.be/${v.youtube_id}`]));
-  lembar('Rincian IPL', ['Berlaku Mulai', 'Pos', 'Nominal', 'Dana Tujuan', 'Keterangan', 'Catatan'], db.rincian_ipl.flatMap((r) => r.pos.map((p) => [r.berlaku_mulai, p.nama, p.nominal, KANTONG[p.kantong].nama, p.keterangan, r.catatan])));
+  lembar('Rincian IPL', ['Berlaku Mulai', 'Pos', 'Nominal', 'Jenis Iuran', 'Keterangan', 'Catatan'], db.rincian_ipl.flatMap((r) => r.pos.map((p) => [r.berlaku_mulai, p.nama, p.nominal, { kas: 'Operasional & Keamanan', sampah: 'Sampah', rukem: 'Rukem' }[p.kantong], p.keterangan, r.catatan])));
   lembar('Pengaturan', ['Kunci', 'Nilai'], Object.entries(db.settings).filter(([k]) => !k.startsWith('ipl_') && !['monitor_kapasitas', 'anti_dobel', 'tema_warna', 'sapaan_aktif', 'sapaan_teks'].includes(k)).map(([k, v]) => [k, v]));
   X.writeFile(wb, `Backup-Blok-C-${hariIni}.xlsx`); return wb;
 }

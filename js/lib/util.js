@@ -1,5 +1,5 @@
 // Pembantu umum: templat aman-XSS, format angka/tanggal, YouTube, WhatsApp.
-import { akhirDari } from './lawas.js?v=20261227-34';
+import { akhirDari } from './lawas.js?v=20261230-3';
 class Html { constructor(s) { this.s = s; } toString() { return this.s; } }
 const PETA = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => PETA[c]);
@@ -47,6 +47,10 @@ export const bulanPendek = (b) => { const [y, m] = b.split('-'); return `${BULAN
 export const tgl = (t) => { if (!t) return '-'; const [y, m, d] = t.slice(0, 10).split('-'); return `${+d} ${BULAN[m - 1]} ${y}`; };
 export const tglPendek = (t) => { if (!t) return '-'; const [y, m, d] = t.slice(0, 10).split('-'); return `${+d} ${BULAN_PENDEK[m - 1]} ${y}`; };
 export const tglHari = (t) => `${HARI[hariKe(t)]}, ${tgl(t)}`;
+/** Cap waktu sistem: '14 Jan 2027, 16.20 WIB' */
+export const capWaktu = (w) => { const d = new Date(w); return `${tglPendek(hariIniWIB(d))}, ${pukulWIB(d).slice(0, 5).replace(':', '.')} WIB`; };
+/** 'Kamis, 14 Jan 2027' */
+export const tglHariPendek = (t) => `${HARI[hariKe(t)]}, ${tglPendek(t)}`;
 export const waktuWIB = (w) => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(w)) + ' WIB';
 /** Rangkum daftar bulan: ['2027-01','2027-02','2027-03'] -> 'Jan–Mar 2027' */
 export function rangkumBulan(daftar) {

@@ -1,8 +1,8 @@
 // Penghubung tampilan <-> data, dipasang oleh main.js.
-import { akhirJadwal, jadwalAktif } from './logic.js?v=20261227-34';
-import { store, rpc, muatData, muatTahun, tahunSiap, hariIni } from '../data/store.js?v=20261227-34';
-import { toast, kosong } from './ui.js?v=20261227-34';
-import { html, bulanDari, tambahBulan, akhirBulan } from './util.js?v=20261227-34';
+import { akhirJadwal, jadwalAktif, awalCatat } from './logic.js?v=20261230-3';
+import { store, rpc, muatData, muatTahun, tahunSiap, hariIni } from '../data/store.js?v=20261230-3';
+import { toast, kosong } from './ui.js?v=20261230-3';
+import { html, bulanDari, tambahBulan, akhirBulan } from './util.js?v=20261230-3';
 export const app = { gambar() {}, pergi: (h) => { location.hash = '#/' + h; } };
 /** Jalankan RPC lalu muat ulang data & layar. Galat dilempar ke pemanggil. */
 export async function kerjakan(nama, args, pesan, aksi) {
@@ -25,7 +25,7 @@ const hariBuku = () => { const a = store.db.settings.periode_mulai + '-01', h = 
 /** Benar bila tahun sudah berganti sejak data terakhir dimuat. */
 export const tahunBergeser = () => +hariBuku().slice(0, 4) !== store.db.lintas.tahun;
 /** Tanggal isian bawaan. Selalu di dalam tahun berjalan kiriman server, karena hanya tahun itu yang pasti sudah dimuat. */
-export const tanggalInput = () => { const h = hariBuku(), t = store.db.lintas.tahun, th = +h.slice(0, 4); return th > t ? `${t}-12-31` : th < t ? `${t}-01-01` : h; };
+export const tanggalInput = () => { const a = awalCatat(store.db), h = hariBuku() < a ? a : hariBuku(), t = store.db.lintas.tahun, th = +h.slice(0, 4); return th > t ? `${t}-12-31` : th < t ? `${t}-01-01` : h; };
 export const bulanKini = () => bulanDari(tanggalInput());
 /** Batas tanggal ke depan (12 bulan), sama dengan privat.batas_depan() di server. */
 export const batasDepan = () => { const h = hariBuku(), b = tambahBulan(bulanDari(h), 12), z = akhirBulan(b); return z < `${b}-${h.slice(8)}` ? z : `${b}-${h.slice(8)}`; };

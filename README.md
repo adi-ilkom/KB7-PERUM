@@ -45,7 +45,7 @@ Akun contoh ini tidak ada di mode online.
    Alamat yang sama juga ada di `index.html` dan `.github/workflows/keep-alive.yml`; lihat langkah 6 di bagian 6.
 
    Kunci ini memang aman terlihat publik. **Jangan pernah** memakai kunci `service_role` / `secret`.
-6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun pengurus, isi Saldo Awal, nama pejabat, dan rekening. Warga belum bisa masuk selama PIN masih bawaan.
+6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun pengurus, isi nama pejabat dan rekening. Saldo awal diisi lewat form **Saldo Bersih 10 Januari** di Beranda atau Keuangan. Warga belum bisa masuk selama PIN masih bawaan.
 7. Di **Data Warga**, klik **Download Template Excel**. Nama 67 anggota ronda sudah terisi di dalamnya; lengkapi kolom **Blok** (mis. `C1`) dan **Nomor Rumah** (mis. `11`) bila sudah diketahui (boleh kosong dulu), lalu **Impor**. Alamat tampil seragam sebagai `Blok C1 No. 11`. Anggota ronda yang namanya sama tertaut otomatis; group ronda hanya diatur di **Menu Ronda**.
 
 Akun utama `bendahara` dan `rt` dibuat lewat SQL Editor dengan perintah yang sama, peran `'bendahara'` atau `'rt'`.
@@ -139,10 +139,13 @@ SQL hasil restore menolak berjalan di database yang sudah punya catatan lain, su
 ## Aturan yang perlu diketahui pengurus
 
 - **Tutup buku** mengunci berdasarkan tanggal uang dicatat. Tunggakan Januari tetap bisa dibayar di Maret dan masuk ke buku Maret. Penutupan harus berurutan dari bulan paling awal, dan pembukaan kembali dari bulan terakhir, supaya saldo yang sudah ditutup tidak bergeser.
-- **Tanggal ke depan** dibatasi 12 bulan untuk transaksi, IPL, kewajiban, dan konfirmasi setoran.
+- **Tanggal ke depan** dibatasi 12 bulan untuk transaksi, IPL, tagihan rutin, dan konfirmasi setoran. Tanggal paling awal 11 Januari 2027, karena uang sebelumnya sudah termasuk Saldo Bersih.
 - **Kiriman ulang aman**: tiap formulir baru membawa `client_request_id`. Bila sinyal putus dan tombol simpan ditekan lagi, server mengenali kiriman yang sama dan tidak mencatatnya dua kali.
-- **Setor sampah/Rukem** dihitung dari porsi IPL s/d bulan itu dikurangi yang sudah disetor. IPL telat ikut ke setoran berikutnya; IPL di muka disimpan untuk bulannya.
-- **Saldo awal** terkunci setelah ada buku yang ditutup.
+- **Satu saldo Kas Blok C.** Semua uang masuk menambah dan semua uang keluar mengurangi satu angka. **Kas Ronda** berdiri sendiri dan tidak pernah dijumlahkan ke Kas Blok C, baik di layar, PDF, maupun Excel. Perlu `supabase/migrasi-kas-tunggal.sql`.
+- **Tagihan rutin** (Keamanan, Sampah, Rukem) baru mengurangi saldo setelah Bendahara mencatat pembayarannya. Nominalnya bebas sesuai uang yang dibayarkan; angka contekan hanya bantuan.
+- **Salah input** dibatalkan lewat "Batalkan (Salah Input)". Saldo kembali, catatannya tetap terlihat dengan tulisan dicoret. Tidak ada tombol ubah atau hapus, dan cap waktu "Dicatat" selalu dari server.
+- **Saldo Bersih 10 Januari 2027** berisi saldo Kas Blok C, saldo Kas Ronda, dan centang warga yang sudah bayar IPL. Centang itu bernilai Rp0 supaya uangnya tidak terhitung dua kali. Bisa disimpan ulang sampai ada buku yang ditutup.
+- **Foto nota** dikecilkan di HP lalu disimpan di bucket privat `nota-kas` (JPEG, maksimal 1 MB). Warga yang sudah masuk bisa melihatnya. Fotonya tidak ikut Backup JSON; yang ikut hanya nama berkasnya.
 - **Hak akses** dijaga di database, bukan hanya di tampilan:
 
   | Akun | Bisa mengubah |
@@ -163,7 +166,7 @@ SQL hasil restore menolak berjalan di database yang sudah punya catatan lain, su
 - **Mode Uji Coba** (Pengaturan atau Menu, khusus Admin) menyalin data ke memori browser dan mengunci koneksi Supabase. Admin bisa mencoba semua fitur, termasuk sebagai warga pada jam simulasi. Percobaan disimpan di `sessionStorage` tab itu saja: tetap ada saat halaman dimuat ulang, terhapus saat tab ditutup atau **Keluar & Reset Uji Coba** ditekan. Setelah keluar, Admin langsung kembali ke portal asli tanpa masuk ulang.
 - **Data dimuat per tahun.** Halaman hanya menarik tahun berjalan (`get_portal_ringkas`); tahun lain baru diminta saat dipilih (`get_data_tahun`). Riwayat Perubahan dimuat per 100 catatan. Hanya Backup Excel dan Mode Uji Coba yang menarik semua tahun.
 - **Jam portal mengikuti server (WIB)**, bukan jam HP: dari `waktu` di setiap muatan data, dan dari kepala `Date` situs di halaman masuk atau saat jam HP berubah. Tahun yang tidak tersedia jatuh ke tahun terdekat (`tahunAda` di `js/lib/app.js`).
-- **Saldo Awal Tahun** dihitung server dari seluruh catatan sebelum 1 Januari ditambah Saldo Awal di Pengaturan (sekali saja). Angkanya tidak disimpan, jadi koreksi di tahun lama langsung mengubah saldo tahun-tahun sesudahnya. Aturan yang sama ada di `privat.ringkasan_kas` (database) dan `js/lib/tahun.js` (mesin lokal); ubah keduanya bersamaan.
+- **Saldo Awal Tahun** dihitung server dari seluruh catatan sebelum 1 Januari ditambah Saldo Bersih (sekali saja). Angkanya tidak disimpan, jadi koreksi di tahun lama langsung mengubah saldo tahun-tahun sesudahnya. Aturan yang sama ada di `privat.ringkasan_kas` (database) dan `js/lib/tahun.js` (mesin lokal); ubah keduanya bersamaan.
 - **Kapasitas Server** (Pengaturan, khusus Admin) menampilkan pemakaian Database dan Storage Supabase. Perlu `supabase/migrasi-monitor-kapasitas-db.sql`.
 - **Periode jadwal ronda**: satu jadwal yang diterapkan berlaku satu putaran (8 regu = 8 malam ronda), sama dengan periode di poster. Setelah itu portal menampilkan "Jadwal Belum Tersedia" sampai Admin menerapkan jadwal berikutnya. Penjagaan di server: `supabase/migrasi-periode-ronda.sql`.
 - **Pasang Aplikasi**: portal bisa dipasang di layar utama HP. Tombolnya ada di halaman masuk dan menu, lalu hilang sendiri setelah terpasang. Aturan dan panduan per HP ada di `js/lib/pwa.js`; ikonnya `assets/ikon-*.png`.

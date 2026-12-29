@@ -1,16 +1,16 @@
-import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, HARI, alamat, labelAlamat, namaRumah, salin, BULAN_PENDEK, cocokWarga } from '../lib/util.js?v=20261227-34';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261227-34';
-import { store, hariIni, muatData, muatTahun, tahunSiap, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, bolehAturRonda, bolehArsipRonda, absensiBuka } from '../data/store.js?v=20261227-34';
-import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261227-34';
-import { HURUF, STATUS_RONDA, infoWarga, malamRonda, rekapMalam, TITIP, DITERIMA, daftarGrup, jadwalAktif, jadwalPada, akhirJadwal, halamanJadwal, malamJadwal, malamTerdekat, malamNonaktif, rondaAktif, hariPada, kapanRonda, jamTeks, batasTeks, malamHari, grupPada, liburPada, malamBerikut, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, terkunci } from '../lib/logic.js?v=20261227-34';
-import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261227-34';
-import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261227-34';
-import { tahap, malamSorot, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261227-34';
-import { posterAktif, aturanPoster, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261227-34';
-import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261227-34';
-import { aksiTunda, tombolTunda, barisLibur, kabarLibur } from './tunda-ronda.js?v=20261227-34';
-import acak from './acak-ronda.js?v=20261227-34';
-import { iCariAkhir, akhirDari } from '../lib/lawas.js?v=20261227-34';
+import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, HARI, alamat, labelAlamat, namaRumah, salin, BULAN_PENDEK, cocokWarga } from '../lib/util.js?v=20261230-3';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261230-3';
+import { store, hariIni, muatData, muatTahun, tahunSiap, adalahAdmin, bolehKeuangan, bolehAbsensi, bolehAnggota, bolehAturRonda, bolehArsipRonda, absensiBuka } from '../data/store.js?v=20261230-3';
+import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261230-3';
+import { HURUF, STATUS_RONDA, infoWarga, malamRonda, rekapMalam, TITIP, DITERIMA, daftarGrup, jadwalAktif, jadwalPada, akhirJadwal, halamanJadwal, malamJadwal, malamTerdekat, malamNonaktif, rondaAktif, hariPada, kapanRonda, jamTeks, batasTeks, malamHari, grupPada, liburPada, malamBerikut, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, terkunci } from '../lib/logic.js?v=20261230-3';
+import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261230-3';
+import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261230-3';
+import { tahap, malamSorot, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261230-3';
+import { posterAktif, aturanPoster, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261230-3';
+import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261230-3';
+import { aksiTunda, tombolTunda, barisLibur, kabarLibur } from './tunda-ronda.js?v=20261230-3';
+import acak from './acak-ronda.js?v=20261230-3';
+import { iCariAkhir, akhirDari } from '../lib/lawas.js?v=20261230-3';
 
 const v = { tinggi: 0, malam: null, tahun: null, tahunUang: null, draf: {}, umum: {}, nama: '', hari: '', geser: 0, periode: '', lipat: '', cariRekap: '' };
 /** Pengurus berizin bisa mengisi kapan saja; warga hanya selama jendela absensi hari itu. */
@@ -215,7 +215,7 @@ export default {
     async pdfAbsen(b) { await muatTahun(b.dataset.t.slice(0, 4)); await pdfAbsensi(store.db, siapLapor(b.dataset.t)); },
     async waAbsen(b) { await muatTahun(b.dataset.t.slice(0, 4)); await salin(teksWA(store.db, siapLapor(b.dataset.t))); toast('Teks laporan disalin. Tempel di grup WhatsApp.'); },
     pdfRekap: () => pdfRekapRonda(store.db, v.tahun, malamTerdekat(store.db, hariIni()), hariIni()),
-    async batalTerima(b) { const s = store.db.setoran.find((x) => x.id === b.dataset.id); if (await konfirmasi('Batalkan konfirmasi?', `${rp(s.nominal)} dari ${s.nama} dikeluarkan dari Kas Khusus Ronda dan kembali berstatus "${TITIP}".`, { ya: 'Batalkan konfirmasi', bahaya: true })) await kerjakan('batal_konfirmasi_setoran', { p_id: s.id }, 'Konfirmasi dibatalkan.'); },
+    async batalTerima(b) { const s = store.db.setoran.find((x) => x.id === b.dataset.id); if (await konfirmasi('Batalkan konfirmasi?', `${rp(s.nominal)} dari ${s.nama} dikeluarkan dari Kas Ronda dan kembali berstatus "${TITIP}".`, { ya: 'Batalkan konfirmasi', bahaya: true })) await kerjakan('batal_konfirmasi_setoran', { p_id: s.id }, 'Konfirmasi dibatalkan.'); },
     tambahAnggota: () => formAnggota(), ubahAnggota: (b) => formAnggota(cari(b)),
     async hapusAnggota(b) { const a = cari(b); if (await konfirmasi(`Keluarkan ${a.nama}?`, `${a.nama} tidak lagi dijadwalkan di Group ${a.grup}. Riwayat absensinya tetap tersimpan.`, { ya: 'Keluarkan', bahaya: true })) await kerjakan('hapus_anggota', { p_id: a.id }, `${a.nama} dikeluarkan dari Group ${a.grup}.`); },
   },

@@ -1,12 +1,12 @@
 // Backend Supabase. Semua tulis lewat RPC. Baca: get_portal_ringkas (tahun berjalan) dan get_data_tahun (tahun yang
 // dipilih). get_portal_data mengirim semua tahun, jadi hanya untuk Backup Excel dan salinan Mode Uji Coba.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261227-34';
-import { muat } from '../lib/cdn.js?v=20261227-34';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261227-34';
-import { hariIniWIB } from '../lib/util.js?v=20261227-34';
-import { salinDalam } from '../lib/lawas.js?v=20261227-34';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261230-3';
+import { muat } from '../lib/cdn.js?v=20261230-3';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261230-3';
+import { hariIniWIB } from '../lib/util.js?v=20261230-3';
+import { salinDalam } from '../lib/lawas.js?v=20261230-3';
 
-const KUNCI = 'kb7c_token_warga', BUCKET = 'dokumen-pbb';
+const KUNCI = 'kb7c_token_warga', BUCKET = 'dokumen-pbb', BUCKET_NOTA = 'nota-kas';
 let dikunci = false;   // Mode Uji Coba aktif di halaman ini
 /** Batas menunggu jawaban server: singkat untuk menyimpan dan masuk, lebih longgar untuk membaca. */
 const BATAS_TULIS = 20000, BATAS_BACA = 45000, BATAS_SEMUA = 90000;
@@ -17,7 +17,7 @@ async function ambil(url, opsi = {}) {
   const c = new AbortController(); let habis = false;
   // Pewaktu sengaja tidak dihentikan setelah kepala jawaban tiba, supaya isi yang macet juga terputus.
   setTimeout(() => { habis = true; c.abort(); }, batas(String(url?.url || url)));
-  // Warga tidak punya akun Supabase. Tokennya diperiksa policy Storage lewat header ini (public.boleh_baca_pbb).
+  // Warga tidak punya akun Supabase. Tokennya diperiksa policy Storage lewat header ini (public.boleh_baca_pbb, public.boleh_baca_nota).
   const warga = /\/storage\/v1\//.test(String(url?.url || url)) && localStorage.getItem(KUNCI);
   if (warga) { const h = new Headers(opsi.headers); h.set('x-token-warga', warga); opsi = { ...opsi, headers: h }; }
   opsi.signal?.addEventListener('abort', () => c.abort());
@@ -65,7 +65,7 @@ export async function buat() {
     if (error && status === 401 && !(await sb.auth.refreshSession()).error) ({ data, error, status } = await sb.rpc(nama, args));
     if (error) throw Object.assign(new Error(terjemah(error)), { status, takAda: error.code === 'PGRST202', takPasti: tulis && (PUTUS.test(error.message || '') || status >= 502) }); return data; };
   const token = () => localStorage.getItem(KUNCI);
-  const gudang = () => { if (dikunci) throw new Error('Mode Uji Coba aktif: tidak ada yang dikirim ke Supabase.'); return sb.storage.from(BUCKET); };
+  const gudang = (bucket = BUCKET) => { if (dikunci) throw new Error('Mode Uji Coba aktif: tidak ada yang dikirim ke Supabase.'); return sb.storage.from(bucket); };
   return {
     online: true,
     rpc: panggil,
@@ -107,6 +107,15 @@ export async function buat() {
         if (error) throw new Error(galatBerkas(error, 'File PDF gagal diunggah. Coba lagi sebentar.'));
       },
       async buang(daftar) { const { data, error } = await gudang().remove(daftar); if (error || data.length < daftar.length) throw new Error('File lama belum terhapus.'); },
+    },
+    /** Foto nota pengeluaran, bucket privat nota-kas. Jalurnya dicatat di transaksi.nota_path. */
+    nota: {
+      async berkas(path) { const { data, error } = await gudang(BUCKET_NOTA).download(path); if (error) throw new Error(PUTUS.test(error.message || '') ? terjemah(error) : 'Foto nota tidak bisa dibuka. Coba lagi sebentar.'); return data; },
+      async unggah(path, f) {
+        const { error } = await gudang(BUCKET_NOTA).upload(path, f, { contentType: 'image/jpeg', upsert: false });
+        if (error) throw new Error(/bucket not found/i.test(error.message) ? 'Penyimpanan foto belum disiapkan. Jalankan migrasi-kas-tunggal.sql di SQL Editor Supabase.' : /row-level security|unauthorized/i.test(error.message) ? KODE[42501] : PUTUS.test(error.message || '') ? terjemah(error) : 'Foto nota gagal diunggah. Coba lagi, atau simpan tanpa foto.');
+      },
+      async buang(path) { await gudang(BUCKET_NOTA).remove([path]); },
     },
     async masukPin(pin) {
       // PIN bawaan tertulis di repositori publik, jadi tidak boleh membuka data asli.

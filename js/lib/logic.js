@@ -1,12 +1,11 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua } from './util.js?v=20261227-34';
-import { akhirDari, cariAkhir } from './lawas.js?v=20261227-34';
+import { rp, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua } from './util.js?v=20261230-3';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261230-3';
 
+/** Dua dana yang tidak pernah dijumlahkan. Catatan lama berkantong sampah/rukem ikut Kas Blok C (lihat danaDari). */
 export const KANTONG = {
-  kas: { nama: 'Kas Murni Blok C', ikon: 'landmark', warna: 'navy' },
-  sampah: { nama: 'Titipan Sampah', ikon: 'trash-2', warna: 'hijau' },
-  rukem: { nama: 'Titipan Rukem', ikon: 'heart-handshake', warna: 'emas' },
-  ronda: { nama: 'Kas Khusus Ronda', ikon: 'shield', warna: 'biru' },
+  kas: { nama: 'Kas Blok C', ikon: 'landmark', warna: 'navy' },
+  ronda: { nama: 'Kas Ronda', ikon: 'shield', warna: 'biru' },
 };
 export const POS = Object.keys(KANTONG);
 /** Regu maksimal A-Z. Jumlah yang dipakai mengikuti jadwal aktif (lihat daftarGrup). */
@@ -37,7 +36,7 @@ const ADMIN_SAJA = { tipe: [], kunci: 'Hanya Master Admin' };
 export const HAK = {
   warga: { label: 'Kelola data warga', ket: 'Tambah, ubah, status rumah, dan impor Excel', izin: ['warga'] },
   hp: { label: 'Melihat No. HP warga', izin: ['warga', 'keuangan_ipl'], kunci: 'Perlu izin Data Warga atau Keuangan & IPL' },
-  keuangan: { label: 'Kelola keuangan dan IPL', ket: 'Pembayaran IPL, kas masuk, kas keluar, kewajiban rutin, dan penerimaan kompensasi ronda', izin: ['keuangan_ipl'] },
+  keuangan: { label: 'Kelola keuangan dan IPL', ket: 'Pembayaran IPL, kas masuk, kas keluar, tagihan rutin, dan penerimaan kompensasi ronda', izin: ['keuangan_ipl'] },
   absensi: { label: 'Mencatat absensi ronda', ket: 'Mengisi dan mengoreksi kehadiran kapan saja', izin: ['ronda_absen'] },
   tunda: { label: 'Menunda atau meliburkan malam ronda', ket: 'Seluruh regu setelahnya otomatis mundur ke jadwal ronda berikutnya', izin: ['ronda_absen'], selalu: ['rt'] },
   pengumuman: { label: 'Kelola pengumuman dan dokumentasi', ket: 'Agenda, pengumuman, dan video kegiatan', izin: ['pengumuman_dok'] },
@@ -55,7 +54,14 @@ export const HAK = {
 };
 /** a = { peran, permissions } */
 export const berhak = (a, hak) => { const h = HAK[hak]; return a.peran === 'master_admin' || !!h.selalu?.includes(a.peran) || ((!h.tipe || h.tipe.includes(a.peran)) && (!h.izin || h.izin.some((k) => izinAkun(a).includes(k)))); };
-export const NAMA_KEWAJIBAN = { gaji: 'Gaji Petugas Keamanan', sampah: 'Setor Sampah Bulanan', rukem: 'Setor Rukem Bulanan' };
+/** Tagihan rutin bulanan. slug dipakai di alamat halaman (#/keuangan/keamanan). */
+export const TAGIHAN = { gaji: { nama: 'Keamanan', slug: 'keamanan', ikon: 'shield-check' }, sampah: { nama: 'Sampah', slug: 'sampah', ikon: 'trash-2' }, rukem: { nama: 'Rukem', slug: 'rukem', ikon: 'heart-handshake' } };
+export const JENIS_TAGIHAN = Object.keys(TAGIHAN);
+/** Uang sampai tanggal ini sudah termasuk Saldo Bersih, jadi catatan baru dimulai sehari sesudahnya (padanan privat.cek_tanggal). */
+export const tanggalSaldoBersih = (db) => db.settings.tanggal_saldo_awal || '2027-01-10';
+export const awalCatat = (db) => tambahHari(tanggalSaldoBersih(db), 1);
+/** Selama Januari 2027 pembukuan IPL belum berjalan penuh. */
+export const PENUH_MULAI = '2027-02-01';
 
 /** Cutoff warga baru: masuk tgl 1–15 -> bulan berikutnya; 16–31 -> dua bulan berikutnya. */
 export const hitungMulaiIpl = (tanggal) => tambahBulan(bulanDari(tanggal), Number(tanggal.slice(8, 10)) <= 15 ? 1 : 2);
@@ -105,14 +111,14 @@ const KET_KAS = 'Dana operasional lingkungan, termasuk gaji petugas keamanan Rp1
 export function lengkapiIpl(db) {
   const s = db.settings;
   if (!db.rincian_ipl?.length) db.rincian_ipl = [{ berlaku_mulai: BATAS_IPL, updated_at: null, updated_by: '',
-    pos: [['Iuran Rukun Kematian (Rukem)', s.ipl_rukem, '', 'rukem'], ['Pengelolaan Sampah', s.ipl_sampah, '', 'sampah'], ['Kas Murni Blok C', s.ipl_kas, KET_KAS, 'kas']].map(([nama, nominal, keterangan, kantong]) => ({ nama, nominal, keterangan, kantong })),
-    catatan: 'Berdasarkan kesepakatan warga Perumahan Kutabumi 7 Astina Blok C. Dana Kas Murni digunakan untuk operasional lingkungan termasuk gaji petugas keamanan Rp1.400.000/bulan.' }];
+    pos: [['Iuran Rukun Kematian (Rukem)', s.ipl_rukem, '', 'rukem'], ['Pengelolaan Sampah', s.ipl_sampah, '', 'sampah'], ['Operasional & Keamanan', s.ipl_kas, KET_KAS, 'kas']].map(([nama, nominal, keterangan, kantong]) => ({ nama, nominal, keterangan, kantong })),
+    catatan: 'Berdasarkan kesepakatan warga Perumahan Kutabumi 7 Astina Blok C. Dana operasional digunakan untuk kebutuhan lingkungan termasuk gaji petugas keamanan Rp1.400.000/bulan.' }];
   db.rincian_ipl.sort((a, b) => a.berlaku_mulai < b.berlaku_mulai ? -1 : 1);
   return db;
 }
 export const rincianPada = (db, bulan) => cariAkhir(db.rincian_ipl, (r) => r.berlaku_mulai <= bulan) || db.rincian_ipl[0];
 export const totalPos = (pos) => pos.reduce((a, p) => a + p.nominal, 0);
-/** Porsi tiap dana dan totalnya: { kas, sampah, rukem, total }. */
+/** Rincian tarif menurut jenis iuran dan totalnya, hanya sebagai patokan: { kas, sampah, rukem, total }. */
 export function porsiPos(pos) {
   const h = { kas: 0, sampah: 0, rukem: 0, total: totalPos(pos) }; for (const p of pos) h[p.kantong] += p.nominal; return h;
 }
@@ -126,7 +132,7 @@ export function jumlahTarif(db, daftar) {
 // ---------- IPL ----------
 /** Indeks pembayaran (warga|bulan) dibuat sekali per muatan data. */
 export function siapkan(db) {
-  db.peta = new Map(db.ipl.map((i) => [i.warga_id + '|' + i.bulan, i]));
+  db.peta = new Map(db.ipl.filter((i) => !i.dibatalkan_pada).map((i) => [i.warga_id + '|' + i.bulan, i]));
   db.buku = null;
   return db;
 }
@@ -159,79 +165,84 @@ export function rekapIpl(db, bulan, hariIni) {
 }
 
 // ---------- Buku besar: gabungan IPL + transaksi + kompensasi ronda ----------
+const danaDari = (kantong) => kantong === 'ronda' ? 'ronda' : 'kas';
+const saldoAwal = (s, dana) => dana === 'ronda' ? s.saldo_awal_ronda || 0 : (s.saldo_awal_kas || 0) + (s.saldo_awal_sampah || 0) + (s.saldo_awal_rukem || 0);
+/** Kiriman database lama masih terpisah menjadi kas/sampah/rukem/ronda; di sini disatukan. Aman dipanggil berulang. */
+export const satukanSaldo = (o) => ({ kas: (o.kas || 0) + (o.sampah || 0) + (o.rukem || 0), ronda: o.ronda || 0 });
+export function satukanRingkasan(r) {
+  const k = r.kantong, jml = (d, x) => d.reduce((a, n) => a + (k[n]?.[x] || 0), 0), satu = (...d) => Object.fromEntries(['awal', 'masuk', 'keluar', 'akhir'].map((x) => [x, jml(d, x)]));
+  return { tahun: r.tahun, kantong: { kas: satu('kas', 'sampah', 'rukem'), ronda: satu('ronda') } };
+}
+const batalDari = (x) => x.dibatalkan_pada ? { pada: x.dibatalkan_pada, oleh: x.dibatalkan_oleh || '' } : null;
+/**
+ * Semua uang masuk dan keluar, terlama dulu. dana = kas | ronda. Yang dibatalkan tetap ada (batal terisi) tetapi tidak pernah dihitung.
+ * IPL yang sudah termasuk Saldo Bersih tidak ada di sini, karena uangnya tidak masuk lagi.
+ */
 export function bukuBesar(db) {
   if (db.buku) return db.buku;
   const kuitansi = new Map();
   for (const i of db.ipl) {
-    let g = kuitansi.get(i.no_kuitansi);
-    if (!g) kuitansi.set(i.no_kuitansi, g = { id: i.no_kuitansi, sumber: 'ipl', tanggal: i.tanggal_bayar, jenis: 'masuk', kategori: 'IPL', no_rumah: i.no_rumah, nama: i.nama, bulan: [], pos: { kas: 0, sampah: 0, rukem: 0 }, jumlah: 0, oleh: i.dicatat_oleh });
+    if (i.termasuk_saldo_awal) continue;
+    const kunci = i.no_kuitansi + '|' + (i.dibatalkan_pada || ''); let g = kuitansi.get(kunci);
+    if (!g) kuitansi.set(kunci, g = { id: i.no_kuitansi, sumber: 'ipl', tanggal: i.tanggal_bayar, jenis: 'masuk', dana: 'kas', kategori: 'IPL', warga_id: i.warga_id, no_rumah: i.no_rumah, nama: i.nama, bulan: [], jumlah: 0, oleh: i.dicatat_oleh, dicatat: i.dibuat_pada || '', batal: batalDari(i) });
     g.bulan.push(i.bulan); g.jumlah += i.nominal;
-    for (const k of ['kas', 'sampah', 'rukem']) g.pos[k] += i[k];
   }
-  const daftar = [...kuitansi.values()];
-  for (const t of db.transaksi) daftar.push({ id: t.id, sumber: t.kewajiban_id ? 'kewajiban' : 'manual', tanggal: t.tanggal, jenis: t.jenis, kategori: t.kategori, ket: t.keterangan, pos: { [t.kantong]: t.jumlah }, jumlah: t.jumlah, oleh: t.dicatat_oleh, asli: t });
-  for (const s of db.setoran) if (s.status === DITERIMA) daftar.push({ id: s.id, sumber: 'kompensasi', tanggal: s.tanggal_terima, jenis: 'masuk', kategori: 'Kompensasi Ronda', ket: `Kompensasi ronda ${s.nama} (Group ${s.grup})`, pos: { ronda: s.nominal }, jumlah: s.nominal, oleh: s.diterima_oleh });
-  return db.buku = daftar.sort((a, b) => a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0);
+  const daftar = [...kuitansi.values()], tagihan = new Map(db.kewajiban.map((k) => [k.id, k]));
+  for (const t of db.transaksi) daftar.push({ id: t.id, sumber: t.kewajiban_id ? 'tagihan' : 'manual', tanggal: t.tanggal, jenis: t.jenis, dana: danaDari(t.kantong), kategori: t.kategori, ket: t.keterangan, penerima: t.penerima || '', nota: t.nota_path || '', jumlah: t.jumlah, oleh: t.dicatat_oleh, dicatat: t.dibuat_pada || '', batal: batalDari(t), tagihan: tagihan.get(t.kewajiban_id), kewajiban_id: t.kewajiban_id });
+  for (const s of db.setoran) if (s.status === DITERIMA) daftar.push({ id: s.id, sumber: 'kompensasi', tanggal: s.tanggal_terima, jenis: 'masuk', dana: 'ronda', kategori: 'Kompensasi Ronda', ket: `Kompensasi ronda ${s.nama} (Group ${s.grup})`, jumlah: s.nominal, oleh: s.diterima_oleh, dicatat: s.diterima_pada || '', batal: null });
+  const urut = (a, b) => a < b ? -1 : a > b ? 1 : 0, waktu = (e) => e.dicatat ? Date.parse(e.dicatat) : 0;
+  return db.buku = daftar.sort((a, b) => urut(a.tanggal, b.tanggal) || waktu(a) - waktu(b));
 }
+/** 'IPL Blok C2 No. 5 Nama — Jan s/d Des 2027' */
+export const ketIpl = (e) => `IPL ${alamatNama(e.no_rumah, e.nama)} — ${rangkumBulan(e.bulan).replace(/ – |–/g, ' s/d ')}`;
 // Dua bentuk db: lengkap (mesin lokal, Backup Excel) menghitung semuanya dari awal pembukuan; bertahun (portal)
 // memakai saldo awal kiriman server di db.ringkasan[tahun] dan saldo terkini di db.lintas, lalu hanya
-// menjumlahkan transaksi tahun itu. Saldo awal pembukuan (Pengaturan) selalu masuk tepat satu kali.
-const arah = (e) => e.jenis === 'masuk' ? 1 : -1;
-/** { tahun, kantong: { kas: { awal, masuk, keluar, akhir }, ... }, titipan_awal: { sampah, rukem } } */
+// menjumlahkan transaksi tahun itu. Saldo awal pembukuan selalu masuk tepat satu kali.
+const arah = (e) => e.batal ? 0 : e.jenis === 'masuk' ? 1 : -1;
+/** { tahun, kantong: { kas: { awal, masuk, keluar, akhir }, ronda: {...} } } */
 export function ringkasTahun(db, tahun) {
   if (db.ringkasan) return db.ringkasan[+tahun] || (() => { throw new Error(`Data tahun ${tahun} belum dimuat.`); })();
-  const th = String(tahun), kantong = Object.fromEntries(POS.map((k) => [k, { awal: db.settings['saldo_awal_' + k] || 0, masuk: 0, keluar: 0 }])), titipan_awal = { sampah: 0, rukem: 0 };
-  for (const e of bukuBesar(db)) { const t = e.tanggal.slice(0, 4); for (const k in e.pos) if (t < th) kantong[k].awal += e.pos[k] * arah(e); else if (t === th) kantong[k][e.jenis] += e.pos[k]; }
+  const th = String(tahun), kantong = Object.fromEntries(POS.map((k) => [k, { awal: saldoAwal(db.settings, k), masuk: 0, keluar: 0 }]));
+  for (const e of bukuBesar(db)) { if (e.batal) continue; const t = e.tanggal.slice(0, 4), k = kantong[e.dana]; if (t < th) k.awal += e.jumlah * arah(e); else if (t === th) k[e.jenis] += e.jumlah; }
   for (const k of POS) kantong[k].akhir = kantong[k].awal + kantong[k].masuk - kantong[k].keluar;
-  for (const i of db.ipl) if (i.bulan < th + '-01') for (const k in titipan_awal) titipan_awal[k] += i[k];
-  return { tahun: +tahun, kantong, titipan_awal };
+  return { tahun: +tahun, kantong };
 }
-/** Saldo kantong sampai akhir tanggal tertentu, atau saldo terkini dari seluruh catatan. */
-export function saldo(db, kantong, sampai) {
-  if (!sampai) { if (db.lintas) return db.lintas.saldo[kantong]; return bukuBesar(db).reduce((n, e) => n + (e.pos[kantong] || 0) * arah(e), db.settings['saldo_awal_' + kantong] || 0); }
-  const th = sampai.slice(0, 4); let n = ringkasTahun(db, th).kantong[kantong].awal;
-  for (const e of bukuBesar(db)) if (e.tanggal.slice(0, 4) === th && e.tanggal <= sampai) n += (e.pos[kantong] || 0) * arah(e);
-  return n;
+/** Saldo satu dana sampai akhir tanggal tertentu, atau saldo terkini dari seluruh catatan. */
+export function saldo(db, dana, sampai) {
+  const jml = (awal, d) => d.reduce((n, e) => n + (e.dana === dana ? e.jumlah * arah(e) : 0), awal);
+  if (!sampai) return db.lintas ? db.lintas.saldo[dana] : jml(saldoAwal(db.settings, dana), bukuBesar(db));
+  const th = sampai.slice(0, 4); return jml(ringkasTahun(db, th).kantong[dana].awal, bukuBesar(db).filter((e) => e.tanggal.slice(0, 4) === th && e.tanggal <= sampai));
 }
-export function ringkasBulan(db, bulan) {
-  const th = ringkasTahun(db, bulan.slice(0, 4)).kantong, r = Object.fromEntries(POS.map((k) => [k, { awal: th[k].awal, masuk: 0, keluar: 0 }]));
-  for (const e of bukuBesar(db)) { const b = bulanDari(e.tanggal); if (b.slice(0, 4) !== bulan.slice(0, 4) || b > bulan) continue; for (const k in e.pos) if (b < bulan) r[k].awal += e.pos[k] * arah(e); else r[k][e.jenis] += e.pos[k]; }
-  for (const k of POS) r[k].akhir = r[k].awal + r[k].masuk - r[k].keluar;
-  return r;
+/** Mutasi setahun seperti rekening koran, terlama dulu. Tiap baris membawa sisa saldo sesudahnya; baris batal tidak mengubah saldo. */
+export function mutasiTahun(db, tahun, dana) {
+  let n = ringkasTahun(db, tahun).kantong[dana].awal;
+  return bukuBesar(db).filter((e) => e.dana === dana && e.tanggal.slice(0, 4) === String(tahun)).map((e) => { n += e.jumlah * arah(e); return { ...e, saldo: n }; });
 }
-/** Jumlah semua kantong (atau satu kantong) dari ringkasTahun().kantong atau ringkasBulan(). */
-export const jumlahKas = (r, kantong) => Object.fromEntries(['awal', 'masuk', 'keluar', 'akhir'].map((x) => [x, (kantong ? [kantong] : POS).reduce((a, k) => a + r[k][x], 0)]));
-/** Mutasi setahun seperti rekening koran: berurutan, tiap baris membawa jumlah dan saldo berjalan. */
-export function mutasiTahun(db, tahun, kantong = '') {
-  let n = jumlahKas(ringkasTahun(db, tahun).kantong, kantong).awal;
-  return bukuBesar(db).filter((e) => e.tanggal.slice(0, 4) === String(tahun) && (!kantong || e.pos[kantong])).map((e) => { const nilai = kantong ? e.pos[kantong] : e.jumlah; n += nilai * arah(e); return { ...e, nilai, saldo: n }; });
+/** Satu bulan satu dana: { awal, masuk, keluar, akhir, baris, ipl }. ipl = pembayaran IPL bulan itu, yang di layar digabung menjadi satu baris. */
+export function mutasiBulan(db, bulan, dana) {
+  const semua = mutasiTahun(db, bulan.slice(0, 4), dana), r = { awal: ringkasTahun(db, bulan.slice(0, 4)).kantong[dana].awal, masuk: 0, keluar: 0, baris: [], ipl: { daftar: [], jumlah: 0, rumah: 0, batal: 0 } };
+  for (const e of semua) { const b = bulanDari(e.tanggal); if (b < bulan) r.awal = e.saldo; else if (b === bulan) { if (!e.batal) r[e.jenis] += e.jumlah; (e.sumber === 'ipl' ? r.ipl.daftar : r.baris).push(e); } }
+  const sah = r.ipl.daftar.filter((e) => !e.batal); Object.assign(r.ipl, { jumlah: sah.reduce((a, e) => a + e.jumlah, 0), rumah: new Set(sah.map((e) => e.warga_id)).size, batal: r.ipl.daftar.length - sah.length });
+  return { ...r, akhir: r.awal + r.masuk - r.keluar };
+}
+/** Rekapan akhir bulan. Dipakai layar, PDF, dan Excel supaya angkanya selalu sama. Kas Ronda selalu terpisah. */
+export function rekapBulan(db, bulan) {
+  const k = mutasiBulan(db, bulan, 'kas'), o = mutasiBulan(db, bulan, 'ronda'), sah = (d, jenis) => d.filter((e) => !e.batal && e.jenis === jenis), keluar = sah(k.baris, 'keluar');
+  const jenisDari = (e) => e.sumber !== 'tagihan' ? '' : e.tagihan?.jenis || (/sampah/i.test(e.kategori) ? 'sampah' : /rukem/i.test(e.kategori) ? 'rukem' : 'gaji');
+  return { bulan, awal: k.awal, masuk: k.masuk, keluar: k.keluar, akhir: k.akhir, ipl: k.ipl, lain: sah(k.baris, 'masuk'),
+    tagihan: tagihanBulan(db, bulan).map((t) => { const daftar = keluar.filter((e) => jenisDari(e) === t.jenis); return { ...t, daftar, jumlah: daftar.reduce((a, e) => a + e.jumlah, 0) }; }),
+    operasional: keluar.filter((e) => !jenisDari(e)), ronda: { awal: o.awal, masuk: o.masuk, keluar: o.keluar, akhir: o.akhir, daftarMasuk: sah(o.baris, 'masuk'), daftarKeluar: sah(o.baris, 'keluar') } };
 }
 
-// ---------- Kewajiban rutin & saldo aman ----------
+// ---------- Tagihan rutin: Keamanan, Sampah, Rukem ----------
 export const totalGaji = (s) => s.jumlah_petugas * s.gaji_per_orang;
-/** Titipan yang perlu disetor s/d bulan IPL: terkumpul dikurangi yang sudah disetor. */
-export function hitungSetoran(db, jenis, bulan) {
-  const th = bulan.slice(0, 4); let bulanIni = 0, semua = ringkasTahun(db, th).titipan_awal[jenis];
-  for (const i of db.ipl) if (i.bulan <= bulan && i.bulan.slice(0, 4) === th) { semua += i[jenis]; if (i.bulan === bulan) bulanIni += i[jenis]; }
-  const disetor = db.lintas ? db.lintas.disetor[jenis] : db.kewajiban.filter((k) => k.jenis === jenis).reduce((a, k) => a + k.total, 0);
-  const total = Math.max(0, semua - disetor);
-  return { total, bulanIni, susulan: total - bulanIni };
-}
-export const kewajibanBulan = (db, bulan) => ['gaji', 'sampah', 'rukem'].map((jenis) => {
-  const bayar = db.kewajiban.find((k) => k.jenis === jenis && k.bulan === bulan);
-  const hitung = jenis === 'gaji' ? { total: totalGaji(db.settings) } : hitungSetoran(db, jenis, bulan);
-  return { jenis, nama: NAMA_KEWAJIBAN[jenis], kantong: jenis === 'gaji' ? 'kas' : jenis, bayar, hitung, nominal: bayar ? bayar.total : hitung.total };
-});
-export function saldoAman(db, hariIni) {
-  const kotor = saldo(db, 'kas'), bulan = bulanDari(hariIni);
-  const cadangan = bulan >= db.settings.periode_mulai && !db.kewajiban.some((k) => k.jenis === 'gaji' && k.bulan === bulan) ? totalGaji(db.settings) : 0;
-  return { kotor, cadangan, aman: kotor - cadangan };
-}
-export function targetSampah(db, bulan, hariIni) {
-  const r = rekapIpl(db, bulan, hariIni);
-  const terkumpul = db.ipl.filter((i) => i.bulan === bulan).reduce((a, i) => a + i.sampah, 0);
-  const target = terkumpul + (r.menunggak.length + r.belum.length) * tarifIpl(db, bulan).sampah;
-  return { terkumpul, target, persen: target ? Math.round(terkumpul / target * 100) : 0, lunas: r.lunas.length, wajib: r.wajib, disetor: db.kewajiban.find((k) => k.jenis === 'sampah' && k.bulan === bulan) };
+/** Status tiap tagihan satu bulan. bayar = pembayaran yang berlaku, atau undefined bila belum dibayar. */
+export const tagihanBulan = (db, bulan) => JENIS_TAGIHAN.map((jenis) => ({ jenis, ...TAGIHAN[jenis], bulan, bayar: db.kewajiban.find((k) => k.jenis === jenis && k.bulan === bulan && !k.dibatalkan_pada) }));
+/** Contekan untuk Bendahara. Hanya bantuan, tidak pernah mengunci nominal. */
+export function patokanTagihan(db, jenis, bulan, hariIni) {
+  const r = rekapIpl(db, bulan, hariIni), warga = db.warga.filter((w) => w.status === 'Aktif').length, lunas = r.lunas.length;
+  if (jenis === 'gaji') return { warga, lunas, tarif: 0, nominal: totalGaji(db.settings) };
+  const tarif = tarifIpl(db, bulan)[jenis]; return { warga, lunas, tarif, nominal: tarif * warga, nominalLunas: tarif * lunas };
 }
 export const bulanTutup = (db) => db.lintas ? db.lintas.bulan_tutup : db.tutup_buku.map((t) => t.bulan).sort();
 /** Bulan sebelum bulan terakhir yang ditutup ikut terkunci, karena mengubahnya menggeser saldo yang sudah ditutup. */

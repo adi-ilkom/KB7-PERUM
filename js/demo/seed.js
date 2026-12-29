@@ -1,8 +1,8 @@
 // DATA CONTOH untuk Mode Preview Lokal. Tidak dimuat saat Supabase aktif.
 // Semua nama, nomor rumah, status bayar, dan absensi di file ini fiktif.
-import { tambahHari, tambahBulan, bulanDari } from '../lib/util.js?v=20261227-34';
-import { grupPada, hitungSetoran, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261227-34';
-import { akhirDari } from '../lib/lawas.js?v=20261227-34';
+import { tambahHari, tambahBulan, bulanDari, namaBulan } from '../lib/util.js?v=20261230-3';
+import { grupPada, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261230-3';
+import { akhirDari } from '../lib/lawas.js?v=20261230-3';
 
 export const ANGGOTA = Object.fromEntries(Object.entries({ A: 9, B: 8, C: 8, D: 8, E: 8, F: 9, G: 9, H: 8 })
   .map(([g, n]) => [g, Array.from({ length: n }, (_, i) => `Warga ${g}${i + 1}`)]));
@@ -10,7 +10,7 @@ export const PENGATURAN = {
   kop_nama: 'PERUMAHAN KUTABUMI 7 ASTINA', kop_blok: 'BLOK C, RT 002 / RW 016',
   kop_alamat: 'Kelurahan Sukatani, Kecamatan Rajeg, Kabupaten Tangerang, Provinsi Banten 15540',
   nama_ketua_rt: 'KETUA RT CONTOH', nama_bendahara: '', nama_ketua_ronda: '', periode_mulai: '2027-01',
-  ipl_total: 55000, ipl_kas: 38000, ipl_sampah: 12000, ipl_rukem: 5000, kompensasi_ronda: 50000,
+  ipl_total: 55000, ipl_kas: 38000, ipl_sampah: 12000, ipl_rukem: 5000, kompensasi_ronda: 50000, tanggal_saldo_awal: '2027-01-10', saldo_bersih_pada: '2027-01-10T03:00:00Z',
   jumlah_petugas: 2, gaji_per_orang: 700000, tgl_mulai_bayar: 7, tgl_jatuh_tempo: 10,
   bank_nama: '', bank_rekening: '', bank_atas_nama: '', wa_bendahara: '', qris_statis: '',
   saldo_awal_kas: 3250000, saldo_awal_sampah: 0, saldo_awal_rukem: 0, saldo_awal_ronda: 350000,
@@ -45,33 +45,33 @@ export function buatSeed(hariIni) {
   });
   for (let i = 0; i < 5; i++) db.warga.push({ id: id(), no_rumah: rumahBaru(), nama: i === 4 ? 'Warga Pindah' : '', no_hp: '', status: i === 4 ? 'Pindah' : 'Kosong', tanggal_masuk: null, mulai_ipl: '2027-01' });
 
-  // Pembayaran IPL
+  // Pembayaran IPL. Uang sampai 10 Januari sudah termasuk saldo bersih, jadi pembayaran Januari sebagian besar hanya dicentang (Rp0).
+  const AWAL = '2027-01-10', cap = (tanggal) => `${tanggal}T${String(2 + n % 10).padStart(2, '0')}:20:00Z`;
   const bayar = (w, bulan, tanggal) => {
     const no_kuitansi = `IPL-${tanggal.slice(0, 7).replace('-', '')}-${String(++db.noKuitansi).padStart(5, '0')}`;
-    for (const b of bulan) db.ipl.push({ id: id(), no_kuitansi, warga_id: w.id, no_rumah: w.no_rumah, nama: w.nama, bulan: b, tanggal_bayar: tanggal, nominal: 55000, kas: 38000, sampah: 12000, rukem: 5000, metode: acak() < .55 ? 'Transfer' : 'Tunai', catatan: '', dicatat_oleh: 'Bendahara' });
+    for (const b of bulan) db.ipl.push({ id: id(), no_kuitansi, warga_id: w.id, no_rumah: w.no_rumah, nama: w.nama, bulan: b, tanggal_bayar: tanggal, nominal: 55000, kas: 38000, sampah: 12000, rukem: 5000, metode: acak() < .55 ? 'Transfer' : 'Tunai', catatan: '', dicatat_oleh: 'Bendahara', dibuat_pada: cap(tanggal), ...(tanggal <= AWAL && { nominal: 0, kas: 0, sampah: 0, rukem: 0, termasuk_saldo_awal: true }) });
   };
   const lunas = new Set(); const aktif = db.warga.filter((w) => w.status === 'Aktif');
   for (let b = s.periode_mulai; b <= kini; b = tambahBulan(b, 1)) for (const w of aktif) {
     if (b < w.mulai_ipl || lunas.has(w.id + b) || acak() > (b === kini ? .78 : .96)) continue;
     const t = `${b}-${String(7 + Math.floor(acak() * 4)).padStart(2, '0')}`; if (t > hariIni) continue;
-    const rapel = acak() < .05 ? 3 : 1, daftar = Array.from({ length: rapel }, (_, i) => tambahBulan(b, i));
+    const rapel = t > AWAL && acak() < .05 ? 3 : 1, daftar = Array.from({ length: rapel }, (_, i) => tambahBulan(b, i));
     daftar.forEach((x) => lunas.add(w.id + x)); bayar(w, daftar, t);
   }
 
   // Kewajiban + transaksi lain
   const kewajiban = (jenis, bulan, total, kantong, kategori, keterangan) => {
-    if (!total) return; const k = { id: id(), jenis, bulan, tanggal: `${bulan}-${jenis === 'gaji' ? '28' : '10'}`, total, dicatat_oleh: 'Bendahara' };
-    db.kewajiban.push(k); db.transaksi.push({ id: id(), tanggal: k.tanggal, jenis: 'keluar', kantong, kategori, keterangan, jumlah: total, kewajiban_id: k.id, dicatat_oleh: 'Bendahara' });
+    const dulu = bulan === s.periode_mulai, tanggal = `${bulan}-${dulu ? '10' : jenis === 'gaji' ? '28' : '12'}`, k = { id: id(), jenis, bulan, tanggal, total: dulu ? 0 : total, catatan: '', sebelum_pembukuan: dulu, dicatat_oleh: 'Bendahara', dibuat_pada: cap(tanggal) };
+    db.kewajiban.push(k); if (!dulu) db.transaksi.push({ id: id(), tanggal: k.tanggal, jenis: 'keluar', kantong, kategori, keterangan, penerima: jenis === 'gaji' ? '2 petugas keamanan' : `Pengurus ${kategori}`, nota_path: null, jumlah: total, kewajiban_id: k.id, dicatat_oleh: 'Bendahara', dibuat_pada: cap(tanggal) });
   };
-  const lain = [['04', 'keluar', 'kas', 'Lampu Jalan', 'Ganti 3 lampu jalan LED', 285000], ['16', 'masuk', 'kas', 'Donasi', 'Donasi warga untuk perbaikan portal', 400000], ['19', 'keluar', 'kas', 'Fasum', 'Semen dan cat untuk portal Blok C', 325000], ['21', 'keluar', 'ronda', 'Operasional Ronda', 'Kopi, gula, dan senter pos ronda', 135000]];
+  const lain = [['14', 'keluar', 'kas', 'Lampu Jalan', 'Beli 3 lampu jalan', 275000, 'Mas Contoh'], ['16', 'masuk', 'kas', 'Donasi', 'Donasi warga untuk perbaikan portal', 400000, ''], ['19', 'keluar', 'kas', 'Fasum', 'Semen dan cat untuk portal Blok C', 325000, 'Toko Contoh'], ['21', 'keluar', 'ronda', 'Operasional Ronda', 'Kopi, gula, dan senter pos ronda', 135000, 'Ketua Ronda']];
   for (let b = s.periode_mulai, i = 0; b <= kini; b = tambahBulan(b, 1), i++) {
-    const [h, jenis, kantong, kategori, keterangan, jumlah] = lain[i % lain.length];
-    for (const [hh, ...r] of [[h, jenis, kantong, kategori, keterangan, jumlah], ['05', 'keluar', 'ronda', 'Operasional Ronda', 'Konsumsi pos ronda', 60000]])
-      if (`${b}-${hh}` <= hariIni) db.transaksi.push({ id: id(), tanggal: `${b}-${hh}`, jenis: r[0], kantong: r[1], kategori: r[2], keterangan: r[3], jumlah: r[4], kewajiban_id: null, dicatat_oleh: 'Bendahara' });
+    for (const [hh, ...r] of [lain[i % lain.length], ['15', 'keluar', 'ronda', 'Operasional Ronda', 'Konsumsi pos ronda', 60000, 'Ketua Ronda']])
+      if (`${b}-${hh}` <= hariIni) db.transaksi.push({ id: id(), tanggal: `${b}-${hh}`, jenis: r[0], kantong: r[1], kategori: r[2], keterangan: r[3], jumlah: r[4], penerima: r[5], nota_path: null, kewajiban_id: null, dicatat_oleh: 'Bendahara', dibuat_pada: cap(`${b}-${hh}`) });
     if (b < kini) {
-      kewajiban('gaji', b, 1400000, 'kas', 'Gaji Keamanan', `Gaji petugas keamanan ${b} (2 orang)`);
-      kewajiban('sampah', b, hitungSetoran(db, 'sampah', b).total, 'sampah', 'Setor Sampah', `Setor sampah bulan ${b}`);
-      kewajiban('rukem', b, hitungSetoran(db, 'rukem', b).total, 'rukem', 'Setor Rukem', `Setor Rukem bulan ${b}`);
+      kewajiban('gaji', b, 1400000, 'kas', 'Keamanan', `Bayar Keamanan ${namaBulan(b)}`);
+      kewajiban('sampah', b, aktif.length * 12000, 'kas', 'Sampah', `Bayar Sampah ${namaBulan(b)}`);
+      kewajiban('rukem', b, aktif.length * 5000, 'kas', 'Rukem', `Bayar Rukem ${namaBulan(b)}`);
     }
   }
 
@@ -82,8 +82,8 @@ export function buatSeed(hariIni) {
     const r = acak(), status = STATUS_RONDA[r < .72 ? 0 : r < .87 ? 1 : r < .92 ? 2 : r < .97 ? 3 : 4];
     const ab = { id: id(), tanggal: t, anggota_id: a.id, nama: a.nama, grup: a.grup, status, catatan: status === 'Izin Kerja' ? 'Masuk shift malam' : '', dicatat_oleh: 'RT' };
     db.absensi.push(ab); if (status !== 'Kompensasi') continue;
-    const titip = t > tambahHari(hariIni, -14);
-    db.setoran.push({ id: id(), absensi_id: ab.id, tanggal_ronda: t, nama: a.nama, grup: a.grup, nominal: 50000, status: titip ? TITIP : DITERIMA, tanggal_terima: titip ? null : tambahHari(t, 7), diterima_oleh: titip ? '' : 'Bendahara' });
+    const titip = t > tambahHari(hariIni, -14), terima = [tambahHari(t, 7), tambahHari(AWAL, 1)].sort()[1];
+    db.setoran.push({ id: id(), absensi_id: ab.id, tanggal_ronda: t, nama: a.nama, grup: a.grup, nominal: 50000, status: titip ? TITIP : DITERIMA, tanggal_terima: titip ? null : terima, diterima_oleh: titip ? '' : 'Bendahara', diterima_pada: titip ? null : cap(terima) });
   }
 
   db.kegiatan.push(
@@ -94,11 +94,11 @@ export function buatSeed(hariIni) {
 
   // Tutup buku semua bulan kecuali bulan berjalan & sebulan sebelumnya
   const catat = (waktu, pelaku, aksi, modul, ringkasan) => db.audit.push({ id: db.audit.length + 1, waktu, pelaku, pelaku_nama: '', aksi, modul, ringkasan });
-  catat('2027-01-01T02:00:00Z', 'Bendahara', 'Ubah', 'Pengaturan', 'Saldo awal Kas Murni: Rp0 → Rp3.250.000; Saldo awal Kas Ronda: Rp0 → Rp350.000');
+  catat('2027-01-10T03:00:00Z', 'Bendahara', 'Ubah', 'Keuangan', 'Saldo Bersih per 2027-01-10: Kas Blok C Rp0 → Rp3.250.000, Kas Ronda Rp0 → Rp350.000');
   siapkan(db);
   for (let b = s.periode_mulai; b < tambahBulan(kini, -1); b = tambahBulan(b, 1)) {
     const akhir = tambahHari(tambahBulan(b, 1) + '-01', -1);
-    db.tutup_buku.push({ bulan: b, saldo: Object.fromEntries(['kas', 'sampah', 'rukem', 'ronda'].map((k) => [k, saldo(db, k, akhir)])), ditutup_oleh: 'Bendahara', ditutup_pada: `${tambahBulan(b, 1)}-03T03:00:00Z` });
+    db.tutup_buku.push({ bulan: b, saldo: Object.fromEntries(['kas', 'ronda'].map((k) => [k, saldo(db, k, akhir)])), ditutup_oleh: 'Bendahara', ditutup_pada: `${tambahBulan(b, 1)}-03T03:00:00Z` });
     catat(`${tambahBulan(b, 1)}-03T03:00:00Z`, 'Bendahara', 'Tutup Buku', 'Tutup Buku', `Buku ${b}: Terbuka → Ditutup`);
   }
   delete db.peta; delete db.buku;

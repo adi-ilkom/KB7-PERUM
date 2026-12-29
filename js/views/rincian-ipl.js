@@ -1,12 +1,12 @@
 // Kotak Transparansi Rincian IPL di halaman IPL, beserta form ubahnya (Admin & RT).
-import { html, ikon, rp, tgl, angka, namaBulan, hariIniWIB, bulanDari } from '../lib/util.js?v=20261227-34';
-import { dialog, kolom, gambarIkon } from '../lib/ui.js?v=20261227-34';
-import { store, hariIni, bolehRincian } from '../data/store.js?v=20261227-34';
-import { kerjakan, bulanKini } from '../lib/app.js?v=20261227-34';
-import { BATAS_IPL, rincianPada, totalPos, jepitMulai } from '../lib/logic.js?v=20261227-34';
-import { akhirDari } from '../lib/lawas.js?v=20261227-34';
+import { html, ikon, rp, tgl, angka, namaBulan, hariIniWIB, bulanDari } from '../lib/util.js?v=20261230-3';
+import { dialog, kolom, gambarIkon } from '../lib/ui.js?v=20261230-3';
+import { store, hariIni, bolehRincian } from '../data/store.js?v=20261230-3';
+import { kerjakan, bulanKini } from '../lib/app.js?v=20261230-3';
+import { BATAS_IPL, rincianPada, totalPos, jepitMulai } from '../lib/logic.js?v=20261230-3';
+import { akhirDari } from '../lib/lawas.js?v=20261230-3';
 
-const DANA = [['kas', 'Kas Murni'], ['sampah', 'Sampah'], ['rukem', 'Rukem']];
+const DANA = [['kas', 'Operasional & Keamanan'], ['sampah', 'Sampah'], ['rukem', 'Rukem']];
 let buka = false;
 // Selalu tertutup saat halaman IPL dibuka lagi; berpindah tab di dalam halaman IPL tidak menutupnya.
 addEventListener('hashchange', () => { if (!/^#\/ipl(\/|$)/.test(location.hash)) buka = false; });
@@ -34,7 +34,7 @@ const baris = (p, i, n) => html`<fieldset class="pos-baris" data-pos><legend>Pos
   <div class="pos-alat"><button type="button" class="tombol-ikon" data-act="naik" data-i="${i}" aria-label="Naikkan pos ${i + 1}" ${!i && html`disabled`}>${ikon('arrow-up')}</button><button type="button" class="tombol-ikon" data-act="turun" data-i="${i}" aria-label="Turunkan pos ${i + 1}" ${i === n - 1 && html`disabled`}>${ikon('arrow-down')}</button><button type="button" class="tombol-ikon hapus" data-act="buang" data-i="${i}" aria-label="Hapus pos ${i + 1}" ${n === 1 && html`disabled`}>${ikon('trash-2')}</button></div>
   <div class="kolom penuh"><label for="pos-nama-${i}">Nama pos <span class="text-red-700" aria-hidden="true">*</span></label><input id="pos-nama-${i}" class="isian" data-k="nama" maxlength="80" required autocomplete="off" value="${p.nama}"></div>
   <div class="kolom"><label for="pos-nominal-${i}">Nominal <span class="text-red-700" aria-hidden="true">*</span></label><div class="isian-rp"><span>Rp</span><input id="pos-nominal-${i}" class="isian" data-k="nominal" data-rupiah inputmode="numeric" maxlength="10" required autocomplete="off" value="${p.nominal ? p.nominal.toLocaleString('id-ID') : ''}"></div></div>
-  <div class="kolom"><label for="pos-dana-${i}">Masuk ke dana</label><select id="pos-dana-${i}" class="isian" data-k="kantong">${DANA.map(([k, l]) => html`<option value="${k}" ${k === p.kantong && html`selected`}>${l}</option>`)}</select></div>
+  <div class="kolom"><label for="pos-dana-${i}">Jenis iuran</label><select id="pos-dana-${i}" class="isian" data-k="kantong">${DANA.map(([k, l]) => html`<option value="${k}" ${k === p.kantong && html`selected`}>${l}</option>`)}</select></div>
   <div class="kolom penuh"><label for="pos-ket-${i}">Keterangan singkat (opsional)</label><input id="pos-ket-${i}" class="isian" data-k="keterangan" maxlength="200" autocomplete="off" value="${p.keterangan}"></div></fieldset>`;
 
 function formRincian() {
