@@ -1,9 +1,9 @@
 // Ekspor PDF resmi di sisi klien: kop surat, tabel, blok tanda tangan.
-import { muat } from './cdn.js?v=20261230-3';
-import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah } from './util.js?v=20261230-3';
-import { STATUS_RONDA, ringkasTahun, mutasiTahun, rekapBulan, rekapIpl, iplDari, ketIpl, tanggalSaldoBersih, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, malamJadwal, liburPada, sebabLibur, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl, malamHari, kapanRonda, jamRonda } from './logic.js?v=20261230-3';
-import { pencatat } from './laporan-ronda.js?v=20261230-3';
-import { akhirDari } from './lawas.js?v=20261230-3';
+import { muat } from './cdn.js?v=20261230-5';
+import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah, capWaktu, kini } from './util.js?v=20261230-5';
+import { STATUS_RONDA, ringkasTahun, mutasiTahun, rekapBulan, rekapIpl, iplDari, ketIpl, tanggalSaldoBersih, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, malamJadwal, liburPada, sebabLibur, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl, malamHari, kapanRonda, jamRonda, daftarStatusIpl } from './logic.js?v=20261230-5';
+import { pencatat } from './laporan-ronda.js?v=20261230-5';
+import { akhirDari } from './lawas.js?v=20261230-5';
 
 const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
 const KREDIT = 'Dicetak dari blokc.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';
@@ -68,6 +68,16 @@ function simpan(c, nama) {
 }
 const kanan = (...i) => Object.fromEntries(i.map((k) => [k, { halign: 'right' }]));
 const warnai = (kolom, peta) => (d) => { if (d.section === 'body' && d.column.index === kolom && peta[d.cell.raw]) { d.cell.styles.textColor = peta[d.cell.raw]; d.cell.styles.fontStyle = 'bold'; } };
+
+/** Daftar warga per status IPL dari kotak di Beranda. Isinya dari daftarStatusIpl, sama dengan panelnya. */
+export async function pdfStatusIpl(db, jenis, bulan, hariIni) {
+  const d = daftarStatusIpl(db, jenis, bulan, hariIni); if (!d.length) throw new Error('Tidak ada warga pada daftar ini.');
+  const c = await dokumen(db), nama = { lunas: 'Lunas', menunggak: 'Menunggak', belum: 'Belum Bayar' }[jenis], total = d.reduce((a, x) => a + x.nominal, 0);
+  judul(c, `Daftar Warga ${nama} IPL — ${namaBulan(bulan)}`, `Dicetak ${capWaktu(kini())} • ${d.length} rumah`);
+  tabel(c, '', ['No', 'Blok / No', 'Nama Warga', 'Keterangan'], d.map((x) => [x.no, alamat(x.no_rumah), x.nama, x.ket]), { columnStyles: { 0: { cellWidth: 11, halign: 'right' }, 1: { cellWidth: 34 }, 2: { cellWidth: 52 } },
+    foot: [[{ content: jenis === 'lunas' ? `Total: ${d.length} rumah sudah lunas` : `Total: ${d.length} rumah • Total Belum Terbayar: ${rp(total)}`, colSpan: 4 }]] });
+  return simpan(c, `IPL-${nama}-${namaBulan(bulan)}`.replace(/ /g, '-'));
+}
 
 // 1. Laporan kas & rekap IPL bulanan, dan laporan keuangan tahunan
 /** Bulan pertama dibuka dengan saldo bersih, bukan pindahan bulan sebelumnya. */

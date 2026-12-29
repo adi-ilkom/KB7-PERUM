@@ -1,15 +1,16 @@
-import { html, ikon, rp, tgl, tglHari, namaBulan, namaRumah } from '../lib/util.js?v=20261230-3';
-import { kepala, konfirmasi } from '../lib/ui.js?v=20261230-3';
-import { store, hariIni, bolehKeuangan, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261230-3';
-import { app, kerjakan, tanggalInput, bulanKini } from '../lib/app.js?v=20261230-3';
-import { rekapIpl, tagihanBulan, anggotaPada, rondaAktif, jamRonda } from '../lib/logic.js?v=20261230-3';
-import { rondaTerdekat, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261230-3';
-import { kabarTerdekat } from './tunda-ronda.js?v=20261230-3';
-import { jam } from '../lib/jam.js?v=20261230-3';
-import { sapaanBeranda } from '../lib/sapaan.js?v=20261230-3';
-import { kartuSaldo, kartuTagihan, kartuRonda } from './kartu-kas.js?v=20261230-3';
-import { pitaTransisi, formSaldoBersih } from './saldo-bersih.js?v=20261230-3';
-import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261230-3';
+import { html, ikon, rp, tgl, tglHari, namaBulan, namaRumah } from '../lib/util.js?v=20261230-5';
+import { kepala, konfirmasi } from '../lib/ui.js?v=20261230-5';
+import { store, hariIni, bolehKeuangan, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261230-5';
+import { app, kerjakan, tanggalInput, bulanKini } from '../lib/app.js?v=20261230-5';
+import { kelompokIpl, STATUS_IPL, tagihanBulan, anggotaPada, rondaAktif, jamRonda } from '../lib/logic.js?v=20261230-5';
+import { rondaTerdekat, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261230-5';
+import { kabarTerdekat } from './tunda-ronda.js?v=20261230-5';
+import { jam } from '../lib/jam.js?v=20261230-5';
+import { sapaanBeranda } from '../lib/sapaan.js?v=20261230-5';
+import { kartuSaldo, kartuTagihan, kartuRonda } from './kartu-kas.js?v=20261230-5';
+import { bukaDaftarIpl } from './daftar-ipl.js?v=20261230-5';
+import { pitaTransisi, formSaldoBersih } from './saldo-bersih.js?v=20261230-5';
+import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261230-5';
 
 export const kotakSetoran = (db) => {
   const titip = db.lintas.titip; if (!titip.length || !bolehKeuangan() || !rondaAktif(db)) return '';
@@ -26,7 +27,7 @@ export async function terimaSetoran(b) {
 
 export default {
   render() {
-    const db = store.db, h = hariIni(), b = bulanKini(), s = db.settings, r = rekapIpl(db, b, h);
+    const db = store.db, h = hariIni(), b = bulanKini(), s = db.settings, r = kelompokIpl(db, b, h);
     // Malam ronda yang sedang berjalan atau berikutnya, sama persis dengan tab Jadwal; tidak ada berarti pengurus belum menetapkannya.
     const { tanggal: malam, grup: g, tahap } = rondaTerdekat() || {}, aktif = rondaAktif(db);
     const agenda = db.kegiatan.filter((k) => k.tanggal >= h).sort((x, y) => x.tanggal.localeCompare(y.tanggal)).slice(0, 3);
@@ -39,10 +40,10 @@ export default {
         <h3 class="judul-status">Status Tagihan Bulan Ini <small>${namaBulan(b)}</small></h3><div class="tiga-status">${tagihanBulan(db, b).map(kartuTagihan)}</div></section>
       <section class="zona zona-terpisah" aria-labelledby="zona-b"><h2 class="judul-zona" id="zona-b">Dana Terpisah <small>Bukan Kas Blok C</small></h2>${kartuRonda()}</section>
       <section class="grid gap-3 lg:grid-cols-2 zona">
-        <div class="kartu"><h2>IPL ${namaBulan(b)}</h2><div class="grid grid-cols-3 gap-2 mt-3 text-center">${[['Lunas', r.lunas, 'cap-hijau'], ['Menunggak', r.menunggak, 'cap-merah'], ['Belum bayar', r.belum, '']].map(([l, d, c]) => html`<div class="cap ${c} !block !whitespace-normal py-2"><b class="block text-2xl angka">${d.length}</b>${l}</div>`)}</div><p class="text-[15px] text-slate-600 mt-3">Dari ${r.wajib} rumah wajib IPL. Bayar tanggal ${s.tgl_mulai_bayar}–${s.tgl_jatuh_tempo}. <a href="#/ipl" class="font-semibold text-navy underline underline-offset-4">Lihat matriks IPL</a></p></div>
+        <div class="kartu"><h2>IPL ${namaBulan(b)}</h2><div class="grid grid-cols-3 gap-2 mt-3 text-center">${[['lunas', 'cap-hijau'], ['menunggak', 'cap-merah'], ['belum', '']].map(([k, c]) => html`<button type="button" class="cap ${c} kotak-ipl" data-act="daftarIpl" data-jenis="${k}"><b class="angka">${r[k].length}</b>${STATUS_IPL[k]}<span>Lihat${ikon('chevron-right', 'w-4 h-4')}</span></button>`)}</div><p class="text-[15px] text-slate-600 mt-3">Dari ${r.wajib} rumah wajib IPL. Bayar tanggal ${s.tgl_mulai_bayar}–${s.tgl_jatuh_tempo}. <a href="#/ipl" class="font-semibold text-navy underline underline-offset-4">Lihat matriks IPL</a></p></div>
         ${!aktif ? '' : g ? html`<div class="kartu" id="kartu-ronda"><div class="flex flex-wrap items-center gap-2"><h2>Ronda Terdekat: Group ${g}</h2>${TANDA_TAHAP[tahap]}</div><p class="text-[15px] text-slate-600 mt-1">${tglHari(malam)}, ${jamRonda(db)}</p><p class="mt-2">${anggotaPada(db, malam).map((x, i) => html`${i ? ', ' : ''}${x.is_ketua ? html`<b>${namaRumah(x.nama, x.warga?.no_rumah)} (Ketua)</b>` : namaRumah(x.nama, x.warga?.no_rumah)}`)}</p><a href="#/ronda/${bolehAbsensi() || absensiBuka(malam) ? 'absensi' : 'jadwal'}" class="font-semibold text-navy underline underline-offset-4 inline-block mt-3">${bolehAbsensi() || absensiBuka(malam) ? 'Isi absensi' : 'Lihat jadwal lengkap'}</a></div>` : html`<div class="kartu" id="kartu-ronda"><h2>Ronda Terdekat</h2><p class="mt-2 text-slate-600">Jadwal ronda periode berikutnya belum ditetapkan pengurus.</p><a href="#/ronda/jadwal" class="font-semibold text-navy underline underline-offset-4 inline-block mt-3">Lihat halaman Ronda</a></div>`}
         <div class="kartu ${aktif && 'lg:col-span-2'}"><h2>Agenda Terdekat</h2>${agenda.length ? html`<ul class="mt-2 grid gap-2">${agenda.map((k) => html`<li><b>${k.judul}</b><br><span class="text-[15px] text-slate-600">${tglHari(k.tanggal)}${k.lokasi && `, ${k.lokasi}`}</span></li>`)}</ul>` : html`<p class="text-slate-600 mt-2">Belum ada agenda mendatang.</p>`}</div></section>`;
   },
   setelah() { pantauJam(/^#?\/?(beranda(\/|$)|$)/); },
-  aksi: { laporan: () => pdfLaporanBulanan(store.db, bulanKini(), hariIni()), terima: terimaSetoran, saldoBersih: () => formSaldoBersih() },
+  aksi: { laporan: () => pdfLaporanBulanan(store.db, bulanKini(), hariIni()), terima: terimaSetoran, saldoBersih: () => formSaldoBersih(), daftarIpl: (x) => { bukaDaftarIpl(x.dataset.jenis); } },
 };

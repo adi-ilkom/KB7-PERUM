@@ -1,14 +1,14 @@
-import { alamatNama, html, ikon, rp, tgl, tglHariPendek, capWaktu, namaBulan, rangkumBulan, waktuWIB, bulanDari, tambahBulan } from '../lib/util.js?v=20261230-3';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, dialog } from '../lib/ui.js?v=20261230-3';
-import { store, hariIni, muatTahun, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261230-3';
-import { app, kerjakan, tanggalInput, bulanKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261230-3';
-import { KANTONG, TAGIHAN, JENIS_TAGIHAN, mutasiTahun, mutasiBulan, rekapBulan, tagihanBulan, patokanTagihan, awalCatat, tanggalSaldoBersih, saldo, terkunci, bulanTutup } from '../lib/logic.js?v=20261230-3';
-import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261230-3';
-import { excelRekapan } from '../lib/excel.js?v=20261230-3';
-import { kolomNota, penyimpanNota, lihatNota } from '../lib/nota.js?v=20261230-3';
-import { kartuSaldo, kartuRonda, kartuTagihan } from './kartu-kas.js?v=20261230-3';
-import { wajibSiap, formSaldoBersih, bisaSaldoBersih } from './saldo-bersih.js?v=20261230-3';
-import { bukaKuitansi } from './ipl.js?v=20261230-3';
+import { alamatNama, html, ikon, rp, tgl, tglHariPendek, capWaktu, namaBulan, rangkumBulan, waktuWIB, bulanDari, tambahBulan } from '../lib/util.js?v=20261230-5';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, dialog } from '../lib/ui.js?v=20261230-5';
+import { store, hariIni, muatTahun, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261230-5';
+import { app, kerjakan, tanggalInput, bulanKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261230-5';
+import { KANTONG, TAGIHAN, JENIS_TAGIHAN, mutasiTahun, mutasiBulan, rekapBulan, tagihanBulan, patokanTagihan, awalCatat, tanggalSaldoBersih, saldo, terkunci, bulanTutup } from '../lib/logic.js?v=20261230-5';
+import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261230-5';
+import { excelRekapan } from '../lib/excel.js?v=20261230-5';
+import { kolomNota, penyimpanNota, lihatNota } from '../lib/nota.js?v=20261230-5';
+import { kartuSaldo, kartuRonda, kartuTagihan } from './kartu-kas.js?v=20261230-5';
+import { wajibSiap, formSaldoBersih, bisaSaldoBersih } from './saldo-bersih.js?v=20261230-5';
+import { bukaKuitansi } from './ipl.js?v=20261230-5';
 
 // bulan: saringan mutasi ('' = setahun). pilihan: bulan untuk Tagihan dan Rekapan, selalu satu bulan.
 const v = { tahun: null, bulan: '', pilihan: '' };

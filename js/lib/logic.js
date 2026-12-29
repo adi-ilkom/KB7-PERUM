@@ -1,6 +1,6 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua } from './util.js?v=20261230-3';
-import { akhirDari, cariAkhir } from './lawas.js?v=20261230-3';
+import { rp, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261230-5';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261230-5';
 
 /** Dua dana yang tidak pernah dijumlahkan. Catatan lama berkantong sampah/rukem ikut Kas Blok C (lihat danaDari). */
 export const KANTONG = {
@@ -162,6 +162,32 @@ export function rekapIpl(db, bulan, hariIni) {
   const r = { lunas: [], menunggak: [], belum: [], netral: [] };
   for (const w of db.warga) r[statusIpl(db, w, bulan, hariIni)].push(w);
   return { ...r, wajib: r.lunas.length + r.menunggak.length + r.belum.length };
+}
+
+// ---------- Daftar status IPL di Beranda ----------
+export const STATUS_IPL = { lunas: 'Lunas', menunggak: 'Menunggak', belum: 'Belum bayar' };
+/**
+ * Isi ketiga kotak Beranda. Beda dengan rekapIpl yang hanya melihat satu bulan: rumah yang masih punya tunggakan bulan mana pun
+ * selalu masuk Menunggak, jadi Lunas benar-benar bersih dan Belum bayar hanya soal bulan berjalan.
+ */
+export function kelompokIpl(db, bulan, hariIni) {
+  const r = { lunas: [], menunggak: [], belum: [] };
+  for (const w of db.warga) { const s = tunggakan(db, w, hariIni).length ? 'menunggak' : statusIpl(db, w, bulan, hariIni); if (r[s]) r[s].push(w); }
+  return { ...r, wajib: r.lunas.length + r.menunggak.length + r.belum.length };
+}
+/** 3 -> '3 bulan', 12 -> '1 tahun', 14 -> '1 tahun 2 bulan' */
+export const lamaBulan = (n) => [n >= 12 && `${Math.floor(n / 12)} tahun`, n % 12 > 0 && `${n % 12} bulan`].filter(Boolean).join(' ');
+/** Baris panel dan PDF: { no, no_rumah, nama, ket, nominal }, urut blok dan nomor. Sengaja tanpa No. HP. */
+export function daftarStatusIpl(db, jenis, bulan, hariIni) {
+  return kelompokIpl(db, bulan, hariIni)[jenis].sort(urutRumah).map((w, i) => {
+    let ket, nominal = 0;
+    if (jenis === 'lunas') { let b = bulan; while (sudahLunas(db, w, tambahBulan(b, 1))) b = tambahBulan(b, 1); ket = b === bulan ? `Lunas (${namaBulan(bulan)})` : `Lunas s/d ${bulanPendek(b)}`; }
+    else {
+      const t = jenis === 'belum' ? [bulan] : tunggakan(db, w, hariIni); nominal = jumlahTarif(db, t).total;
+      ket = `${jenis === 'belum' ? `Belum bayar (${namaBulan(bulan)})` : `Menunggak ${lamaBulan(t.length)} (${rangkumBulan(t).replace(/ – /g, '–')})`} • ${rp(nominal)}`;
+    }
+    return { no: i + 1, no_rumah: w.no_rumah, nama: w.nama, ket, nominal };
+  });
 }
 
 // ---------- Buku besar: gabungan IPL + transaksi + kompensasi ronda ----------
