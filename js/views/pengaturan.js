@@ -1,20 +1,20 @@
-import { html, ikon, rp } from '../lib/util.js?v=20261230-12';
-import { kepala, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261230-12';
-import { store, ONLINE, hariIni, muatData, dataLengkap, adalahAdmin } from '../data/store.js?v=20261230-12';
-import { app, kerjakan, bulanKini } from '../lib/app.js?v=20261230-12';
-import { totalGaji, tarifIpl } from '../lib/logic.js?v=20261230-12';
-import { periksaQris } from '../lib/qris.js?v=20261230-12';
-import { kartuAkun, aksiAkun } from './akun.js?v=20261230-12';
-import { formSaldoBersih, bisaSaldoBersih } from './saldo-bersih.js?v=20261230-12';
-import { kartuUji } from './uji.js?v=20261230-12';
-import { kartuKapasitas, cekKapasitas, aksiKapasitas } from './kapasitas.js?v=20261230-12';
-import { kartuBersihNota, cekBersihNota, ubahBersihNota, aksiBersihNota } from './bersih-nota.js?v=20261230-12';
-import { kartuTema, aksiTema } from './tema-warna.js?v=20261230-12';
-import { kartuSapaan, aksiSapaan, ubahSapaan, segarkanPratinjau, sapaanBelumSimpan } from './sapaan-momen.js?v=20261230-12';
-import { kartuRonda, aksiRonda, ubahRonda, rondaBelumSimpan } from './pengaturan-ronda.js?v=20261230-12';
-import { temaDicoba } from '../lib/tema.js?v=20261230-12';
-import { backupExcel } from '../lib/excel.js?v=20261230-12';
-import { backupPenuh } from '../lib/backup.js?v=20261230-12';
+import { html, ikon, rp, tgl } from '../lib/util.js?v=20261230-14';
+import { kepala, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261230-14';
+import { store, ONLINE, hariIni, muatData, dataLengkap, adalahAdmin } from '../data/store.js?v=20261230-14';
+import { app, kerjakan, bulanKini } from '../lib/app.js?v=20261230-14';
+import { totalGaji, tarifIpl, tanggalSaldoBersih } from '../lib/logic.js?v=20261230-14';
+import { periksaQris } from '../lib/qris.js?v=20261230-14';
+import { kartuAkun, aksiAkun } from './akun.js?v=20261230-14';
+import { formSaldoBersih, bisaSaldoBersih } from './saldo-bersih.js?v=20261230-14';
+import { kartuUji } from './uji.js?v=20261230-14';
+import { kartuKapasitas, cekKapasitas, aksiKapasitas } from './kapasitas.js?v=20261230-14';
+import { kartuBersihNota, cekBersihNota, ubahBersihNota, aksiBersihNota } from './bersih-nota.js?v=20261230-14';
+import { kartuTema, aksiTema } from './tema-warna.js?v=20261230-14';
+import { kartuSapaan, aksiSapaan, ubahSapaan, segarkanPratinjau, sapaanBelumSimpan } from './sapaan-momen.js?v=20261230-14';
+import { kartuRonda, aksiRonda, ubahRonda, rondaBelumSimpan } from './pengaturan-ronda.js?v=20261230-14';
+import { temaDicoba } from '../lib/tema.js?v=20261230-14';
+import { backupExcel } from '../lib/excel.js?v=20261230-14';
+import { backupPenuh } from '../lib/backup.js?v=20261230-14';
 
 const blok = (judul, ket, baris, act, label = 'Ubah') => html`<section class="kartu"><div class="flex justify-between items-start gap-3"><h2>${judul}</h2>${act && html`<button class="tombol tombol-garis tombol-kecil" data-act="${act}">${label}</button>`}</div>${ket && html`<p class="text-[15px] text-slate-600 mt-1">${ket}</p>`}${baris && html`<dl class="grid gap-2 mt-3">${baris.map(([k, x]) => html`<div class="flex justify-between gap-4"><dt class="text-slate-600">${k}</dt><dd class="font-semibold text-right break-words min-w-0">${x || html`<span class="text-slate-500 font-normal">Belum diisi</span>`}</dd></div>`)}</dl>`}</section>`;
 const form = (judul, fields, cek) => formulir({ judul, fields, nilai: store.db.settings, simpan: async (n) => { cek?.(n); await kerjakan('simpan_pengaturan', { p: n }, 'Pengaturan tersimpan.'); } });
@@ -25,7 +25,7 @@ export default {
     const db = store.db, s = db.settings, t = tarifIpl(db, bulanKini());
     return html`${kepala('Pengaturan', 'Hanya bisa dibuka oleh Admin.')}<div class="grid gap-3 lg:grid-cols-2 items-start">
       ${blok('Rekening & QRIS', 'Tampil di halaman Info Pembayaran.', [['Bank', s.bank_nama], ['No. rekening', s.bank_rekening], ['Atas nama', s.bank_atas_nama], ['WA Bendahara', s.wa_bendahara], ['QRIS', s.qris_statis && 'Sudah diisi']], 'rekening')}
-      ${blok('Saldo Bersih 10 Januari 2027', 'Angka awal pembukuan. Terkunci setelah ada buku yang ditutup.', [['Kas Blok C', s.saldo_bersih_pada && rp((s.saldo_awal_kas || 0) + (s.saldo_awal_sampah || 0) + (s.saldo_awal_rukem || 0))], ['Kas Ronda', s.saldo_bersih_pada && (db.kompensasi_siap ? 'Lihat di Keuangan' : rp(s.saldo_awal_ronda))]], bisaSaldoBersih() && 'saldo', s.saldo_bersih_pada ? 'Ubah' : 'Isi')}
+      ${blok(`Saldo Bersih ${tgl(tanggalSaldoBersih(db))}`, 'Saldo awal Januari 2027. Terkunci setelah ada buku yang ditutup.', [['Kas Blok C', s.saldo_bersih_pada && rp((s.saldo_awal_kas || 0) + (s.saldo_awal_sampah || 0) + (s.saldo_awal_rukem || 0))], ['Kas Ronda', s.saldo_bersih_pada && (db.kompensasi_siap ? 'Lihat di Keuangan' : rp(s.saldo_awal_ronda))]], bisaSaldoBersih() && 'saldo', s.saldo_bersih_pada ? 'Ubah' : 'Isi')}
       ${blok('PIN Warga', 'Satu PIN bersama untuk semua warga. Mengganti PIN mengeluarkan semua warga yang sedang masuk.', [['Status', db.pin_bawaan ? html`<span class="text-red-700">Masih bawaan, segera ganti</span>` : 'Sudah diganti']], 'pin', 'Ganti PIN')}
       <section class="kartu"><h2>Backup Data</h2><p class="text-[15px] text-slate-600 mt-1">Satu file Excel berisi warga, transaksi, IPL, ronda, dan kegiatan. Berisi data pribadi, simpan di tempat aman.</p><button class="tombol tombol-hijau mt-3" data-act="backup">${ikon('file-spreadsheet')}Backup Data ke Excel (.xlsx)</button>${adalahAdmin() && html`<p class="text-[15px] text-slate-600 mt-4">Backup Penuh menyimpan seluruh isi database untuk pemulihan bila Supabase hilang, tanpa PIN dan password.</p><button class="tombol tombol-garis mt-3" data-act="backupPenuh">${ikon('database-backup')}Backup Penuh (JSON)</button>`}</section>
       ${blok('Aturan Nominal', 'Perubahan hanya berlaku untuk transaksi baru. Riwayat lama tidak berubah.', [['IPL per bulan', html`${rp(t.total)}<a class="tautan block text-sm" href="#/ipl">Ubah di Rincian IPL</a>`], ['Patokan Sampah / Rukem', `${rp(t.sampah)} / ${rp(t.rukem)} per rumah`], ['Masa bayar', `Tanggal ${s.tgl_mulai_bayar}–${s.tgl_jatuh_tempo}`], ['Patokan Keamanan', `${s.jumlah_petugas} × ${rp(s.gaji_per_orang)} = ${rp(totalGaji(s))}`]], 'nominal')}

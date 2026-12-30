@@ -1,9 +1,9 @@
-import { html, ikon, nomorWA } from '../lib/util.js?v=20261230-12';
-import { kepala, kosong, formulir, konfirmasi } from '../lib/ui.js?v=20261230-12';
-import { store, adalahAdmin } from '../data/store.js?v=20261230-12';
-import { kerjakan } from '../lib/app.js?v=20261230-12';
-import { KERANGKA, kelompokkan, rapiHp, tampilHp, rapiAlamat } from '../lib/struktur.js?v=20261230-12';
-import { pasangKontak, pasangSaranWarga } from '../lib/kontak.js?v=20261230-12';
+import { html, ikon, nomorWA } from '../lib/util.js?v=20261230-14';
+import { kepala, kosong, formulir, konfirmasi } from '../lib/ui.js?v=20261230-14';
+import { store, adalahAdmin } from '../data/store.js?v=20261230-14';
+import { kerjakan } from '../lib/app.js?v=20261230-14';
+import { KERANGKA, kelompokkan, rapiHp, tampilHp, rapiAlamat } from '../lib/struktur.js?v=20261230-14';
+import { pasangKontak, pasangSaranWarga } from '../lib/kontak.js?v=20261230-14';
 
 // Bagian `struktur` dikirim server setelah migrasi-struktur-pengurus.sql dijalankan.
 const siap = () => !!store.db.struktur, data = () => store.db.struktur || [];

@@ -1,15 +1,15 @@
-import { alamatNama, html, ikon, rp, tgl, tglPendek, tglHariPendek, capWaktu, namaBulan, rangkumBulan, waktuWIB, bulanDari, tambahBulan } from '../lib/util.js?v=20261230-12';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, dialog } from '../lib/ui.js?v=20261230-12';
-import { store, hariIni, muatTahun, bolehKeuangan, bolehKasRonda, kompensasiSiap, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261230-12';
-import { app, kerjakan, tanggalInput, tanggalRonda, awalRonda, bulanKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261230-12';
-import { KANTONG, TAGIHAN, JENIS_TAGIHAN, mutasiTahun, mutasiBulan, rekapBulan, tagihanBulan, patokanTagihan, awalCatat, tanggalSaldoBersih, saldo, terkunci, bulanTutup } from '../lib/logic.js?v=20261230-12';
-import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261230-12';
-import { excelRekapan } from '../lib/excel.js?v=20261230-12';
-import { kolomNota, penyimpanNota, lihatNota } from '../lib/nota.js?v=20261230-12';
-import { kartuSaldo, kartuRonda, kartuTagihan } from './kartu-kas.js?v=20261230-12';
-import { wajibSiap, formSaldoBersih, bisaSaldoBersih } from './saldo-bersih.js?v=20261230-12';
-import { aksiSusulan, bolehSusulan, bisaBatalSusulan } from './susulan.js?v=20261230-12';
-import { bukaKuitansi } from './ipl.js?v=20261230-12';
+import { alamatNama, html, ikon, rp, tgl, tglPendek, tglHariPendek, capWaktu, namaBulan, rangkumBulan, waktuWIB, bulanDari, tambahBulan } from '../lib/util.js?v=20261230-14';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, dialog } from '../lib/ui.js?v=20261230-14';
+import { store, hariIni, muatTahun, bolehKeuangan, bolehKasRonda, kompensasiSiap, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261230-14';
+import { app, kerjakan, tanggalInput, tanggalRonda, awalRonda, bulanKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261230-14';
+import { KANTONG, TAGIHAN, JENIS_TAGIHAN, mutasiTahun, mutasiBulan, rekapBulan, tagihanBulan, patokanTagihan, awalCatat, tanggalSaldoBersih, labelSaldoAwal, saldo, terkunci, bulanTutup } from '../lib/logic.js?v=20261230-14';
+import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261230-14';
+import { excelRekapan } from '../lib/excel.js?v=20261230-14';
+import { kolomNota, penyimpanNota, lihatNota } from '../lib/nota.js?v=20261230-14';
+import { kartuSaldo, kartuRonda, kartuTagihan } from './kartu-kas.js?v=20261230-14';
+import { wajibSiap, formSaldoBersih, bisaSaldoBersih } from './saldo-bersih.js?v=20261230-14';
+import { aksiSusulan, bolehSusulan, bisaBatalSusulan } from './susulan.js?v=20261230-14';
+import { bukaKuitansi } from './ipl.js?v=20261230-14';
 
 // bulan: saringan mutasi ('' = setahun). pilihan: bulan untuk Tagihan dan Rekapan, selalu satu bulan.
 // Tahun Kas Ronda dipilih terpisah karena sudah berjalan sejak Desember 2026.
@@ -49,7 +49,7 @@ function mutasi(dana) {
       <div class="baris-saldo"><div class="flex-1 min-w-0"><p>Saldo akhir</p></div><b class="angka whitespace-nowrap">${rp(m.akhir)}</b></div>
       ${kas && m.ipl.daftar.length > 0 && html`<button type="button" class="mutasi-baris mutasi-ipl" data-act="rincianIpl" data-bulan="${b}"><div class="flex-1 min-w-0"><p class="mutasi-ket">Total IPL Masuk ${judulBulan(b)} (${m.ipl.rumah} rumah)</p><span class="ketuk">Ketuk untuk lihat nama warga${ikon('chevron-right', 'w-5 h-5')}</span></div><div class="mutasi-uang"><b class="angka text-hijau">+${rp(m.ipl.jumlah)}</b></div></button>`}
       ${m.baris.length ? [...m.baris].reverse().map(barisMutasi) : !(kas && m.ipl.daftar.length) && html`<p class="text-slate-600">Belum ada uang masuk atau keluar.</p>`}
-      <div class="baris-saldo"><div class="flex-1 min-w-0"><p>${pertama ? `Saldo bersih ${tgl(tanggalSaldoBersih(db))}` : 'Saldo awal bulan'}</p></div><b class="angka whitespace-nowrap">${rp(m.awal)}</b></div></div></section>`; }) : kosong('receipt-text', 'Belum ada catatan')}`;
+      <div class="baris-saldo"><div class="flex-1 min-w-0"><p>Saldo awal bulan${pertama && ` (Saldo Bersih ${tgl(tanggalSaldoBersih(db))})`}</p></div><b class="angka whitespace-nowrap">${rp(m.awal)}</b></div></div></section>`; }) : kosong('receipt-text', 'Belum ada catatan')}`;
 }
 function dialogIpl(b) {
   const m = mutasiBulan(store.db, b, 'kas').ipl;
@@ -82,7 +82,7 @@ const rinci = (e) => uang(html`${e.ket}<small>${tglHariPendek(e.tanggal)}${e.pen
 function rekapan() {
   const db = store.db, tunggu = perluTahun(tahun()); if (tunggu) return html`${pilihSatuBulan()}${tunggu}`;
   const b = bulan(), r = rekapBulan(db, b), tutup = db.tutup_buku.find((x) => x.bulan === b), sudah = bulanTutup(db), ujung = sudah[sudah.length - 1]; let giliran = db.settings.periode_mulai; while (sudah.includes(giliran)) giliran = tambahBulan(giliran, 1);
-  const awal = b === db.settings.periode_mulai ? `Saldo Bersih ${tgl(tanggalSaldoBersih(db))}` : 'Saldo Awal Bulan';
+  const awal = labelSaldoAwal(db, b);
   return html`${pilihSatuBulan()}<div class="grid gap-3 lg:grid-cols-2 items-start"><section class="kartu rekap"><h2>Kas Blok C, ${namaBulan(b)}</h2>${uang(awal, r.awal, 'pokok')}
       <h3>Pemasukan</h3>${uang(`IPL masuk (${r.ipl.rumah} rumah)`, r.ipl.jumlah)}${r.lain.map(rinci)}${uang('Total Pemasukan', r.masuk, 'jumlah')}
       <h3>Pengeluaran</h3>${r.tagihan.map((t) => html`${uang(html`${t.nama}${!t.daftar.length && html`<small>${t.bayar ? t.bayar.sebelum_pembukuan ? 'Selesai sebelum pembukuan portal' : `Dibayar ${tglHariPendek(t.bayar.tanggal)}` : 'Belum Dibayar'}</small>`}`, t.jumlah)}${t.daftar.map(rinci)}`)}
@@ -125,7 +125,7 @@ export default {
     const catat = (dana) => boleh(dana) && html`<button class="tombol tombol-hijau" data-act="masuk" data-dana="${dana}">${ikon('plus')}Pemasukan</button><button class="tombol tombol-utama" data-act="pengeluaran" data-dana="${dana}">${ikon('minus')}Pengeluaran</button>`;
     const aksi = sub === 'kas' ? catat('kas') : sub === 'ronda' ? catat('ronda') : sub === 'rekapan' ? html`<button class="tombol tombol-garis" data-act="laporan" data-bulan="${bulan()}">${ikon('file-down')}PDF</button><button class="tombol tombol-garis" data-act="excel">${ikon('file-spreadsheet')}Excel</button><button class="tombol tombol-garis" data-act="laporan">${ikon('file-down')}PDF Tahun ${tahun()}</button>` : '';
     return html`${kepala('Keuangan', { kas: 'Uang masuk dan keluar Kas Blok C.', ronda: 'Uang kompensasi ronda, terpisah dari Kas Blok C.', rekapan: 'Ringkasan akhir bulan.' }[sub] || 'Tagihan rutin Blok C setiap bulan.', aksi)}
-      ${subTab('keuangan', jenis ? 'tagihan' : sub, [['kas', 'Blok C'], ['tagihan', 'Tagihan'], ['ronda', 'Kas Ronda'], ['rekapan', 'Rekapan']])}${jenis ? rincianTagihan(jenis) : sub === 'kas' ? html`<div class="saldo-diam mb-3">${kartuSaldo()}</div>${bisaSaldoBersih() && html`<button type="button" class="tautan-nota mb-2" data-act="saldoBersih">Isi atau ubah Saldo Bersih 10 Januari</button>`}${mutasi('kas')}` : sub === 'ronda' ? html`<div class="saldo-diam mb-3">${kartuRonda()}</div>${bolehSusulan() && html`<button class="tombol tombol-garis mb-3" data-act="daftarSusulan">${ikon('hand-coins')}Catat Kompensasi Susulan</button>`}${mutasi('ronda')}` : sub === 'tagihan' ? tagihan() : rekapan()}`;
+      ${subTab('keuangan', jenis ? 'tagihan' : sub, [['kas', 'Blok C'], ['tagihan', 'Tagihan'], ['ronda', 'Kas Ronda'], ['rekapan', 'Rekapan']])}${jenis ? rincianTagihan(jenis) : sub === 'kas' ? html`<div class="saldo-diam mb-3">${kartuSaldo()}</div>${bisaSaldoBersih() && html`<button type="button" class="tautan-nota mb-2" data-act="saldoBersih">Isi atau ubah Saldo Bersih ${tgl(tanggalSaldoBersih(store.db))}</button>`}${mutasi('kas')}` : sub === 'ronda' ? html`<div class="saldo-diam mb-3">${kartuRonda()}</div>${bolehSusulan() && html`<button class="tombol tombol-garis mb-3" data-act="daftarSusulan">${ikon('hand-coins')}Catat Kompensasi Susulan</button>`}${mutasi('ronda')}` : sub === 'tagihan' ? tagihan() : rekapan()}`;
   },
   ubah: { tahunRonda(x) { Object.assign(v, { tahunRonda: x, bulan: '' }); app.gambar(); }, tahun(x) { Object.assign(v, { tahun: x, bulan: '', pilihan: '' }); app.gambar(); }, bulan(x) { v.bulan = x; app.gambar(); }, pilihan(x) { v.pilihan = x; app.gambar(); } },
   aksi: { ...aksiSusulan,

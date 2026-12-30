@@ -1,16 +1,16 @@
-import { html, ikon, rp, tgl, tglHari, namaBulan, namaRumah } from '../lib/util.js?v=20261230-12';
-import { kepala, konfirmasi } from '../lib/ui.js?v=20261230-12';
-import { store, hariIni, bolehKasRonda, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261230-12';
-import { app, kerjakan, tanggalRonda, bulanKini } from '../lib/app.js?v=20261230-12';
-import { kelompokIpl, STATUS_IPL, tagihanBulan, anggotaPada, rondaAktif, jamRonda } from '../lib/logic.js?v=20261230-12';
-import { rondaTerdekat, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261230-12';
-import { kabarTerdekat } from './tunda-ronda.js?v=20261230-12';
-import { jam } from '../lib/jam.js?v=20261230-12';
-import { sapaanBeranda } from '../lib/sapaan.js?v=20261230-12';
-import { kartuSaldo, kartuTagihan, kartuRonda } from './kartu-kas.js?v=20261230-12';
-import { bukaDaftarIpl } from './daftar-ipl.js?v=20261230-12';
-import { pitaTransisi, formSaldoBersih } from './saldo-bersih.js?v=20261230-12';
-import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261230-12';
+import { html, ikon, rp, tgl, tglHari, namaBulan, namaRumah } from '../lib/util.js?v=20261230-14';
+import { kepala, konfirmasi } from '../lib/ui.js?v=20261230-14';
+import { store, hariIni, bolehKasRonda, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261230-14';
+import { app, kerjakan, tanggalRonda, bulanKini } from '../lib/app.js?v=20261230-14';
+import { kelompokIpl, STATUS_IPL, tagihanBulan, anggotaPada, rondaAktif, jamRonda } from '../lib/logic.js?v=20261230-14';
+import { rondaTerdekat, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261230-14';
+import { kabarTerdekat } from './tunda-ronda.js?v=20261230-14';
+import { jam } from '../lib/jam.js?v=20261230-14';
+import { sapaanBeranda } from '../lib/sapaan.js?v=20261230-14';
+import { kartuSaldo, kartuTagihan, kartuRonda } from './kartu-kas.js?v=20261230-14';
+import { bukaDaftarIpl } from './daftar-ipl.js?v=20261230-14';
+import { pengingatSaldoBersih, formSaldoBersih } from './saldo-bersih.js?v=20261230-14';
+import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261230-14';
 
 export const kotakSetoran = (db) => {
   const titip = db.lintas.titip; if (!titip.length || !bolehKasRonda() || !rondaAktif(db)) return '';
@@ -35,7 +35,7 @@ export default {
       ${kabarTerdekat()}
       ${store.db.pin_bawaan ? html`<div class="siaga mb-4 flex flex-wrap items-center gap-3 justify-between"><span><b>PIN Warga masih bawaan (123456).</b> Ganti sebelum portal dibagikan ke warga.</span><a href="#/pengaturan" class="tombol tombol-garis tombol-kecil">Ganti PIN</a></div>` : ''}
       ${kotakSetoran(db)}
-      ${pitaTransisi()}
+      ${pengingatSaldoBersih()}
       <section class="zona" aria-labelledby="zona-a"><h2 class="judul-zona" id="zona-a">Keuangan Blok C</h2>${kartuSaldo()}
         <h3 class="judul-status">Status Tagihan Bulan Ini <small>${namaBulan(b)}</small></h3><div class="tiga-status">${tagihanBulan(db, b).map(kartuTagihan)}</div></section>
       <section class="zona zona-terpisah" aria-labelledby="zona-b"><h2 class="judul-zona" id="zona-b">Dana Terpisah <small>Bukan Kas Blok C</small></h2>${kartuRonda()}</section>

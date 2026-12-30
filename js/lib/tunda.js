@@ -1,8 +1,8 @@
 // Pengumuman penundaan ronda: teks WhatsApp dan kartu PNG. Kartunya dilukis langsung di kanvas, tanpa layanan luar.
-import { tgl, tglHari, namaRumah } from './util.js?v=20261230-12';
-import { liburPada, penggantiLibur, sebabLibur, anggotaPada, malamHari, mundurTeks, hariPada, jamRonda } from './logic.js?v=20261230-12';
-import { muatAset } from './poster.js?v=20261230-12';
-import { kotakBulat } from './lawas.js?v=20261230-12';
+import { tgl, tglHari, namaRumah } from './util.js?v=20261230-14';
+import { liburPada, penggantiLibur, sebabLibur, anggotaPada, malamHari, mundurTeks, hariPada, jamRonda } from './logic.js?v=20261230-14';
+import { muatAset } from './poster.js?v=20261230-14';
+import { kotakBulat } from './lawas.js?v=20261230-14';
 
 const JUDUL = 'PEMBERITAHUAN PENYESUAIAN JADWAL RONDA', TEMPAT = 'Perumahan Kutabumi 7 Astina Blok C';
 export const berkasKartu = (tanggal) => `Pengumuman-Ronda-Ditiadakan-${tanggal}.png`;

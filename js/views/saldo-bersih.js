@@ -1,21 +1,20 @@
-// Form sekali isi untuk mulai bersih 10 Januari 2027: saldo bersih, tagihan Januari otomatis lunas, dan centang warga yang sudah bayar IPL.
-import { html, ikon, rp, tgl, angka, namaBulan, bulanPendek, tambahBulan, bulanDari, labelAlamat } from '../lib/util.js?v=20261230-12';
-import { dialog, kolom, konfirmasi } from '../lib/ui.js?v=20261230-12';
-import { store, hariIni, muatTahun, kasSiap, bolehSaldoBersih } from '../data/store.js?v=20261230-12';
-import { kerjakan, batasDepan } from '../lib/app.js?v=20261230-12';
-import { tanggalSaldoBersih, bulanTutup, bukuBesar, jepitMulai, iplDari, ketIpl, saldo, PENUH_MULAI } from '../lib/logic.js?v=20261230-12';
+// Form sekali isi untuk Saldo Bersih 31 Desember 2026: saldo pembuka Januari 2027 dan centang warga yang sudah bayar IPL di muka.
+import { html, rp, tgl, angka, namaBulan, bulanPendek, tambahBulan, bulanDari, labelAlamat } from '../lib/util.js?v=20261230-14';
+import { dialog, kolom, konfirmasi } from '../lib/ui.js?v=20261230-14';
+import { store, muatTahun, kasSiap, bolehSaldoBersih } from '../data/store.js?v=20261230-14';
+import { kerjakan, batasDepan } from '../lib/app.js?v=20261230-14';
+import { tanggalSaldoBersih, awalCatat, bulanTutup, bukuBesar, jepitMulai, iplDari, ketIpl, saldo } from '../lib/logic.js?v=20261230-14';
 
 export const wajibSiap = () => { if (!kasSiap()) throw new Error('Database belum diperbarui untuk fitur ini. Jalankan migrasi-kas-tunggal.sql di SQL Editor Supabase.'); };
 export const sudahSaldoBersih = () => !!store.db.settings.saldo_bersih_pada;
 export const bisaSaldoBersih = () => bolehSaldoBersih() && !bulanTutup(store.db).length;
-/** Info Januari di Beranda; hilang sendiri mulai 1 Februari 2027. */
-export const pitaTransisi = () => {
-  const h = hariIni(), ingat = bisaSaldoBersih() && !sudahSaldoBersih() && h >= tanggalSaldoBersih(store.db);
-  return html`${h < PENUH_MULAI && html`<p class="catatan mb-4 flex items-center gap-2">${ikon('info')}Pembukuan IPL penuh dimulai Februari 2027.</p>`}${ingat && html`<div class="siaga mb-4 flex flex-wrap items-center gap-3 justify-between"><span><b>Saldo Bersih ${tgl(tanggalSaldoBersih(store.db))} belum diisi.</b> Isi supaya Saldo Kas Blok C mulai dari angka yang benar.</span><button class="tombol tombol-utama tombol-kecil" data-act="saldoBersih">Isi sekarang</button></div>`}`;
-};
-/** Kas Ronda sudah berjalan sebelum 10 Januari, jadi yang diisi adalah saldonya per tanggal itu; server menghitung selisihnya. */
+/** Pengingat di Beranda untuk Admin dan Bendahara, sampai Saldo Bersih diisi. */
+export const pengingatSaldoBersih = () => bisaSaldoBersih() && !sudahSaldoBersih() && html`<div class="siaga mb-4 flex flex-wrap items-center gap-3 justify-between"><span><b>Saldo Bersih ${tgl(tanggalSaldoBersih(store.db))} belum diisi.</b> Isi supaya Saldo Kas Blok C mulai dari angka yang benar.</span><button class="tombol tombol-utama tombol-kecil" data-act="saldoBersih">Isi sekarang</button></div>`;
+/** Kas Ronda sudah berjalan sejak 27 Desember 2026, jadi yang diisi adalah saldonya per tanggal itu; server menghitung selisihnya. */
 const rondaSaatItu = (db, t0) => db.kompensasi_siap ? saldo(db, 'ronda', t0) : db.settings.saldo_awal_ronda;
 export async function formSaldoBersih() {
+  // Selama patokannya masih 10 Januari, server ikut melunasi tagihan Januari, jadi form ditahan sampai migrasinya dijalankan.
+  if (kasSiap() && bulanDari(tanggalSaldoBersih(store.db)) >= store.db.settings.periode_mulai) throw new Error('Database belum diperbarui untuk Saldo Bersih 31 Desember 2026. Jalankan migrasi-mulai-januari.sql di SQL Editor Supabase.');
   if (store.db.kompensasi_siap) await muatTahun(tanggalSaldoBersih(store.db).slice(0, 4));
   wajibSiap(); const db = store.db, t0 = tanggalSaldoBersih(db), awal = db.settings.periode_mulai, isi = sudahSaldoBersih();
   if (!bisaSaldoBersih()) throw new Error('Saldo Bersih terkunci karena sudah ada buku yang ditutup.');
@@ -27,9 +26,9 @@ export async function formSaldoBersih() {
   }).filter((x) => x.bulan[0] === awal); // Warga yang baru wajib IPL sesudah Januari tidak perlu dicentang.
   const rupiah = (nama, label, n) => kolom({ nama, label, tipe: 'rupiah', wajib: 1 }, n);
   const hitung = (d) => { d.querySelector('[data-jumlah]').textContent = `${d.querySelectorAll('[name=lunas]:checked').length} dari ${daftar.length} rumah dicentang`; for (const x of d.querySelectorAll('.sb-baris')) x.querySelector('select').hidden = !x.querySelector('input').checked; };
-  const d = dialog({ judul: `Saldo Bersih ${tgl(t0)}`, isi: html`<p class="catatan mb-4">Isi saldo bersih setelah semua urusan Januari diselesaikan. Keamanan, Sampah, dan Rukem ${namaBulan(awal)} otomatis ditandai Lunas ✓.</p>
+  const d = dialog({ judul: `Saldo Bersih ${tgl(t0)}`, isi: html`<p class="catatan mb-4">Isi saldo per ${tgl(t0)}. Angka ini menjadi saldo awal ${namaBulan(awal)}. Uang masuk, uang keluar, dan tagihan mulai ${tgl(awalCatat(db))} dicatat seperti biasa.</p>
       <div class="form-grid">${rupiah('kas', 'Saldo Kas Blok C', isi ? saldo({ ...db, lintas: null, buku: [] }, 'kas') : '')}${rupiah('ronda', `Kas Ronda per ${tgl(t0)} (isi 0 bila tidak ada)`, isi || db.kompensasi_siap ? Math.max(0, rondaSaatItu(db, t0)) : 0)}</div>${db.kompensasi_siap && html`<p class="bantuan">Kas Ronda terisi dari catatan yang sudah ada sampai ${tgl(t0)}. Ubah hanya bila uang yang dipegang berbeda. Catatan itu tidak terhitung dua kali.</p>`}
-      <h3 class="font-bold text-navy mt-5">Warga yang sudah bayar IPL sebelum ${tgl(t0)}</h3><p class="bantuan">Yang dicentang langsung hijau di menu IPL tanpa menambah saldo. Bila sudah bayar beberapa bulan, ganti pilihan bulannya.</p>
+      <h3 class="font-bold text-navy mt-5">Warga yang sudah bayar IPL ${namaBulan(awal)} sampai ${tgl(t0)}</h3><p class="bantuan">Centang hanya bila uangnya sudah termasuk saldo di atas. Yang dicentang langsung hijau di menu IPL tanpa menambah saldo. Bila sudah bayar beberapa bulan, ganti pilihan bulannya.</p>
       <div class="flex flex-wrap items-center justify-between gap-2 mt-3"><b data-jumlah aria-live="polite"></b><button type="button" class="tombol tombol-garis tombol-kecil" data-act="semua">Centang semua</button></div>
       <input type="search" class="isian mt-2" placeholder="Cari nama atau alamat" aria-label="Cari warga" data-cari-sb autocomplete="off">
       <div class="sb-daftar">${daftar.map(({ w, bulan, lunas, dicatat }) => html`<div class="sb-baris" data-id="${w.id}" data-teks="${`${w.nama} ${w.no_rumah || ''}`.toLowerCase()}"><label><input type="checkbox" name="lunas" ${lunas.length > 0 && html`checked`} ${dicatat && html`disabled`}><span><b>${w.nama}</b><small>${dicatat ? 'Sudah dicatat lewat menu IPL' : labelAlamat(w.no_rumah)}</small></span></label><select class="isian isian-kecil" aria-label="Lunas sampai bulan untuk ${w.nama}">${bulan.map((b) => html`<option value="${b}" ${b === lunas[lunas.length - 1] && html`selected`}>s/d ${bulanPendek(b)}</option>`)}</select></div>`)}</div><p class="galat" role="alert" hidden></p>`,

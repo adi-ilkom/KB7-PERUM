@@ -1,9 +1,9 @@
 // Ekspor PDF resmi di sisi klien: kop surat, tabel, blok tanda tangan.
-import { muat } from './cdn.js?v=20261230-12';
-import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah, capWaktu, kini } from './util.js?v=20261230-12';
-import { STATUS_RONDA, ringkasTahun, mutasiTahun, rekapBulan, rekapIpl, iplDari, ketIpl, tanggalSaldoBersih, petugasMalam, malamRonda, rekapMalam, aturanKompensasi, grupPada, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, malamJadwal, liburPada, sebabLibur, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl, malamHari, kapanRonda, jamRonda, daftarStatusIpl } from './logic.js?v=20261230-12';
-import { barisBagi, pencatat } from './laporan-ronda.js?v=20261230-12';
-import { akhirDari } from './lawas.js?v=20261230-12';
+import { muat } from './cdn.js?v=20261230-14';
+import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah, capWaktu, kini } from './util.js?v=20261230-14';
+import { STATUS_RONDA, ringkasTahun, mutasiTahun, rekapBulan, rekapIpl, iplDari, ketIpl, tanggalSaldoBersih, labelSaldoAwal, petugasMalam, malamRonda, rekapMalam, aturanKompensasi, grupPada, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, malamJadwal, liburPada, sebabLibur, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl, malamHari, kapanRonda, jamRonda, daftarStatusIpl } from './logic.js?v=20261230-14';
+import { barisBagi, pencatat } from './laporan-ronda.js?v=20261230-14';
+import { akhirDari } from './lawas.js?v=20261230-14';
 
 const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
 const KREDIT = 'Dicetak dari blokc.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';
@@ -80,13 +80,11 @@ export async function pdfStatusIpl(db, jenis, bulan, hariIni) {
 }
 
 // 1. Laporan kas & rekap IPL bulanan, dan laporan keuangan tahunan
-/** Bulan pertama dibuka dengan saldo bersih, bukan pindahan bulan sebelumnya. */
-const labelAwal = (db, bulan) => bulan === db.settings.periode_mulai ? `Saldo Bersih ${tgl(tanggalSaldoBersih(db))}` : 'Saldo Awal Bulan';
 export async function pdfLaporanBulanan(db, bulan, hariIni) {
   const c = await dokumen(db), r = rekapBulan(db, bulan), tanggal = bulan < bulanDari(hariIni) ? akhirBulan(bulan) : hariIni;
   judul(c, 'LAPORAN KAS & REKAP IPL BULANAN', `Periode ${namaBulan(bulan)} — ${terkunci(db, bulan) ? 'Buku sudah ditutup' : `Buku masih terbuka, posisi per ${tgl(tanggal)}`}`);
   const ka = (n) => ({ content: rp(n), styles: { halign: 'right' } }), tebal = (teks, n) => [{ content: teks, colSpan: 3, styles: { fontStyle: 'bold', textColor: NAVY, fillColor: [238, 243, 251] } }, { content: rp(n), styles: { halign: 'right', fontStyle: 'bold', textColor: NAVY, fillColor: [238, 243, 251] } }];
-  const lebar = { 0: { cellWidth: 26 }, 2: { cellWidth: 40 }, 3: { cellWidth: 32, halign: 'right' } }, baris = (e) => [tglPendek(e.tanggal), e.ket, e.penerima || '-', rp(e.jumlah)], kepala = ['Tanggal', 'Keterangan', 'Diserahkan ke', 'Jumlah'], awal = labelAwal(db, bulan);
+  const lebar = { 0: { cellWidth: 26 }, 2: { cellWidth: 40 }, 3: { cellWidth: 32, halign: 'right' } }, baris = (e) => [tglPendek(e.tanggal), e.ket, e.penerima || '-', rp(e.jumlah)], kepala = ['Tanggal', 'Keterangan', 'Diserahkan ke', 'Jumlah'], awal = labelSaldoAwal(db, bulan);
   tabel(c, 'A. Rekapan Kas Blok C', ['Keterangan', 'Jumlah'], [[awal, rp(r.awal)], [`IPL masuk (${r.ipl.rumah} rumah)`, rp(r.ipl.jumlah)], ['Pemasukan lain', rp(r.masuk - r.ipl.jumlah)], ...r.tagihan.map((t) => [`Bayar ${t.nama}${t.daftar.length ? '' : t.bayar ? ' (sudah lunas)' : ' (belum dibayar)'}`, t.jumlah ? `- ${rp(t.jumlah)}` : rp(0)]), ['Pengeluaran operasional', r.operasional.length ? `- ${rp(r.operasional.reduce((a, e) => a + e.jumlah, 0))}` : rp(0)]],
     { columnStyles: { 1: { halign: 'right', cellWidth: 42 } }, foot: [['Saldo Akhir Bulan', ka(r.akhir)]] });
   const keluar = [...r.tagihan.flatMap((t) => t.daftar), ...r.operasional];
@@ -103,7 +101,7 @@ export async function pdfLaporanBulanan(db, bulan, hariIni) {
 export async function pdfLaporanTahunan(db, tahun, hariIni) {
   const c = await dokumen(db), th = String(tahun), r = ringkasTahun(db, th).kantong, berjalan = th >= hariIni.slice(0, 4), tanggal = berjalan ? hariIni : `${th}-12-31`;
   judul(c, 'LAPORAN KEUANGAN TAHUNAN', `Tahun ${th} — ${berjalan ? `posisi per ${tgl(tanggal)}` : `1 Januari s/d 31 Desember ${th}`}`);
-  const ka = (n) => ({ content: rp(n), styles: { halign: 'right' } }), awalKas = th === db.settings.periode_mulai.slice(0, 4) ? `Saldo Bersih ${tgl(tanggalSaldoBersih(db))}` : `Saldo Awal Tahun ${th} (Pindahan dari ${th - 1})`, akhir = `Saldo Akhir Tahun ${th}`;
+  const ka = (n) => ({ content: rp(n), styles: { halign: 'right' } }), awalKas = th === db.settings.periode_mulai.slice(0, 4) ? `Saldo Awal Tahun ${th} (Saldo Bersih ${tgl(tanggalSaldoBersih(db))})` : `Saldo Awal Tahun ${th} (Pindahan dari ${th - 1})`, akhir = `Saldo Akhir Tahun ${th}`;
   const tebal = (teks, kolom, n) => [{ content: teks, colSpan: kolom, styles: { fontStyle: 'bold', textColor: NAVY, fillColor: [238, 243, 251] } }, { content: rp(n), styles: { halign: 'right', fontStyle: 'bold', textColor: NAVY, fillColor: [238, 243, 251] } }];
   // Kas Blok C dan Kas Ronda dicetak sendiri-sendiri dan tidak pernah dijumlahkan.
   [['kas', 'Kas Blok C', 'A', 'B'], ['ronda', 'Kas Ronda (terpisah)', 'C', 'D']].forEach(([dana, nama, h1, h2]) => {

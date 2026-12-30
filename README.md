@@ -45,7 +45,7 @@ Akun contoh ini tidak ada di mode online.
    Alamat yang sama juga ada di `index.html` dan `.github/workflows/keep-alive.yml`; lihat langkah 6 di bagian 6.
 
    Kunci ini memang aman terlihat publik. **Jangan pernah** memakai kunci `service_role` / `secret`.
-6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun pengurus, isi nama pejabat dan rekening. Saldo awal diisi lewat form **Saldo Bersih 10 Januari** di Beranda atau Keuangan. Warga belum bisa masuk selama PIN masih bawaan.
+6. Masuk sebagai `admin`, lalu di **Pengaturan**: ganti PIN Warga, buat akun pengurus, isi nama pejabat dan rekening. Saldo awal diisi lewat form **Saldo Bersih 31 Desember 2026** di Beranda atau Keuangan. Warga belum bisa masuk selama PIN masih bawaan.
 7. Di **Data Warga**, klik **Download Template Excel**. Nama 67 anggota ronda sudah terisi di dalamnya; lengkapi kolom **Blok** (mis. `C1`) dan **Nomor Rumah** (mis. `11`) bila sudah diketahui (boleh kosong dulu), lalu **Impor**. Alamat tampil seragam sebagai `Blok C1 No. 11`. Anggota ronda yang namanya sama tertaut otomatis; group ronda hanya diatur di **Menu Ronda**.
 
 Akun utama `bendahara` dan `rt` dibuat lewat SQL Editor dengan perintah yang sama, peran `'bendahara'` atau `'rt'`.
@@ -139,15 +139,15 @@ SQL hasil restore menolak berjalan di database yang sudah punya catatan lain, su
 ## Aturan yang perlu diketahui pengurus
 
 - **Tutup buku** mengunci berdasarkan tanggal uang dicatat. Tunggakan Januari tetap bisa dibayar di Maret dan masuk ke buku Maret. Penutupan harus berurutan dari bulan paling awal, dan pembukaan kembali dari bulan terakhir, supaya saldo yang sudah ditutup tidak bergeser.
-- **Tanggal ke depan** dibatasi 12 bulan untuk transaksi, IPL, tagihan rutin, dan konfirmasi setoran. Tanggal paling awal 11 Januari 2027, karena uang sebelumnya sudah termasuk Saldo Bersih. Kas Ronda dikecualikan: berjalan sejak 27 Desember 2026.
+- **Tanggal ke depan** dibatasi 12 bulan untuk transaksi, IPL, tagihan rutin, dan konfirmasi setoran. Tanggal paling awal 1 Januari 2027, karena uang sebelumnya sudah termasuk Saldo Bersih. Kas Ronda dikecualikan: berjalan sejak 27 Desember 2026.
 - **Kiriman ulang aman**: tiap formulir baru membawa `client_request_id`. Bila sinyal putus dan tombol simpan ditekan lagi, server mengenali kiriman yang sama dan tidak mencatatnya dua kali.
 - **Satu saldo Kas Blok C.** Semua uang masuk menambah dan semua uang keluar mengurangi satu angka. **Kas Ronda** berdiri sendiri dan tidak pernah dijumlahkan ke Kas Blok C, baik di layar, PDF, maupun Excel. Perlu `supabase/migrasi-kas-tunggal.sql`.
 - **Tagihan rutin** (Keamanan, Sampah, Rukem) baru mengurangi saldo setelah Bendahara mencatat pembayarannya. Nominalnya bebas sesuai uang yang dibayarkan; angka contekan hanya bantuan.
 - **Salah input** dibatalkan lewat "Batalkan (Salah Input)". Saldo kembali, catatannya tetap terlihat dengan tulisan dicoret. Tidak ada tombol ubah atau hapus, dan cap waktu "Dicatat" selalu dari server.
-- **Saldo Bersih 10 Januari 2027** berisi saldo Kas Blok C, saldo Kas Ronda, dan centang warga yang sudah bayar IPL. Centang itu bernilai Rp0 supaya uangnya tidak terhitung dua kali. Bisa disimpan ulang sampai ada buku yang ditutup.
+- **Saldo Bersih 31 Desember 2026** menjadi saldo awal Januari 2027 dan tidak tampil sebagai uang masuk Desember. Pembukuan penuh, termasuk IPL dan tagihan rutin, mulai 1 Januari 2027. Isinya saldo Kas Blok C, saldo Kas Ronda, dan centang warga yang sudah bayar IPL di muka. Centang itu bernilai Rp0 supaya uangnya tidak terhitung dua kali. Bisa disimpan ulang sampai ada buku yang ditutup. Perlu `supabase/migrasi-mulai-januari.sql`.
 - **Pembagian kompensasi ronda** dihitung server per malam, hanya dari warga berstatus Kompensasi (artinya sudah bayar): 1 orang seluruhnya untuk kopi/konsumsi regu, 2 orang atau lebih 50% kopi dan 50% Kas Ronda. Hanya bagian Kas Ronda yang dititipkan di Ketua Ronda dan dikonfirmasi. Malam yang setorannya sudah ada sebelum aturan ini tetap 100% Kas Ronda (`ronda_malam.bagi_kompensasi`). Perlu `supabase/migrasi-kompensasi-ronda.sql`.
 - **Kompensasi Susulan**: yang tercatat Alfa, Izin Kerja, atau Sakit bisa membayar di hari lain lewat Ronda > Absensi, Ronda > Kompensasi, atau Keuangan > Kas Ronda. Uangnya 100% masuk Kas Ronda, status asalnya disimpan, dan jatah kopi malam itu tidak berubah. Membatalkannya mengembalikan saldo dan status asal. Setelah hari ronda lewat, status itu tidak bisa diubah menjadi Kompensasi lewat absensi biasa.
-- **Saldo Bersih untuk Kas Ronda** diisi sebagai saldo per 10 Januari 2027. Server hanya menyimpan selisihnya dengan catatan yang sudah ada, jadi uangnya tidak terhitung dua kali.
+- **Saldo Bersih untuk Kas Ronda** diisi sebagai saldo per 31 Desember 2026. Server hanya menyimpan selisihnya dengan catatan yang sudah ada, jadi uangnya tidak terhitung dua kali.
 - **Foto nota** dikecilkan di HP menjadi JPEG sekitar 150–250 KB (paling besar 250 KB) lalu disimpan di bucket privat `nota-kas`. Warga yang sudah masuk bisa melihatnya. Fotonya tidak ikut Backup JSON; yang ikut hanya nama berkasnya.
 - **Bersihkan Foto Nota** (Pengaturan, khusus Admin) menghapus file foto nota dari tahun yang sudah lewat, permanen. Tahun berjalan dikunci menurut tanggal server. Tahunnya mengikuti tanggal transaksi. Angka transaksi tidak berubah, tidak dicatat di Riwayat Perubahan, dan setiap transaksinya diberi keterangan. Perlu `supabase/migrasi-bersih-nota.sql`.
 - **Hak akses** dijaga di database, bukan hanya di tampilan:

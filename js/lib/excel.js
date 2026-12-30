@@ -1,8 +1,8 @@
 // Impor data warga dan backup .xlsx (SheetJS).
-import { muat } from './cdn.js?v=20261230-12';
-import { dua, waktuWIB, capWaktu, namaBulan, tgl, rangkumBulan, alamat, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261230-12';
-import { KANTONG, bukuBesar, ketIpl, rekapBulan, tanggalSaldoBersih, hitungMulaiIpl, jepitMulai, statusIpl } from './logic.js?v=20261230-12';
-import { bytesBlob, teksBlob } from './lawas.js?v=20261230-12';
+import { muat } from './cdn.js?v=20261230-14';
+import { dua, waktuWIB, capWaktu, namaBulan, rangkumBulan, alamat, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261230-14';
+import { KANTONG, bukuBesar, ketIpl, rekapBulan, labelSaldoAwal, hitungMulaiIpl, jepitMulai, statusIpl } from './logic.js?v=20261230-14';
+import { bytesBlob, teksBlob } from './lawas.js?v=20261230-14';
 
 const KOLOM = [['nama', 'Nama Kepala Keluarga', /^nama/], ['blok', 'Blok', /^blok$/], ['nomor', 'Nomor Rumah', /^((nomor|no\.?) ?rumah|nomor)$/], ['no_hp', 'No HP', /hp|telp|telepon|\bwa\b|whatsapp/], ['status', 'Status Hunian', /^status/],
   ['tanggal_masuk', 'Tanggal Masuk', /tanggal masuk|tgl masuk/], ['mulai_ipl', 'Mulai Wajib IPL', /mulai/]];
@@ -56,7 +56,7 @@ export async function bacaImpor(file, db) {
 }
 /** Rekapan akhir bulan: Kas Blok C dan Kas Ronda di lembar terpisah. Angkanya dari rekapBulan, sama dengan layar dan PDF. */
 export async function excelRekapan(db, bulan) {
-  await muat('xlsx'); const X = window.XLSX, wb = X.utils.book_new(), r = rekapBulan(db, bulan), nama = namaBulan(bulan), awal = bulan === db.settings.periode_mulai ? `Saldo Bersih ${tgl(tanggalSaldoBersih(db))}` : 'Saldo Awal Bulan';
+  await muat('xlsx'); const X = window.XLSX, wb = X.utils.book_new(), r = rekapBulan(db, bulan), nama = namaBulan(bulan), awal = labelSaldoAwal(db, bulan);
   const lembar = (judul, isi, lebar) => { const ws = X.utils.aoa_to_sheet(isi); ws['!cols'] = lebar.map((wch) => ({ wch })); for (const k of Object.keys(ws)) if (k[0] !== '!' && ws[k].t === 'n') ws[k].z = '#,##0'; X.utils.book_append_sheet(wb, ws, judul); };
   const baris = (e) => [e.tanggal, e.ket, e.penerima || '', e.jumlah], jml = (d) => d.reduce((a, e) => a + e.jumlah, 0), kepala = ['Tanggal', 'Keterangan', 'Diserahkan ke', 'Jumlah (Rp)'], lebar = [14, 52, 28, 16];
   lembar('Kas Blok C', [[`REKAPAN KAS BLOK C, ${nama.toUpperCase()}`], [], kepala, ['', awal, '', r.awal], [], ['PEMASUKAN'], ['', `IPL masuk (${r.ipl.rumah} rumah)`, '', r.ipl.jumlah], ...r.lain.map(baris), ['', 'Total Pemasukan', '', r.masuk], [], ['PENGELUARAN'],

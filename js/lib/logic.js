@@ -1,6 +1,6 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261230-12';
-import { akhirDari, cariAkhir } from './lawas.js?v=20261230-12';
+import { rp, tgl, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261230-14';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261230-14';
 
 /** Dua dana yang tidak pernah dijumlahkan. Catatan lama berkantong sampah/rukem ikut Kas Blok C (lihat danaDari). */
 export const KANTONG = {
@@ -60,10 +60,10 @@ export const berhak = (a, hak) => { const h = HAK[hak]; return a.peran === 'mast
 export const TAGIHAN = { gaji: { nama: 'Keamanan', slug: 'keamanan', ikon: 'shield-check' }, sampah: { nama: 'Sampah', slug: 'sampah', ikon: 'trash-2' }, rukem: { nama: 'Rukem', slug: 'rukem', ikon: 'heart-handshake' } };
 export const JENIS_TAGIHAN = Object.keys(TAGIHAN);
 /** Uang sampai tanggal ini sudah termasuk Saldo Bersih, jadi catatan baru dimulai sehari sesudahnya (padanan privat.cek_tanggal). */
-export const tanggalSaldoBersih = (db) => db.settings.tanggal_saldo_awal || '2027-01-10';
+export const tanggalSaldoBersih = (db) => db.settings.tanggal_saldo_awal || '2026-12-31';
 export const awalCatat = (db) => tambahHari(tanggalSaldoBersih(db), 1);
-/** Selama Januari 2027 pembukuan IPL belum berjalan penuh. */
-export const PENUH_MULAI = '2027-02-01';
+/** Label saldo pembuka satu bulan. Bulan pertama dibuka dengan Saldo Bersih, bukan pindahan bulan sebelumnya. Dipakai layar, PDF, dan Excel. */
+export const labelSaldoAwal = (db, bulan) => bulan === db.settings.periode_mulai ? `Saldo Awal Bulan (Saldo Bersih ${tgl(tanggalSaldoBersih(db))})` : 'Saldo Awal Bulan';
 
 /** Cutoff warga baru: masuk tgl 1–15 -> bulan berikutnya; 16–31 -> dua bulan berikutnya. */
 export const hitungMulaiIpl = (tanggal) => tambahBulan(bulanDari(tanggal), Number(tanggal.slice(8, 10)) <= 15 ? 1 : 2);

@@ -1,15 +1,15 @@
 // Backend lokal dengan aturan yang sama seperti RPC di supabase/schema.sql. Dipakai dua kali:
 // Mode Preview (tersimpan di localStorage) dan Mode Uji Coba (tersimpan di sessionStorage tab itu, lihat views/uji.js).
-import { hariIniWIB, namaBulan, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, tgl, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261230-12';
-import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, infoWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, saldo, siapkan, TAGIHAN, JENIS_TAGIHAN, tanggalSaldoBersih, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, liburPada, malamTunda, malamNonaktif, jadwalIkut, batalkanLibur, akhirJadwal, slotMulai, namaHari, mundurTeks, batasTeks, jamTeks, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR, porsiKas } from '../lib/logic.js?v=20261230-12';
-import { namaTema } from '../lib/tema.js?v=20261230-12';
-import { MAKS_SAPAAN, rapiSapaan } from '../lib/sapaan.js?v=20261230-12';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261230-12';
-import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261230-12';
-import { PENGELOLA_PBB, MAKS_PDF } from '../lib/pbb.js?v=20261230-12';
-import { MAKS_NOTA } from '../lib/nota.js?v=20261230-12';
-import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261230-12';
-import { akhirDari, salinDalam } from '../lib/lawas.js?v=20261230-12';
+import { hariIniWIB, namaBulan, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, tgl, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261230-14';
+import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, infoWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, saldo, siapkan, TAGIHAN, JENIS_TAGIHAN, tanggalSaldoBersih, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, liburPada, malamTunda, malamNonaktif, jadwalIkut, batalkanLibur, akhirJadwal, slotMulai, namaHari, mundurTeks, batasTeks, jamTeks, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR, porsiKas } from '../lib/logic.js?v=20261230-14';
+import { namaTema } from '../lib/tema.js?v=20261230-14';
+import { MAKS_SAPAAN, rapiSapaan } from '../lib/sapaan.js?v=20261230-14';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261230-14';
+import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261230-14';
+import { PENGELOLA_PBB, MAKS_PDF } from '../lib/pbb.js?v=20261230-14';
+import { MAKS_NOTA } from '../lib/nota.js?v=20261230-14';
+import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261230-14';
+import { akhirDari, salinDalam } from '../lib/lawas.js?v=20261230-14';
 
 const KUNCI = 'kb7c_demo_v5', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
@@ -23,15 +23,15 @@ export async function buat(uji) {
   let db = uji?.db || null;
   if (!uji) try { db = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* data rusak: buat ulang */ }
   const simpan = () => uji ? uji.simpan(db) : localStorage.setItem(KUNCI, JSON.stringify(db));
-  const seed = async () => { db = (await import('../demo/seed.js?v=20261230-12')).buatSeed(hariIni()); simpan(); };
+  const seed = async () => { db = (await import('../demo/seed.js?v=20261230-14')).buatSeed(hariIni()); simpan(); };
   if (!db?.settings) await seed(); lengkapiIpl(lengkapiRonda(db));
-  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, tema_warna: 'biru', sapaan_aktif: false, sapaan_teks: '', tanggal_saldo_awal: '2027-01-10', saldo_bersih_pada: '', ...db.settings }; if (!db.struktur) db.struktur = (await import('../demo/seed.js?v=20261230-12')).contohStruktur(); }; await isiStruktur();
+  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, tema_warna: 'biru', sapaan_aktif: false, sapaan_teks: '', tanggal_saldo_awal: '2026-12-31', saldo_bersih_pada: '', ...db.settings }; if (!db.struktur) db.struktur = (await import('../demo/seed.js?v=20261230-14')).contohStruktur(); }; await isiStruktur();
 
   // Berkas PDF hanya di memori. Setelah halaman dimuat ulang berkasnya hilang, jadi dokumennya kembali ke contoh; null = sudah dihapus.
   const berkas = new Map(), nota = new Map(), notaHilang = new Set();
   const contohPbb = async () => {
     if (db.dokumen_pbb === null) return;
-    const { contohPdf, NAMA_CONTOH } = await import('../demo/contoh-pbb.js?v=20261230-12'), f = contohPdf(), file_path = '00000000-0000-4000-8000-000000000000.pdf'; berkas.set(file_path, f);
+    const { contohPdf, NAMA_CONTOH } = await import('../demo/contoh-pbb.js?v=20261230-14'), f = contohPdf(), file_path = '00000000-0000-4000-8000-000000000000.pdf'; berkas.set(file_path, f);
     db.dokumen_pbb = { file_path, file_name: NAMA_CONTOH, file_size: f.size, judul: '', catatan: 'Dokumen contoh. Semua nama dan nomornya fiktif.', updated_at: kini().toISOString(), updated_by: '' };
   }; await contohPbb();
 
@@ -226,7 +226,7 @@ export async function buat(uji) {
       const sampai = new Map(); for (const x of p.lunas || []) { const w = cari('warga', x.id, 'Data warga tidak ditemukan.'); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(x.sampai || '') || x.sampai < awal || x.sampai > bulanDari(batasDepan())) gagal('Bulan lunas tidak valid.'); sampai.set(w.id, x.sampai); }
       const lama = saldo(siapkan({ ...db, ipl: [], transaksi: [], kewajiban: [], setoran: [] }), 'kas'), lamaRonda = saldo(siapkan({ ...db }), 'ronda', t0);
       Object.assign(s, { saldo_awal_kas: p.kas, saldo_awal_sampah: 0, saldo_awal_rukem: 0, saldo_awal_ronda: p.ronda - (lamaRonda - (s.saldo_awal_ronda || 0)), saldo_bersih_pada: kini().toISOString() });
-      for (const jenis of JENIS_TAGIHAN) if (!db.kewajiban.some((k) => k.jenis === jenis && k.bulan === awal && !k.dibatalkan_pada)) db.kewajiban.push({ id: idBaru(), jenis, bulan: awal, tanggal: t0, total: 0, catatan: '', sebelum_pembukuan: true, ...umum });
+      db.kewajiban = db.kewajiban.filter((k) => !k.sebelum_pembukuan);   // tagihan Januari dibayar dari pembukuan
       db.ipl = db.ipl.filter((i) => !i.termasuk_saldo_awal || i.bulan <= (sampai.get(i.warga_id) || ''));
       for (const w of db.warga) {
         if (!sampai.has(w.id) || w.status !== 'Aktif') continue; let no = db.ipl.find((i) => i.termasuk_saldo_awal && i.warga_id === w.id)?.no_kuitansi;
@@ -431,7 +431,7 @@ export async function buat(uji) {
     },
     simpan_pengaturan({ p }) {
       wajib('master_admin'); const lama = { ...db.settings }, ubah = Object.keys(p).filter((k) => p[k] !== lama[k]), s = { ...lama, ...p };
-      if (ubah.some((k) => k.startsWith('saldo_awal_'))) gagal('Saldo awal diisi lewat form Saldo Bersih 10 Januari.');
+      if (ubah.some((k) => k.startsWith('saldo_awal_'))) gagal('Saldo awal diisi lewat form Saldo Bersih.');
       if (ubah.some((k) => k.startsWith('ipl_'))) gagal('Nominal IPL sekarang diubah lewat Rincian IPL di halaman IPL Warga.');
       if (s.tgl_mulai_bayar < 1 || s.tgl_jatuh_tempo > 28 || s.tgl_mulai_bayar > s.tgl_jatuh_tempo) gagal('Tanggal bayar harus 1–28 dan tanggal mulai tidak melewati jatuh tempo.');
       if (s.jumlah_petugas < 1 || s.jumlah_petugas > 20 || s.gaji_per_orang < 1) gagal('Jumlah petugas harus 1–20 dan gaji lebih dari 0.');

@@ -1,6 +1,6 @@
 // Aturan dokumen PBB yang dipakai halaman (views/pbb.js), Supabase (data/online.js), dan mesin lokal (data/demo.js).
 // Batas sebenarnya dijaga bucket Storage dan RPC di supabase/schema.sql.
-import { bytesBlob } from './lawas.js?v=20261230-12';
+import { bytesBlob } from './lawas.js?v=20261230-14';
 export const JUDUL_PBB = 'Daftar NOP PBB';
 export const MAKS_PDF = 5 * 1048576;
 /** Tipe akun yang boleh mengunggah, mengganti, dan menghapus. */
