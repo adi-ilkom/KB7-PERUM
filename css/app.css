@@ -7,7 +7,7 @@
   --teks:#1E293B; --teks-2:#3F4D63; --redup:#526077; --judul:#0D2447; --hijau-teks:#145A32; --merah-teks:#B42318;
   --utama:#0D2447; --utama-2:#1B3B6F; --aksen:#0D2447;
   --siaga:#FFF8E6; --siaga-garis:#EBD699; --kini:#FFFAEB; --pita:#FFF6DF; --pita-teks:#5F4508; --tunggak:#FFF6F5; --tunggak-garis:#E5A29B; --kunci:#C81E1E; --kunci-latar:#FDECEA; --kunci-teks:#B01717;
-  --cap-hijau:#E2F3E8; --cap-hijau-teks:#0F5130; --cap-merah:#FDE8E6; --cap-merah-teks:#93190F; --cap-emas:#FBF0D3; --cap-emas-teks:#664A08; --cap-navy:#E4EBF6; --belum:#DCE3EC; --belum-teks:#4B586E; --netral:#627188;
+  --cap-hijau:#E2F3E8; --cap-hijau-teks:#0F5130; --cap-merah:#FDE8E6; --cap-merah-teks:#93190F; --cap-emas:#FBF0D3; --cap-emas-teks:#664A08; --cap-navy:#E4EBF6; --cap-kontrak:#D5ECEB; --cap-kontrak-teks:#17555A; --kontrak:#F1F9F8; --kontrak-garis:#6DB3B1; --belum:#DCE3EC; --belum-teks:#4B586E; --netral:#627188;
   --w-navy:#0D2447; --w-hijau:#145A32; --w-emas:#8A6412; --w-biru:#2C5C9A;
   /* Satu gaya untuk semua yang aktif/terpilih: tab, menu, filter, pilihan. Acuannya tab Warga/Pengurus. */
   --active-bg:#1E293B; --active-text:#fff; --active-text-2:#D9E6FB; --active-border:#1E293B; --active-shadow:0 2px 8px rgb(30 41 59/.26); --active-ink:#0D2447; --focus-ring:#2F6FD6; --cincin:3px solid color-mix(in srgb,var(--focus-ring) 38%,transparent);
@@ -22,7 +22,7 @@
   --teks:#E6ECF5; --teks-2:#C5D0E1; --redup:#A3B3CA; --judul:#D9E6FB; --hijau-teks:#74D79E; --merah-teks:#FF9F95;
   --utama:#2F5FA8; --utama-2:#3A6CB8; --aksen:#8DB4F0;
   --siaga:#2A2412; --siaga-garis:#6E581D; --kini:#2A2615; --pita:#2A2412; --pita-teks:#EBD699; --tunggak:#331C1D; --tunggak-garis:#8A4540; --kunci:#DC2626; --kunci-latar:#3B1719; --kunci-teks:#FF7A70;
-  --cap-hijau:#173B29; --cap-hijau-teks:#8FE3B2; --cap-merah:#47201F; --cap-merah-teks:#FFB3AB; --cap-emas:#3E3113; --cap-emas-teks:#F2D48A; --cap-navy:#23395E; --belum:#31415C; --belum-teks:#C5D0E1; --netral:#97A7C0;
+  --cap-hijau:#173B29; --cap-hijau-teks:#8FE3B2; --cap-merah:#47201F; --cap-merah-teks:#FFB3AB; --cap-emas:#3E3113; --cap-emas-teks:#F2D48A; --cap-navy:#23395E; --cap-kontrak:#1D4549; --cap-kontrak-teks:#A5DEDC; --kontrak:#152B38; --kontrak-garis:#4B9A9B; --belum:#31415C; --belum-teks:#C5D0E1; --netral:#97A7C0;
   --w-navy:#86AEEB; --w-hijau:#62C78D; --w-emas:#E0B452; --w-biru:#6FB3E8;
   --active-bg:#2F5FA8; --active-border:#8DB4F0; --active-shadow:0 2px 12px rgb(47 95 168/.55); --active-ink:#B5D2FF; --focus-ring:#7DB3FF;
   --rinci:#0B2E30; --rinci-2:#0F3A3C; --rinci-garis:#2BB3A3; --rinci-halus:#22595A; --rinci-teks:#D5FAF3; --rinci-redup:#A3D9D1; --rinci-lencana:#0F766E;
@@ -164,6 +164,10 @@ html:not(.login-locked) { scroll-padding-block:calc(var(--atas,65px) + var(--lek
 .matriks th,.matriks td { padding:4px 3px; border-bottom:1px solid var(--garis-halus); text-align:center; background:var(--kartu); } .matriks thead th { background:var(--halus); font-size:13px; color:var(--redup); padding:10px 3px; }
 .matriks .tetap { position:sticky; left:0; z-index:2; text-align:left; padding:6px 10px 6px 14px; min-width:128px; max-width:170px; box-shadow:1px 0 0 var(--garis); }
 .matriks .kini { background:var(--kini); } .matriks thead .kini { color:var(--judul); }
+/* Rumah kontrak: latar tipis, garis kiri, dan label. Milik Sendiri tidak diberi kelas apa pun. */
+.cap-kontrak { background:var(--cap-kontrak); color:var(--cap-kontrak-teks); font-size:12px; padding:1px 7px; vertical-align:middle; }
+.rumah.kontrak,.daftar > .kontrak { background:var(--kontrak); box-shadow:inset 3px 0 0 var(--kontrak-garis); }
+.matriks .kontrak th,.matriks .kontrak td { background:var(--kontrak); } .matriks .kontrak .kini { background:var(--kini); } .matriks .kontrak .tetap { box-shadow:inset 3px 0 0 var(--kontrak-garis),1px 0 0 var(--garis); }
 .sel { display:inline-grid; place-items:center; width:38px; height:34px; border-radius:8px; font-weight:700; font-size:15px; } button.sel { cursor:pointer; } button.sel:hover { filter:brightness(.93); }
 .sel-lunas { background:#1D7A46; color:#fff; } .sel-menunggak { background:#C93A2E; color:#fff; } .sel-belum { background:var(--belum); color:var(--belum-teks); } .sel-netral { color:var(--netral); }
 

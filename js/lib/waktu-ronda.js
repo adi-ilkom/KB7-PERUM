@@ -1,9 +1,9 @@
 // Satu sumber waktu ronda untuk seluruh tampilan: tab Jadwal, kotak pembuka absensi, kartu Ronda Terdekat, dan lencana navigasi.
 // Jamnya Asia/Jakarta dari jam portal (disamakan dengan server), bukan zona waktu perangkat. Aturan tahapnya di tahapRonda (logic.js).
-import { html, ikon, pukulWIB, tambahHari } from './util.js?v=20261230-17';
-import { malamBerikut, malamTerdekat, rondaAktif, tahapRonda } from './logic.js?v=20261230-17';
-import { app } from './app.js?v=20261230-17';
-import { store, hariIni, absensiBuka, bolehKasRonda } from '../data/store.js?v=20261230-17';
+import { html, ikon, pukulWIB, tambahHari } from './util.js?v=20261231-1';
+import { malamBerikut, malamTerdekat, rondaAktif, tahapRonda } from './logic.js?v=20261231-1';
+import { app } from './app.js?v=20261231-1';
+import { store, hariIni, absensiBuka, bolehKasRonda } from '../data/store.js?v=20261231-1';
 
 /** Absensi terakhir ikut di kiriman pertama server, jadi status malam ini sudah benar sebelum arsip tahunnya selesai dimuat. */
 const sudahAbsen = (t) => store.db.lintas.absensi_terakhir === t || store.db.absensi.some((a) => a.tanggal === t);

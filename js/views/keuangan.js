@@ -1,15 +1,15 @@
-import { alamatNama, html, ikon, rp, tgl, tglPendek, tglHariPendek, capWaktu, namaBulan, rangkumBulan, waktuWIB, bulanDari, tambahBulan } from '../lib/util.js?v=20261230-17';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, dialog } from '../lib/ui.js?v=20261230-17';
-import { store, hariIni, muatTahun, bolehKeuangan, bolehKasRonda, kompensasiSiap, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261230-17';
-import { app, kerjakan, tanggalInput, tanggalRonda, awalRonda, bulanKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261230-17';
-import { KANTONG, TAGIHAN, JENIS_TAGIHAN, mutasiTahun, mutasiBulan, rekapBulan, tagihanBulan, patokanTagihan, awalCatat, tanggalSaldoBersih, labelSaldoAwal, saldo, terkunci, bulanTutup } from '../lib/logic.js?v=20261230-17';
-import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261230-17';
-import { excelRekapan } from '../lib/excel.js?v=20261230-17';
-import { kolomNota, penyimpanNota, lihatNota } from '../lib/nota.js?v=20261230-17';
-import { kartuSaldo, kartuRonda, kartuTagihan } from './kartu-kas.js?v=20261230-17';
-import { wajibSiap, formSaldoBersih, bisaSaldoBersih } from './saldo-bersih.js?v=20261230-17';
-import { aksiSusulan, bolehSusulan, bisaBatalSusulan } from './susulan.js?v=20261230-17';
-import { bukaKuitansi } from './ipl.js?v=20261230-17';
+import { alamatNama, html, ikon, rp, tgl, tglPendek, tglHariPendek, capWaktu, namaBulan, rangkumBulan, waktuWIB, bulanDari, tambahBulan } from '../lib/util.js?v=20261231-1';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, dialog } from '../lib/ui.js?v=20261231-1';
+import { store, hariIni, muatTahun, bolehKeuangan, bolehKasRonda, kompensasiSiap, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261231-1';
+import { app, kerjakan, tanggalInput, tanggalRonda, awalRonda, bulanKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261231-1';
+import { KANTONG, TAGIHAN, JENIS_TAGIHAN, mutasiTahun, mutasiBulan, rekapBulan, tagihanBulan, patokanTagihan, awalCatat, tanggalSaldoBersih, labelSaldoAwal, saldo, terkunci, bulanTutup } from '../lib/logic.js?v=20261231-1';
+import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261231-1';
+import { excelRekapan } from '../lib/excel.js?v=20261231-1';
+import { kolomNota, penyimpanNota, lihatNota } from '../lib/nota.js?v=20261231-1';
+import { kartuSaldo, kartuRonda, kartuTagihan } from './kartu-kas.js?v=20261231-1';
+import { wajibSiap, formSaldoBersih, bisaSaldoBersih } from './saldo-bersih.js?v=20261231-1';
+import { aksiSusulan, bolehSusulan, bisaBatalSusulan } from './susulan.js?v=20261231-1';
+import { bukaKuitansi } from './ipl.js?v=20261231-1';
 
 // bulan: saringan mutasi ('' = setahun). pilihan: bulan untuk Tagihan dan Rekapan, selalu satu bulan.
 // Tahun Kas Ronda dipilih terpisah karena sudah berjalan sejak Desember 2026.

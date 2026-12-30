@@ -1,6 +1,6 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tgl, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261230-17';
-import { akhirDari, cariAkhir } from './lawas.js?v=20261230-17';
+import { rp, tgl, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261231-1';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261231-1';
 
 /** Dua dana yang tidak pernah dijumlahkan. Catatan lama berkantong sampah/rukem ikut Kas Blok C (lihat danaDari). */
 export const KANTONG = {
@@ -65,8 +65,11 @@ export const awalCatat = (db) => tambahHari(tanggalSaldoBersih(db), 1);
 /** Label saldo pembuka satu bulan. Bulan pertama dibuka dengan Saldo Bersih, bukan pindahan bulan sebelumnya. Dipakai layar, PDF, dan Excel. */
 export const labelSaldoAwal = (db, bulan) => bulan === db.settings.periode_mulai ? `Saldo Awal Bulan (Saldo Bersih ${tgl(tanggalSaldoBersih(db))})` : 'Saldo Awal Bulan';
 
-/** Cutoff warga baru: masuk tgl 1–15 -> bulan berikutnya; 16–31 -> dua bulan berikutnya. */
-export const hitungMulaiIpl = (tanggal) => tambahBulan(bulanDari(tanggal), Number(tanggal.slice(8, 10)) <= 15 ? 1 : 2);
+/** IPL selalu terbuka rata Januari–Desember: mulai Januari pada tahun masuk, tanpa geser bulan. Padanan public.hitung_mulai_ipl. */
+export const hitungMulaiIpl = (tanggal) => tanggal ? `${tanggal.slice(0, 4)}-01` : '';
+/** Status hunian (warga.status_hunian), terpisah dari status rumah Aktif/Kosong/Pindah. */
+export const HUNIAN = { milik_sendiri: 'Milik Sendiri', kontrak: 'Kontrak' };
+export const labelHunian = (w) => HUNIAN[w.status_hunian] || HUNIAN.milik_sendiri;
 
 // ---------- Tautan Data Warga <-> Menu Ronda ----------
 /** Peserta ronda: rumah Aktif yang tidak ditandai Bebas Ronda. */

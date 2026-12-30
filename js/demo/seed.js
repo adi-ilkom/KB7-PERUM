@@ -1,8 +1,8 @@
 // DATA CONTOH untuk Mode Preview Lokal. Tidak dimuat saat Supabase aktif.
 // Semua nama, nomor rumah, status bayar, dan absensi di file ini fiktif.
-import { tambahHari, tambahBulan, bulanDari, namaBulan } from '../lib/util.js?v=20261230-17';
-import { grupPada, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261230-17';
-import { akhirDari } from '../lib/lawas.js?v=20261230-17';
+import { tambahHari, tambahBulan, bulanDari, namaBulan } from '../lib/util.js?v=20261231-1';
+import { grupPada, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261231-1';
+import { akhirDari } from '../lib/lawas.js?v=20261231-1';
 
 export const ANGGOTA = Object.fromEntries(Object.entries({ A: 9, B: 8, C: 8, D: 8, E: 8, F: 9, G: 9, H: 8 })
   .map(([g, n]) => [g, Array.from({ length: n }, (_, i) => `Warga ${g}${i + 1}`)]));
@@ -39,11 +39,11 @@ export function buatSeed(hariIni) {
   const rumahBaru = () => { for (;;) { const r = `C${blok}/${no}`; if (++no > 11) { no = 1; blok++; } if (!terpakai.has(r)) { terpakai.add(r); return r; } } };
   for (const [grup, daftar] of Object.entries(ANGGOTA)) daftar.forEach((nama, i) => {
     const m = nama.match(/^(.*) (C\d+\/\d+)$/), baru = nama === 'Warga A9';
-    const w = { id: id(), no_rumah: m ? m[2] : rumahBaru(), nama: m ? m[1] : nama, no_hp: `0812${String(10000000 + n * 7919).slice(0, 8)}`, status: 'Aktif', tanggal_masuk: baru ? '2027-01-20' : null, mulai_ipl: baru ? '2027-03' : '2027-01' };
+    const w = { id: id(), no_rumah: m ? m[2] : rumahBaru(), nama: m ? m[1] : nama, no_hp: `0812${String(10000000 + n * 7919).slice(0, 8)}`, status: 'Aktif', tanggal_masuk: baru ? '2027-01-20' : null, mulai_ipl: '2027-01', status_hunian: i === 2 ? 'kontrak' : 'milik_sendiri' };
     db.warga.push(w);
     db.anggota.push({ id: id(), warga_id: w.id, nama, grup, is_ketua: i === 0, catatan: baru ? 'Warga Baru' : '', aktif: true, urutan: i + 1 });
   });
-  for (let i = 0; i < 5; i++) db.warga.push({ id: id(), no_rumah: rumahBaru(), nama: i === 4 ? 'Warga Pindah' : '', no_hp: '', status: i === 4 ? 'Pindah' : 'Kosong', tanggal_masuk: null, mulai_ipl: '2027-01' });
+  for (let i = 0; i < 5; i++) db.warga.push({ id: id(), no_rumah: rumahBaru(), nama: i === 4 ? 'Warga Pindah' : '', no_hp: '', status: i === 4 ? 'Pindah' : 'Kosong', tanggal_masuk: null, mulai_ipl: '2027-01', status_hunian: 'milik_sendiri' });
 
   // Pembayaran IPL. Uang sampai 31 Desember sudah termasuk saldo bersih, jadi beberapa warga yang membayar Januari di muka hanya dicentang (Rp0).
   const AWAL = '2026-12-31', cap = (tanggal) => `${tanggal}T${String(2 + n % 10).padStart(2, '0')}:20:00Z`;

@@ -1,6 +1,6 @@
 // Komponen antarmuka bersama: ikon, toast, dialog, formulir.
-import { html, esc, ikon, angka, alamat, labelAlamat, namaBulan, tgl } from './util.js?v=20261230-17';
-import { akhirDari, lengkapiDialog } from './lawas.js?v=20261230-17';
+import { html, esc, ikon, angka, alamat, labelAlamat, namaBulan, tgl } from './util.js?v=20261231-1';
+import { akhirDari, lengkapiDialog } from './lawas.js?v=20261231-1';
 
 export const gambarIkon = (akar = document) => window.lucide?.createIcons({ root: akar, attrs: { 'stroke-width': 1.9 } });
 
@@ -44,6 +44,10 @@ export const konfirmasi = (judul, pesan, { ya = 'Lanjutkan', bahaya = false } = 
     kaki: html`<button type="button" class="tombol tombol-garis" data-tutup>Batal</button><button type="button" class="tombol ${bahaya ? 'tombol-bahaya' : 'tombol-utama'}" data-act="ya">${ya}</button>`,
     aksi: { ya: (_, d) => { hasil = true; d.close(); } }, saatTutup: () => ok(hasil) });
 });
+
+/** Penanda rumah kontrak. Milik Sendiri sengaja tanpa penanda. */
+export const adalahKontrak = (w) => w.status_hunian === 'kontrak';
+export const capKontrak = (w) => adalahKontrak(w) && html`<span class="cap cap-kontrak">Kontrak</span>`;
 
 /** Satu kolom isian. tipe: text|date|month|rupiah|angka|pin|password|select|textarea|cek|pilihan|warga|info */
 export function kolom(f, v) {

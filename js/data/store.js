@@ -1,15 +1,15 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261230-17';
-import { siapkan, satukanSaldo, satukanRingkasan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, rondaAktif, LABEL_PERAN } from '../lib/logic.js?v=20261230-17';
-import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261230-17';
-import { PENGELOLA_PBB } from '../lib/pbb.js?v=20261230-17';
-import { TABEL_TAHUN } from '../lib/tahun.js?v=20261230-17';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261231-1';
+import { siapkan, satukanSaldo, satukanRingkasan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, rondaAktif, LABEL_PERAN } from '../lib/logic.js?v=20261231-1';
+import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261231-1';
+import { PENGELOLA_PBB } from '../lib/pbb.js?v=20261231-1';
+import { TABEL_TAHUN } from '../lib/tahun.js?v=20261231-1';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
 export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null, uji: false };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js?v=20261230-17')).buat() : await (await import('./demo.js?v=20261230-17')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261231-1')).buat() : await (await import('./demo.js?v=20261231-1')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 
@@ -96,6 +96,8 @@ const punya = (hak) => () => berhak(store, hak);
 export const adalahAdmin = () => store.peran === 'master_admin';
 export const bolehWarga = punya('warga');
 export const bolehStatusRonda = punya('statusRonda');
+/** Salah bila migrasi-ipl-rata-status-hunian.sql belum dijalankan: isian Status hunian disembunyikan supaya pilihannya tidak hilang diam-diam. */
+export const hunianSiap = () => !!store.db?.warga.every((w) => w.status_hunian);
 export const bolehKeuangan = punya('keuangan');
 /** Salah bila migrasi-kompensasi-ronda.sql belum dijalankan: aturan lama tetap dipakai dan Kas Ronda masih mengikuti izin Keuangan & IPL. */
 export const kompensasiSiap = () => !!store.db?.kompensasi_siap;

@@ -1,10 +1,10 @@
 // Kompensasi Susulan: warga yang tidak hadir (Alfa, Izin Kerja, Sakit) membayar di hari lain. Dipakai halaman Ronda dan Keuangan > Kas Ronda.
 // Uangnya 100% masuk Kas Ronda dan jatah kopi malam itu tidak berubah. Hak dan tanggalnya diperiksa lagi di database.
-import { html, ikon, rp, tgl, tglHari, tglPendek, namaRumah, cocokWarga } from '../lib/util.js?v=20261230-17';
-import { dialog, formulir, konfirmasi, kosong, gambarIkon } from '../lib/ui.js?v=20261230-17';
-import { store, hariIni, muatTahun, bolehKasRonda, kompensasiSiap } from '../data/store.js?v=20261230-17';
-import { kerjakan, daftarTahun } from '../lib/app.js?v=20261230-17';
-import { rondaAktif, tanggalSaldoBersih, terkunci } from '../lib/logic.js?v=20261230-17';
+import { html, ikon, rp, tgl, tglHari, tglPendek, namaRumah, cocokWarga } from '../lib/util.js?v=20261231-1';
+import { dialog, formulir, konfirmasi, kosong, gambarIkon } from '../lib/ui.js?v=20261231-1';
+import { store, hariIni, muatTahun, bolehKasRonda, kompensasiSiap } from '../data/store.js?v=20261231-1';
+import { kerjakan, daftarTahun } from '../lib/app.js?v=20261231-1';
+import { rondaAktif, tanggalSaldoBersih, terkunci } from '../lib/logic.js?v=20261231-1';
 
 const TIDAK_HADIR = ['Alfa', 'Izin Kerja', 'Sakit'];
 export const bolehSusulan = () => kompensasiSiap() && rondaAktif(store.db) && bolehKasRonda();

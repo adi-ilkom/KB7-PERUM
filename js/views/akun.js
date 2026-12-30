@@ -1,10 +1,10 @@
 // Akun pengurus (khusus Admin): kartu akun, pembuatan akun, serta audit dan ubah izin.
 // Daftar wewenang diambil dari HAK (lib/logic.js), sumber yang sama dengan tombol di semua halaman.
-import { html, ikon } from '../lib/util.js?v=20261230-17';
-import { dialog, formulir, konfirmasi, gambarIkon } from '../lib/ui.js?v=20261230-17';
-import { store } from '../data/store.js?v=20261230-17';
-import { kerjakan } from '../lib/app.js?v=20261230-17';
-import { IZIN, HAK, berhak } from '../lib/logic.js?v=20261230-17';
+import { html, ikon } from '../lib/util.js?v=20261231-1';
+import { dialog, formulir, konfirmasi, gambarIkon } from '../lib/ui.js?v=20261231-1';
+import { store } from '../data/store.js?v=20261231-1';
+import { kerjakan } from '../lib/app.js?v=20261231-1';
+import { IZIN, HAK, berhak } from '../lib/logic.js?v=20261231-1';
 
 /** Izin Kas Ronda baru dikenal database setelah migrasi-kompensasi-ronda.sql. */
 const izinAda = () => IZIN.filter(([k]) => k !== 'kas_ronda' || store.db.kompensasi_siap);

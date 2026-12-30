@@ -1,9 +1,9 @@
 // Form sekali isi untuk Saldo Bersih 31 Desember 2026: saldo pembuka Januari 2027 dan centang warga yang sudah bayar IPL di muka.
-import { html, rp, tgl, angka, namaBulan, bulanPendek, tambahBulan, bulanDari, labelAlamat } from '../lib/util.js?v=20261230-17';
-import { dialog, kolom, konfirmasi } from '../lib/ui.js?v=20261230-17';
-import { store, muatTahun, kasSiap, bolehSaldoBersih } from '../data/store.js?v=20261230-17';
-import { kerjakan, batasDepan } from '../lib/app.js?v=20261230-17';
-import { tanggalSaldoBersih, awalCatat, bulanTutup, bukuBesar, jepitMulai, iplDari, ketIpl, saldo } from '../lib/logic.js?v=20261230-17';
+import { html, rp, tgl, angka, namaBulan, bulanPendek, tambahBulan, bulanDari, labelAlamat } from '../lib/util.js?v=20261231-1';
+import { dialog, kolom, konfirmasi } from '../lib/ui.js?v=20261231-1';
+import { store, muatTahun, kasSiap, bolehSaldoBersih } from '../data/store.js?v=20261231-1';
+import { kerjakan, batasDepan } from '../lib/app.js?v=20261231-1';
+import { tanggalSaldoBersih, awalCatat, bulanTutup, bukuBesar, jepitMulai, iplDari, ketIpl, saldo } from '../lib/logic.js?v=20261231-1';
 
 export const wajibSiap = () => { if (!kasSiap()) throw new Error('Database belum diperbarui untuk fitur ini. Jalankan migrasi-kas-tunggal.sql di SQL Editor Supabase.'); };
 export const sudahSaldoBersih = () => !!store.db.settings.saldo_bersih_pada;

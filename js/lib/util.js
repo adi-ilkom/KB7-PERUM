@@ -1,5 +1,5 @@
 // Pembantu umum: templat aman-XSS, format angka/tanggal, YouTube, WhatsApp.
-import { akhirDari } from './lawas.js?v=20261230-17';
+import { akhirDari } from './lawas.js?v=20261231-1';
 class Html { constructor(s) { this.s = s; } toString() { return this.s; } }
 const PETA = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => PETA[c]);
