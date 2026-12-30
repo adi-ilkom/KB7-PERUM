@@ -1,12 +1,12 @@
-import { html, ikon } from '../lib/util.js?v=20261230-15';
-import { ONLINE, store, muatData } from '../data/store.js?v=20261230-15';
-import { gambarIkon } from '../lib/ui.js?v=20261230-15';
-import { waktuMasuk } from '../lib/jam.js?v=20261230-15';
-import { tombolTema } from '../lib/tema.js?v=20261230-15';
-import { sapaanMasuk } from '../lib/sapaan.js?v=20261230-15';
-import { kredit, tautanTentang } from '../lib/kredit.js?v=20261230-15';
-import { tautanPasang } from '../lib/pwa.js?v=20261230-15';
-import { app } from '../lib/app.js?v=20261230-15';
+import { html, ikon } from '../lib/util.js?v=20261230-16';
+import { ONLINE, store, muatData } from '../data/store.js?v=20261230-16';
+import { gambarIkon } from '../lib/ui.js?v=20261230-16';
+import { waktuMasuk } from '../lib/jam.js?v=20261230-16';
+import { tombolTema } from '../lib/tema.js?v=20261230-16';
+import { sapaanMasuk } from '../lib/sapaan.js?v=20261230-16';
+import { kredit, tautanTentang } from '../lib/kredit.js?v=20261230-16';
+import { tautanPasang } from '../lib/pwa.js?v=20261230-16';
+import { app } from '../lib/app.js?v=20261230-16';
 let cara = 'warga', galat = '', username = '';
 async function masuk(kerja) {
   galat = '';

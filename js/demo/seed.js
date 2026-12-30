@@ -1,8 +1,8 @@
 // DATA CONTOH untuk Mode Preview Lokal. Tidak dimuat saat Supabase aktif.
 // Semua nama, nomor rumah, status bayar, dan absensi di file ini fiktif.
-import { tambahHari, tambahBulan, bulanDari, namaBulan } from '../lib/util.js?v=20261230-15';
-import { grupPada, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261230-15';
-import { akhirDari } from '../lib/lawas.js?v=20261230-15';
+import { tambahHari, tambahBulan, bulanDari, namaBulan } from '../lib/util.js?v=20261230-16';
+import { grupPada, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261230-16';
+import { akhirDari } from '../lib/lawas.js?v=20261230-16';
 
 export const ANGGOTA = Object.fromEntries(Object.entries({ A: 9, B: 8, C: 8, D: 8, E: 8, F: 9, G: 9, H: 8 })
   .map(([g, n]) => [g, Array.from({ length: n }, (_, i) => `Warga ${g}${i + 1}`)]));
@@ -11,7 +11,7 @@ export const PENGATURAN = {
   kop_alamat: 'Kelurahan Sukatani, Kecamatan Rajeg, Kabupaten Tangerang, Provinsi Banten 15540',
   nama_ketua_rt: 'KETUA RT CONTOH', nama_bendahara: '', nama_ketua_ronda: '', periode_mulai: '2027-01',
   ipl_total: 55000, ipl_kas: 38000, ipl_sampah: 12000, ipl_rukem: 5000, kompensasi_ronda: 50000, tanggal_saldo_awal: '2026-12-31', saldo_bersih_pada: '2026-12-31T03:00:00Z',
-  jumlah_petugas: 2, gaji_per_orang: 700000, tgl_mulai_bayar: 7, tgl_jatuh_tempo: 10,
+  jumlah_petugas: 2, gaji_per_orang: 700000, tgl_mulai_bayar: 1, tgl_jatuh_tempo: 10,
   bank_nama: '', bank_rekening: '', bank_atas_nama: '', wa_bendahara: '', qris_statis: '',
   saldo_awal_kas: 3250000, saldo_awal_sampah: 0, saldo_awal_rukem: 0, saldo_awal_ronda: 350000,
 };
