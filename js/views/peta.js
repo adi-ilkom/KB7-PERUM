@@ -1,6 +1,6 @@
-import { html, ikon } from '../lib/util.js?v=20261230-14';
-import { kepala, subTab } from '../lib/ui.js?v=20261230-14';
-import { app } from '../lib/app.js?v=20261230-14';
+import { html, ikon } from '../lib/util.js?v=20261230-15';
+import { kepala, subTab } from '../lib/ui.js?v=20261230-15';
+import { app } from '../lib/app.js?v=20261230-15';
 
 // Peta adalah halaman mandiri di peta/ dan baru dimuat saat menu ini dibuka. Id tiap bingkai berbeda, jadi pindah tab atau halaman
 // membuang bingkai lama beserta animasinya, sedangkan gambar ulang biasa mempertahankannya (lib/tambal.js).

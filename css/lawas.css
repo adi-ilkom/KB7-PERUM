@@ -923,6 +923,9 @@ body.login-locked{height:auto;max-height:none;min-height:calc(var(--dvh,1vh)*100
 @media (min-width:900px){.form-sapaan{grid-template-columns:1fr 1fr;gap:16px 24px}
 .form-sapaan > button{grid-column:1/-1}
 }
+.form-sapaan > button:disabled{opacity:1;background:var(--halus);color:var(--redup);border-color:var(--garis);cursor:not-allowed}
+.form-sapaan > button[aria-busy=true]{cursor:progress}
+.form-sapaan .isian:disabled{cursor:not-allowed;opacity:.75}
 @media (prefers-reduced-motion:reduce){.sapaan p{animation:none}
 }
 .video{display:block}
