@@ -1,9 +1,9 @@
 // Ekspor PDF resmi di sisi klien: kop surat, tabel, blok tanda tangan.
-import { muat } from './cdn.js?v=20261230-5';
-import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah, capWaktu, kini } from './util.js?v=20261230-5';
-import { STATUS_RONDA, ringkasTahun, mutasiTahun, rekapBulan, rekapIpl, iplDari, ketIpl, tanggalSaldoBersih, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, malamJadwal, liburPada, sebabLibur, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl, malamHari, kapanRonda, jamRonda, daftarStatusIpl } from './logic.js?v=20261230-5';
-import { pencatat } from './laporan-ronda.js?v=20261230-5';
-import { akhirDari } from './lawas.js?v=20261230-5';
+import { muat } from './cdn.js?v=20261230-8';
+import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah, capWaktu, kini } from './util.js?v=20261230-8';
+import { STATUS_RONDA, ringkasTahun, mutasiTahun, rekapBulan, rekapIpl, iplDari, ketIpl, tanggalSaldoBersih, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, malamJadwal, liburPada, sebabLibur, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl, malamHari, kapanRonda, jamRonda, daftarStatusIpl } from './logic.js?v=20261230-8';
+import { pencatat } from './laporan-ronda.js?v=20261230-8';
+import { akhirDari } from './lawas.js?v=20261230-8';
 
 const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
 const KREDIT = 'Dicetak dari blokc.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';

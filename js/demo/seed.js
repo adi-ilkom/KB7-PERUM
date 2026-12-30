@@ -1,8 +1,8 @@
 // DATA CONTOH untuk Mode Preview Lokal. Tidak dimuat saat Supabase aktif.
 // Semua nama, nomor rumah, status bayar, dan absensi di file ini fiktif.
-import { tambahHari, tambahBulan, bulanDari, namaBulan } from '../lib/util.js?v=20261230-5';
-import { grupPada, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261230-5';
-import { akhirDari } from '../lib/lawas.js?v=20261230-5';
+import { tambahHari, tambahBulan, bulanDari, namaBulan } from '../lib/util.js?v=20261230-8';
+import { grupPada, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261230-8';
+import { akhirDari } from '../lib/lawas.js?v=20261230-8';
 
 export const ANGGOTA = Object.fromEntries(Object.entries({ A: 9, B: 8, C: 8, D: 8, E: 8, F: 9, G: 9, H: 8 })
   .map(([g, n]) => [g, Array.from({ length: n }, (_, i) => `Warga ${g}${i + 1}`)]));
@@ -62,12 +62,12 @@ export function buatSeed(hariIni) {
   // Kewajiban + transaksi lain
   const kewajiban = (jenis, bulan, total, kantong, kategori, keterangan) => {
     const dulu = bulan === s.periode_mulai, tanggal = `${bulan}-${dulu ? '10' : jenis === 'gaji' ? '28' : '12'}`, k = { id: id(), jenis, bulan, tanggal, total: dulu ? 0 : total, catatan: '', sebelum_pembukuan: dulu, dicatat_oleh: 'Bendahara', dibuat_pada: cap(tanggal) };
-    db.kewajiban.push(k); if (!dulu) db.transaksi.push({ id: id(), tanggal: k.tanggal, jenis: 'keluar', kantong, kategori, keterangan, penerima: jenis === 'gaji' ? '2 petugas keamanan' : `Pengurus ${kategori}`, nota_path: null, jumlah: total, kewajiban_id: k.id, dicatat_oleh: 'Bendahara', dibuat_pada: cap(tanggal) });
+    db.kewajiban.push(k); if (!dulu) db.transaksi.push({ id: id(), tanggal: k.tanggal, jenis: 'keluar', kantong, kategori, keterangan, penerima: jenis === 'gaji' ? '2 petugas keamanan' : `Pengurus ${kategori}`, nota_path: null, nota_dibersihkan_pada: null, jumlah: total, kewajiban_id: k.id, dicatat_oleh: 'Bendahara', dibuat_pada: cap(tanggal) });
   };
   const lain = [['14', 'keluar', 'kas', 'Lampu Jalan', 'Beli 3 lampu jalan', 275000, 'Mas Contoh'], ['16', 'masuk', 'kas', 'Donasi', 'Donasi warga untuk perbaikan portal', 400000, ''], ['19', 'keluar', 'kas', 'Fasum', 'Semen dan cat untuk portal Blok C', 325000, 'Toko Contoh'], ['21', 'keluar', 'ronda', 'Operasional Ronda', 'Kopi, gula, dan senter pos ronda', 135000, 'Ketua Ronda']];
   for (let b = s.periode_mulai, i = 0; b <= kini; b = tambahBulan(b, 1), i++) {
     for (const [hh, ...r] of [lain[i % lain.length], ['15', 'keluar', 'ronda', 'Operasional Ronda', 'Konsumsi pos ronda', 60000, 'Ketua Ronda']])
-      if (`${b}-${hh}` <= hariIni) db.transaksi.push({ id: id(), tanggal: `${b}-${hh}`, jenis: r[0], kantong: r[1], kategori: r[2], keterangan: r[3], jumlah: r[4], penerima: r[5], nota_path: null, kewajiban_id: null, dicatat_oleh: 'Bendahara', dibuat_pada: cap(`${b}-${hh}`) });
+      if (`${b}-${hh}` <= hariIni) db.transaksi.push({ id: id(), tanggal: `${b}-${hh}`, jenis: r[0], kantong: r[1], kategori: r[2], keterangan: r[3], jumlah: r[4], penerima: r[5], nota_path: null, nota_dibersihkan_pada: null, kewajiban_id: null, dicatat_oleh: 'Bendahara', dibuat_pada: cap(`${b}-${hh}`) });
     if (b < kini) {
       kewajiban('gaji', b, 1400000, 'kas', 'Keamanan', `Bayar Keamanan ${namaBulan(b)}`);
       kewajiban('sampah', b, aktif.length * 12000, 'kas', 'Sampah', `Bayar Sampah ${namaBulan(b)}`);

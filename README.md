@@ -145,7 +145,8 @@ SQL hasil restore menolak berjalan di database yang sudah punya catatan lain, su
 - **Tagihan rutin** (Keamanan, Sampah, Rukem) baru mengurangi saldo setelah Bendahara mencatat pembayarannya. Nominalnya bebas sesuai uang yang dibayarkan; angka contekan hanya bantuan.
 - **Salah input** dibatalkan lewat "Batalkan (Salah Input)". Saldo kembali, catatannya tetap terlihat dengan tulisan dicoret. Tidak ada tombol ubah atau hapus, dan cap waktu "Dicatat" selalu dari server.
 - **Saldo Bersih 10 Januari 2027** berisi saldo Kas Blok C, saldo Kas Ronda, dan centang warga yang sudah bayar IPL. Centang itu bernilai Rp0 supaya uangnya tidak terhitung dua kali. Bisa disimpan ulang sampai ada buku yang ditutup.
-- **Foto nota** dikecilkan di HP lalu disimpan di bucket privat `nota-kas` (JPEG, maksimal 1 MB). Warga yang sudah masuk bisa melihatnya. Fotonya tidak ikut Backup JSON; yang ikut hanya nama berkasnya.
+- **Foto nota** dikecilkan di HP menjadi JPEG sekitar 150–250 KB (paling besar 250 KB) lalu disimpan di bucket privat `nota-kas`. Warga yang sudah masuk bisa melihatnya. Fotonya tidak ikut Backup JSON; yang ikut hanya nama berkasnya.
+- **Bersihkan Foto Nota** (Pengaturan, khusus Admin) menghapus file foto nota dari tahun yang sudah lewat, permanen. Tahun berjalan dikunci menurut tanggal server. Tahunnya mengikuti tanggal transaksi. Angka transaksi tidak berubah, tidak dicatat di Riwayat Perubahan, dan setiap transaksinya diberi keterangan. Perlu `supabase/migrasi-bersih-nota.sql`.
 - **Hak akses** dijaga di database, bukan hanya di tampilan:
 
   | Akun | Bisa mengubah |

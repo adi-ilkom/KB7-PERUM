@@ -1,5 +1,5 @@
 // QRIS statis -> dinamis (EMVCo TLV): tag 01=12, tag 54=nominal, tag 63=CRC16.
-import { akhirDari } from './lawas.js?v=20261230-5';
+import { akhirDari } from './lawas.js?v=20261230-8';
 export function crc16(teks) {
   let c = 0xFFFF;
   for (const b of new TextEncoder().encode(teks)) { c ^= b << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF; }

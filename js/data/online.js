@@ -1,10 +1,10 @@
 // Backend Supabase. Semua tulis lewat RPC. Baca: get_portal_ringkas (tahun berjalan) dan get_data_tahun (tahun yang
 // dipilih). get_portal_data mengirim semua tahun, jadi hanya untuk Backup Excel dan salinan Mode Uji Coba.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261230-5';
-import { muat } from '../lib/cdn.js?v=20261230-5';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261230-5';
-import { hariIniWIB } from '../lib/util.js?v=20261230-5';
-import { salinDalam } from '../lib/lawas.js?v=20261230-5';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, DOMAIN_AKUN } from '../config.js?v=20261230-8';
+import { muat } from '../lib/cdn.js?v=20261230-8';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261230-8';
+import { hariIniWIB } from '../lib/util.js?v=20261230-8';
+import { salinDalam } from '../lib/lawas.js?v=20261230-8';
 
 const KUNCI = 'kb7c_token_warga', BUCKET = 'dokumen-pbb', BUCKET_NOTA = 'nota-kas';
 let dikunci = false;   // Mode Uji Coba aktif di halaman ini
@@ -116,6 +116,8 @@ export async function buat() {
         if (error) throw new Error(/bucket not found/i.test(error.message) ? 'Penyimpanan foto belum disiapkan. Jalankan migrasi-kas-tunggal.sql di SQL Editor Supabase.' : /row-level security|unauthorized/i.test(error.message) ? KODE[42501] : PUTUS.test(error.message || '') ? terjemah(error) : 'Foto nota gagal diunggah. Coba lagi, atau simpan tanpa foto.');
       },
       async buang(path) { await gudang(BUCKET_NOTA).remove([path]); },
+      /** Pembersihan tahun lama. File yang ditolak policy dilewati Storage tanpa galat, jadi sisanya dihitung ulang server lewat bersihkan_foto_nota. */
+      async buangBanyak(daftar) { for (let i = 0; i < daftar.length; i += 100) { const { error } = await gudang(BUCKET_NOTA).remove(daftar.slice(i, i + 100)); if (error) throw new Error(PUTUS.test(error.message || '') || /JWT/i.test(error.message || '') ? terjemah(error) : 'Penyimpanan Supabase menolak sebagian penghapusan.'); } },
     },
     async masukPin(pin) {
       // PIN bawaan tertulis di repositori publik, jadi tidak boleh membuka data asli.

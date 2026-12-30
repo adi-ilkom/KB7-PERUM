@@ -1,6 +1,6 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261230-5';
-import { akhirDari, cariAkhir } from './lawas.js?v=20261230-5';
+import { rp, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261230-8';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261230-8';
 
 /** Dua dana yang tidak pernah dijumlahkan. Catatan lama berkantong sampah/rukem ikut Kas Blok C (lihat danaDari). */
 export const KANTONG = {
@@ -214,7 +214,7 @@ export function bukuBesar(db) {
     g.bulan.push(i.bulan); g.jumlah += i.nominal;
   }
   const daftar = [...kuitansi.values()], tagihan = new Map(db.kewajiban.map((k) => [k.id, k]));
-  for (const t of db.transaksi) daftar.push({ id: t.id, sumber: t.kewajiban_id ? 'tagihan' : 'manual', tanggal: t.tanggal, jenis: t.jenis, dana: danaDari(t.kantong), kategori: t.kategori, ket: t.keterangan, penerima: t.penerima || '', nota: t.nota_path || '', jumlah: t.jumlah, oleh: t.dicatat_oleh, dicatat: t.dibuat_pada || '', batal: batalDari(t), tagihan: tagihan.get(t.kewajiban_id), kewajiban_id: t.kewajiban_id });
+  for (const t of db.transaksi) daftar.push({ id: t.id, sumber: t.kewajiban_id ? 'tagihan' : 'manual', tanggal: t.tanggal, jenis: t.jenis, dana: danaDari(t.kantong), kategori: t.kategori, ket: t.keterangan, penerima: t.penerima || '', nota: t.nota_path || '', notaBersih: !!t.nota_dibersihkan_pada, jumlah: t.jumlah, oleh: t.dicatat_oleh, dicatat: t.dibuat_pada || '', batal: batalDari(t), tagihan: tagihan.get(t.kewajiban_id), kewajiban_id: t.kewajiban_id });
   for (const s of db.setoran) if (s.status === DITERIMA) daftar.push({ id: s.id, sumber: 'kompensasi', tanggal: s.tanggal_terima, jenis: 'masuk', dana: 'ronda', kategori: 'Kompensasi Ronda', ket: `Kompensasi ronda ${s.nama} (Group ${s.grup})`, jumlah: s.nominal, oleh: s.diterima_oleh, dicatat: s.diterima_pada || '', batal: null });
   const urut = (a, b) => a < b ? -1 : a > b ? 1 : 0, waktu = (e) => e.dicatat ? Date.parse(e.dicatat) : 0;
   return db.buku = daftar.sort((a, b) => urut(a.tanggal, b.tanggal) || waktu(a) - waktu(b));

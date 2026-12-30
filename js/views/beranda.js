@@ -1,16 +1,16 @@
-import { html, ikon, rp, tgl, tglHari, namaBulan, namaRumah } from '../lib/util.js?v=20261230-5';
-import { kepala, konfirmasi } from '../lib/ui.js?v=20261230-5';
-import { store, hariIni, bolehKeuangan, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261230-5';
-import { app, kerjakan, tanggalInput, bulanKini } from '../lib/app.js?v=20261230-5';
-import { kelompokIpl, STATUS_IPL, tagihanBulan, anggotaPada, rondaAktif, jamRonda } from '../lib/logic.js?v=20261230-5';
-import { rondaTerdekat, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261230-5';
-import { kabarTerdekat } from './tunda-ronda.js?v=20261230-5';
-import { jam } from '../lib/jam.js?v=20261230-5';
-import { sapaanBeranda } from '../lib/sapaan.js?v=20261230-5';
-import { kartuSaldo, kartuTagihan, kartuRonda } from './kartu-kas.js?v=20261230-5';
-import { bukaDaftarIpl } from './daftar-ipl.js?v=20261230-5';
-import { pitaTransisi, formSaldoBersih } from './saldo-bersih.js?v=20261230-5';
-import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261230-5';
+import { html, ikon, rp, tgl, tglHari, namaBulan, namaRumah } from '../lib/util.js?v=20261230-8';
+import { kepala, konfirmasi } from '../lib/ui.js?v=20261230-8';
+import { store, hariIni, bolehKeuangan, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261230-8';
+import { app, kerjakan, tanggalInput, bulanKini } from '../lib/app.js?v=20261230-8';
+import { kelompokIpl, STATUS_IPL, tagihanBulan, anggotaPada, rondaAktif, jamRonda } from '../lib/logic.js?v=20261230-8';
+import { rondaTerdekat, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261230-8';
+import { kabarTerdekat } from './tunda-ronda.js?v=20261230-8';
+import { jam } from '../lib/jam.js?v=20261230-8';
+import { sapaanBeranda } from '../lib/sapaan.js?v=20261230-8';
+import { kartuSaldo, kartuTagihan, kartuRonda } from './kartu-kas.js?v=20261230-8';
+import { bukaDaftarIpl } from './daftar-ipl.js?v=20261230-8';
+import { pitaTransisi, formSaldoBersih } from './saldo-bersih.js?v=20261230-8';
+import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261230-8';
 
 export const kotakSetoran = (db) => {
   const titip = db.lintas.titip; if (!titip.length || !bolehKeuangan() || !rondaAktif(db)) return '';
