@@ -1,8 +1,8 @@
 // Pasang Aplikasi (PWA): pendaftaran Service Worker, tombol pintar, dan panduan per jenis HP.
 // Semua tombol berada dalam [data-pasang] dan disembunyikan lewat kelas .terpasang di <html>, jadi tidak perlu menggambar ulang layar.
-import { html, ikon, salin } from './util.js?v=20261230-16';
-import { dialog, toast } from './ui.js?v=20261230-16';
-import { pantauMedia } from './lawas.js?v=20261230-16';
+import { html, ikon, salin } from './util.js?v=20261230-17';
+import { dialog, toast } from './ui.js?v=20261230-17';
+import { pantauMedia } from './lawas.js?v=20261230-17';
 
 const KUNCI = 'kb7c_terpasang', ALAMAT = 'https://blokc.adiputra.org', akar = document.documentElement;
 const MODE = ['standalone', 'fullscreen', 'minimal-ui'].map((m) => matchMedia(`(display-mode: ${m})`));

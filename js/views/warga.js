@@ -1,12 +1,21 @@
-import { html, ikon, namaBulan, bulanPendek, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261230-16';
-import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk } from '../lib/ui.js?v=20261230-16';
-import { store, hariIni, bolehWarga, bolehStatusRonda, adalahAdmin } from '../data/store.js?v=20261230-16';
-import { app, kerjakan } from '../lib/app.js?v=20261230-16';
-import { daftarGrup, pesertaRonda, hitungMulaiIpl, jepitMulai } from '../lib/logic.js?v=20261230-16';
-import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261230-16';
-import { pasangKontak } from '../lib/kontak.js?v=20261230-16';
+import { html, ikon, namaBulan, bulanPendek, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261230-17';
+import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk } from '../lib/ui.js?v=20261230-17';
+import { store, hariIni, bolehWarga, bolehStatusRonda, adalahAdmin } from '../data/store.js?v=20261230-17';
+import { app, kerjakan } from '../lib/app.js?v=20261230-17';
+import { daftarGrup, pesertaRonda, hitungMulaiIpl, jepitMulai } from '../lib/logic.js?v=20261230-17';
+import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261230-17';
+import { pasangKontak } from '../lib/kontak.js?v=20261230-17';
 
 const v = { cari: '', status: '', grup: '' }, CAP = { Aktif: 'cap-hijau', Kosong: '', Pindah: 'cap-emas' };
+// Patokan tetap: rumah Blok C1–C7 pada denah Peta (peta/peta-3d.html), tanpa nomor berakhiran A dan tanpa Blok B5.
+const TOTAL_RUMAH = 105;
+/** Aktif: berstatus Aktif di Blok C1–C7 tanpa akhiran A. Alamat yang belum diisi tetap dihitung supaya rumah berpenghuni tidak terbaca kosong. */
+function hitungRumah(warga) {
+  const masuk = (w) => { if (!w.no_rumah) return true; const r = uraiRumah(w.no_rumah); return !!r && /^C[1-7]$/.test(r.blok) && !/A$/.test(r.nomor); };
+  const aktif = Math.min(TOTAL_RUMAH, warga.filter((w) => w.status === 'Aktif' && masuk(w)).length);
+  return { aktif, kosong: TOTAL_RUMAH - aktif };
+}
+const ringkasan = ({ aktif, kosong }) => html`<span class="ringkas-rumah"><span>Total Blok C <b>${TOTAL_RUMAH}</b></span><span class="rumah-aktif">Aktif <b>${aktif}</b></span><span class="rumah-sisa">Kosong <b>${kosong}</b></span></span>`;
 const regu = (w) => w.grup_ronda ? html`<span class="cap cap-navy">${ikon('shield', 'w-3.5 h-3.5')}Group ${w.grup_ronda}</span>` : pesertaRonda(w) ? html`<span class="cap">Belum masuk regu</span>` : w.status === 'Aktif' && html`<span class="cap cap-emas">Bebas Ronda</span>`;
 
 function form(w) {
@@ -62,8 +71,8 @@ const baris = (w, k) => html`<div class="rumah" role="row">
   ${k && html`<div class="r-aksi" role="cell"><button class="tombol tombol-garis tombol-kecil" data-act="ubah" data-id="${w.id}" aria-label="Edit ${sebutWarga(w)}">${ikon('pencil')}Edit</button>${adalahAdmin() && html`<button class="tombol tombol-garis tombol-kecil !text-red-700" data-act="hapus" data-id="${w.id}" aria-label="Hapus ${sebutWarga(w)}">${ikon('trash-2')}Hapus</button>`}</div>`}</div>`;
 export default {
   render() {
-    const db = store.db, k = bolehWarga(), daftar = db.warga.filter((w) => (!v.status || (v.status === 'tanpa' ? !w.no_rumah : w.status === v.status)) && (!v.grup || (v.grup === '-' ? pesertaRonda(w) && !w.grup_ronda : v.grup === 'bebas' ? w.status === 'Aktif' && !w.wajib_ronda : w.grup_ronda === v.grup)) && cocokWarga(w, v.cari)), n = (s) => db.warga.filter((w) => w.status === s).length;
-    return html`${kepala('Data Warga & Rumah', `${db.warga.length} rumah: ${n('Aktif')} aktif, ${n('Kosong')} kosong, ${n('Pindah')} pindah.`, k && html`<button class="tombol tombol-utama" data-act="tambah">${ikon('user-plus')}Tambah warga</button><button class="tombol tombol-garis" data-act="template">${ikon('file-spreadsheet')}Download Template Excel</button><label class="tombol tombol-garis" tabindex="0">${ikon('upload')}Impor Excel/CSV<input type="file" id="berkas" accept=".xlsx,.xls,.csv" class="sr-only" data-ubah="impor"></label>`)}
+    const db = store.db, k = bolehWarga(), daftar = db.warga.filter((w) => (!v.status || (v.status === 'tanpa' ? !w.no_rumah : w.status === v.status)) && (!v.grup || (v.grup === '-' ? pesertaRonda(w) && !w.grup_ronda : v.grup === 'bebas' ? w.status === 'Aktif' && !w.wajib_ronda : w.grup_ronda === v.grup)) && cocokWarga(w, v.cari));
+    return html`<div class="kepala-warga">${kepala('Data Warga & Rumah', ringkasan(hitungRumah(db.warga)), k && html`<button class="tombol tombol-utama" data-act="tambah">${ikon('user-plus')}Tambah warga</button><button class="tombol tombol-garis" data-act="template">${ikon('file-spreadsheet')}Download Template Excel</button><label class="tombol tombol-garis" tabindex="0">${ikon('upload')}Impor Excel/CSV<input type="file" id="berkas" accept=".xlsx,.xls,.csv" class="sr-only" data-ubah="impor"></label>`)}</div>
       <div class="saringan">${cariKotak('cari-warga', v.cari)}${pilih('st-warga', 'status', v.status, [['', 'Semua status'], ['Aktif', 'Aktif'], ['Kosong', 'Kosong'], ['Pindah', 'Pindah'], ['tanpa', 'Alamat belum diisi']], 'Saring status')}${pilih('gr-warga', 'grup', v.grup, [['', 'Semua group'], ...daftarGrup(db).map((g) => [g, `Group ${g}`]), ['-', 'Belum masuk regu'], ['bebas', 'Bebas Ronda']], 'Saring group ronda')}</div>
       <div class="kartu kartu-rapat daftar-rumah ${k && 'ada-aksi'}" role="table" aria-label="Data warga">${daftar.length ? html`<div class="rumah-kepala" role="row"><span role="columnheader">Nama kepala keluarga</span><span role="columnheader">Alamat</span><span role="columnheader">Regu ronda</span><span role="columnheader">IPL & kontak</span><span role="columnheader">Status</span>${k && html`<span role="columnheader">Aksi</span>`}</div>${daftar.map((w) => baris(w, k))}`
         : kosong('users', db.warga.length ? 'Tidak ada yang cocok' : 'Belum ada data rumah', db.warga.length ? 'Ubah kata pencarian atau saringannya.' : k ? 'Tambahkan satu per satu, atau unduh template Excel lalu impor sekaligus.' : 'Pengurus belum memasukkan data rumah.')}</div>`;

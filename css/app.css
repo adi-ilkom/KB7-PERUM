@@ -167,6 +167,11 @@ html:not(.login-locked) { scroll-padding-block:calc(var(--atas,65px) + var(--lek
 .sel { display:inline-grid; place-items:center; width:38px; height:34px; border-radius:8px; font-weight:700; font-size:15px; } button.sel { cursor:pointer; } button.sel:hover { filter:brightness(.93); }
 .sel-lunas { background:#1D7A46; color:#fff; } .sel-menunggak { background:#C93A2E; color:#fff; } .sel-belum { background:var(--belum); color:var(--belum-teks); } .sel-netral { color:var(--netral); }
 
+/* Ringkasan rumah di bawah judul Data Warga: tiga kotak sejajar, juga di HP. */
+.kepala-warga .kepala-hal > :first-child { flex:1 1 320px; min-width:0; max-width:480px; } .kepala-warga .kepala-hal p { max-width:none; margin-top:9px; } @media (max-width:639px) { .kepala-warga .kepala-hal > :first-child { flex-basis:100%; max-width:none; } }
+.ringkas-rumah { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; } .ringkas-rumah > span { min-width:0; padding:7px 11px; border:1px solid var(--garis); border-radius:10px; background:var(--kartu); color:var(--redup); font-size:13px; font-weight:600; line-height:1.35; white-space:nowrap; }
+.ringkas-rumah b { display:block; font-size:20px; font-weight:800; line-height:1.25; color:var(--judul); font-variant-numeric:tabular-nums; } .ringkas-rumah > .rumah-aktif { background:var(--cap-hijau); border-color:transparent; } .ringkas-rumah > .rumah-aktif,.ringkas-rumah .rumah-aktif b { color:var(--cap-hijau-teks); } .ringkas-rumah > .rumah-sisa { background:var(--cap-polos); border-color:transparent; } .ringkas-rumah .rumah-sisa b { color:var(--teks-2); } @media (max-width:374px) { .ringkas-rumah { gap:6px; } .ringkas-rumah > span { padding-inline:8px; font-size:12px; } }
+
 /* Data warga: kartu bertumpuk di HP, baris tabel mulai 768px */
 .saringan { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; } .kotak-cari { flex:1 1 100%; min-height:44px; } .saringan select { flex:1 1 0; min-width:0; }
 .rumah-kepala { display:none; }
