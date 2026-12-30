@@ -1,9 +1,9 @@
 // Satu sumber waktu ronda untuk seluruh tampilan: tab Jadwal, kotak pembuka absensi, kartu Ronda Terdekat, dan lencana navigasi.
 // Jamnya Asia/Jakarta dari jam portal (disamakan dengan server), bukan zona waktu perangkat. Aturan tahapnya di tahapRonda (logic.js).
-import { html, ikon, pukulWIB, tambahHari } from './util.js?v=20261230-8';
-import { malamBerikut, malamTerdekat, rondaAktif, tahapRonda } from './logic.js?v=20261230-8';
-import { app } from './app.js?v=20261230-8';
-import { store, hariIni, absensiBuka, bolehKeuangan } from '../data/store.js?v=20261230-8';
+import { html, ikon, pukulWIB, tambahHari } from './util.js?v=20261230-12';
+import { malamBerikut, malamTerdekat, rondaAktif, tahapRonda } from './logic.js?v=20261230-12';
+import { app } from './app.js?v=20261230-12';
+import { store, hariIni, absensiBuka, bolehKasRonda } from '../data/store.js?v=20261230-12';
 
 /** Absensi terakhir ikut di kiriman pertama server, jadi status malam ini sudah benar sebelum arsip tahunnya selesai dimuat. */
 const sudahAbsen = (t) => store.db.lintas.absensi_terakhir === t || store.db.absensi.some((a) => a.tanggal === t);
@@ -15,8 +15,8 @@ export const malamSorot = () => malamTerdekat(store.db, mulaiSorot());
 /** Regu yang tampil sebagai Ronda Terdekat: { tanggal, grup, tahap }, atau null bila jadwalnya belum ditetapkan. */
 export const rondaTerdekat = () => { const m = rondaAktif(store.db) && malamBerikut(store.db, mulaiSorot()); return m ? { ...m, tahap: tahap(m.tanggal) } : null; };
 export const TANDA_TAHAP = { mendatang: html`<span class="cap cap-emas">Terdekat</span>`, ronda: html`<span class="cap cap-ronda"><i class="titik-ronda" aria-hidden="true"></i>Sedang Ronda</span>`, menunggu: html`<span class="cap cap-menunggu">${ikon('clock', 'w-3.5 h-3.5')}Menunggu Absensi</span>`, selesai: html`<span class="cap">Selesai</span>` };
-/** Setoran ronda yang menunggu konfirmasi; 0 bagi yang tidak mengelola keuangan dan selama ronda dinonaktifkan. */
-export const jumlahTitip = () => bolehKeuangan() && rondaAktif(store.db) ? store.db.lintas.titip.length : 0;
+/** Setoran ronda yang menunggu konfirmasi; 0 bagi yang tidak mengelola Kas Ronda dan selama ronda dinonaktifkan. */
+export const jumlahTitip = () => bolehKasRonda() && rondaAktif(store.db) ? store.db.lintas.titip.length : 0;
 
 // Pemeriksa jam: hanya membaca jam, tidak meminta data. Berjalan selama halamannya terbuka dan ronda aktif, lalu berhenti sendiri.
 let tanda = '', detak = 0, halaman = null;

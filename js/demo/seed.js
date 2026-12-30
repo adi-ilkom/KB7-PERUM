@@ -1,8 +1,8 @@
 // DATA CONTOH untuk Mode Preview Lokal. Tidak dimuat saat Supabase aktif.
 // Semua nama, nomor rumah, status bayar, dan absensi di file ini fiktif.
-import { tambahHari, tambahBulan, bulanDari, namaBulan } from '../lib/util.js?v=20261230-8';
-import { grupPada, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261230-8';
-import { akhirDari } from '../lib/lawas.js?v=20261230-8';
+import { tambahHari, tambahBulan, bulanDari, namaBulan } from '../lib/util.js?v=20261230-12';
+import { grupPada, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261230-12';
+import { akhirDari } from '../lib/lawas.js?v=20261230-12';
 
 export const ANGGOTA = Object.fromEntries(Object.entries({ A: 9, B: 8, C: 8, D: 8, E: 8, F: 9, G: 9, H: 8 })
   .map(([g, n]) => [g, Array.from({ length: n }, (_, i) => `Warga ${g}${i + 1}`)]));
@@ -75,16 +75,21 @@ export function buatSeed(hariIni) {
     }
   }
 
+  if (!db.ronda_malam) db.ronda_malam = [];
   // Absensi ronda s/d Minggu terakhir; dua malam terakhir masih titip
   // Tiap jadwal hanya berlaku satu putaran, jadi data contoh menerapkan jadwal baru setiap 8 minggu.
   while (tambahHari(akhirDari(db.jadwal).mulai, 56) <= hariIni) { const j = akhirDari(db.jadwal); j.susunan = db.anggota.map((a) => ({ id: a.id, grup: a.grup, ketua: a.is_ketua, urutan: a.urutan })); db.jadwal.push({ mulai: tambahHari(j.mulai, 56), jumlah_regu: 8, susunan: null, libur: [] }); }
-  for (let t = JANGKAR_RONDA; t <= hariIni; t = tambahHari(t, 7)) for (const a of db.anggota.filter((x) => x.grup === grupPada(db, t))) {
+  for (let t = JANGKAR_RONDA; t <= hariIni; t = tambahHari(t, 7)) { const bayar = []; for (const a of db.anggota.filter((x) => x.grup === grupPada(db, t))) {
     const r = acak(), status = STATUS_RONDA[r < .72 ? 0 : r < .87 ? 1 : r < .92 ? 2 : r < .97 ? 3 : 4];
-    const ab = { id: id(), tanggal: t, anggota_id: a.id, nama: a.nama, grup: a.grup, status, catatan: status === 'Izin Kerja' ? 'Masuk shift malam' : '', dicatat_oleh: 'RT' };
-    db.absensi.push(ab); if (status !== 'Kompensasi') continue;
-    const titip = t > tambahHari(hariIni, -14), terima = [tambahHari(t, 7), tambahHari(AWAL, 1)].sort()[1];
-    db.setoran.push({ id: id(), absensi_id: ab.id, tanggal_ronda: t, nama: a.nama, grup: a.grup, nominal: 50000, status: titip ? TITIP : DITERIMA, tanggal_terima: titip ? null : terima, diterima_oleh: titip ? '' : 'Bendahara', diterima_pada: titip ? null : cap(terima) });
+    const ab = { id: id(), tanggal: t, anggota_id: a.id, nama: a.nama, grup: a.grup, status, catatan: status === 'Izin Kerja' ? 'Masuk shift malam' : '', dicatat_oleh: 'RT', nominal_kompensasi: status === 'Kompensasi' ? 50000 : 0 };
+    db.absensi.push(ab); if (status === 'Kompensasi') bayar.push(ab);
   }
+  // 1 orang: seluruhnya untuk kopi/konsumsi regu; 2 orang atau lebih: 50% masuk Kas Ronda.
+  db.ronda_malam.push({ tanggal: t, catatan_umum: '', diisi_oleh: '', diisi_pada: null, bagi_kompensasi: true });
+  for (const ab of bayar.length > 1 ? bayar : []) {
+    const titip = t > tambahHari(hariIni, -14), terima = [tambahHari(t, 7), tambahHari(AWAL, 1)].sort()[1];
+    db.setoran.push({ id: id(), absensi_id: ab.id, tanggal_ronda: t, nama: ab.nama, grup: ab.grup, nominal: 25000, status: titip ? TITIP : DITERIMA, tanggal_terima: titip ? null : terima, diterima_oleh: titip ? '' : 'Bendahara', diterima_pada: titip ? null : cap(terima) });
+  } }
 
   db.kegiatan.push(
     { id: id(), judul: 'Kerja Bakti Bersih Selokan', tanggal: tambahHari(hariIni, 9), lokasi: 'Sepanjang Blok C1–C4', keterangan: 'Mohon membawa sapu dan cangkul. Konsumsi disediakan.', estimasi: 350000, realisasi: 0 },

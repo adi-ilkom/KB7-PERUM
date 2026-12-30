@@ -1,9 +1,9 @@
 // Form sekali isi untuk mulai bersih 10 Januari 2027: saldo bersih, tagihan Januari otomatis lunas, dan centang warga yang sudah bayar IPL.
-import { html, ikon, rp, tgl, angka, namaBulan, bulanPendek, tambahBulan, bulanDari, labelAlamat } from '../lib/util.js?v=20261230-8';
-import { dialog, kolom, konfirmasi } from '../lib/ui.js?v=20261230-8';
-import { store, hariIni, kasSiap, bolehSaldoBersih } from '../data/store.js?v=20261230-8';
-import { kerjakan, batasDepan } from '../lib/app.js?v=20261230-8';
-import { tanggalSaldoBersih, bulanTutup, bukuBesar, jepitMulai, iplDari, ketIpl, saldo, PENUH_MULAI } from '../lib/logic.js?v=20261230-8';
+import { html, ikon, rp, tgl, angka, namaBulan, bulanPendek, tambahBulan, bulanDari, labelAlamat } from '../lib/util.js?v=20261230-12';
+import { dialog, kolom, konfirmasi } from '../lib/ui.js?v=20261230-12';
+import { store, hariIni, muatTahun, kasSiap, bolehSaldoBersih } from '../data/store.js?v=20261230-12';
+import { kerjakan, batasDepan } from '../lib/app.js?v=20261230-12';
+import { tanggalSaldoBersih, bulanTutup, bukuBesar, jepitMulai, iplDari, ketIpl, saldo, PENUH_MULAI } from '../lib/logic.js?v=20261230-12';
 
 export const wajibSiap = () => { if (!kasSiap()) throw new Error('Database belum diperbarui untuk fitur ini. Jalankan migrasi-kas-tunggal.sql di SQL Editor Supabase.'); };
 export const sudahSaldoBersih = () => !!store.db.settings.saldo_bersih_pada;
@@ -13,10 +13,13 @@ export const pitaTransisi = () => {
   const h = hariIni(), ingat = bisaSaldoBersih() && !sudahSaldoBersih() && h >= tanggalSaldoBersih(store.db);
   return html`${h < PENUH_MULAI && html`<p class="catatan mb-4 flex items-center gap-2">${ikon('info')}Pembukuan IPL penuh dimulai Februari 2027.</p>`}${ingat && html`<div class="siaga mb-4 flex flex-wrap items-center gap-3 justify-between"><span><b>Saldo Bersih ${tgl(tanggalSaldoBersih(store.db))} belum diisi.</b> Isi supaya Saldo Kas Blok C mulai dari angka yang benar.</span><button class="tombol tombol-utama tombol-kecil" data-act="saldoBersih">Isi sekarang</button></div>`}`;
 };
-export function formSaldoBersih() {
+/** Kas Ronda sudah berjalan sebelum 10 Januari, jadi yang diisi adalah saldonya per tanggal itu; server menghitung selisihnya. */
+const rondaSaatItu = (db, t0) => db.kompensasi_siap ? saldo(db, 'ronda', t0) : db.settings.saldo_awal_ronda;
+export async function formSaldoBersih() {
+  if (store.db.kompensasi_siap) await muatTahun(tanggalSaldoBersih(store.db).slice(0, 4));
   wajibSiap(); const db = store.db, t0 = tanggalSaldoBersih(db), awal = db.settings.periode_mulai, isi = sudahSaldoBersih();
   if (!bisaSaldoBersih()) throw new Error('Saldo Bersih terkunci karena sudah ada buku yang ditutup.');
-  const dobel = bukuBesar(db).filter((e) => !e.batal && e.tanggal <= t0);
+  const dobel = bukuBesar(db).filter((e) => !e.batal && e.tanggal <= t0 && !(e.dana === 'ronda' && db.kompensasi_siap));
   if (dobel.length) return dialog({ judul: 'Ada catatan sebelum Saldo Bersih', isi: html`<p>Uang sampai ${tgl(t0)} sudah termasuk saldo bersih. Batalkan dulu ${dobel.length} catatan ini supaya uangnya tidak terhitung dua kali, lalu buka form ini lagi.</p><ul class="grid gap-2 mt-3">${dobel.map((e) => html`<li class="catatan"><b>${e.ket || ketIpl(e)}</b><br>${tgl(e.tanggal)}, ${rp(e.jumlah)}. Batalkan di ${e.sumber === 'ipl' ? 'menu IPL' : e.sumber === 'kompensasi' ? 'Ronda, bagian Setoran' : e.dana === 'ronda' ? 'Keuangan, Kas Ronda' : 'Keuangan, Kas Blok C'}.</li>`)}</ul>`, kaki: html`<button type="button" class="tombol tombol-garis" data-tutup>Tutup</button>` });
   const akhir = bulanDari(batasDepan()), daftar = db.warga.filter((w) => w.status === 'Aktif').map((w) => {
     const bulan = []; for (let b = jepitMulai(w.mulai_ipl, db); b <= akhir; b = tambahBulan(b, 1)) bulan.push(b);
@@ -25,7 +28,7 @@ export function formSaldoBersih() {
   const rupiah = (nama, label, n) => kolom({ nama, label, tipe: 'rupiah', wajib: 1 }, n);
   const hitung = (d) => { d.querySelector('[data-jumlah]').textContent = `${d.querySelectorAll('[name=lunas]:checked').length} dari ${daftar.length} rumah dicentang`; for (const x of d.querySelectorAll('.sb-baris')) x.querySelector('select').hidden = !x.querySelector('input').checked; };
   const d = dialog({ judul: `Saldo Bersih ${tgl(t0)}`, isi: html`<p class="catatan mb-4">Isi saldo bersih setelah semua urusan Januari diselesaikan. Keamanan, Sampah, dan Rukem ${namaBulan(awal)} otomatis ditandai Lunas ✓.</p>
-      <div class="form-grid">${rupiah('kas', 'Saldo Kas Blok C', isi ? saldo({ ...db, lintas: null, buku: [] }, 'kas') : '')}${rupiah('ronda', 'Kas Ronda (isi 0 bila tidak ada)', isi ? db.settings.saldo_awal_ronda : 0)}</div>
+      <div class="form-grid">${rupiah('kas', 'Saldo Kas Blok C', isi ? saldo({ ...db, lintas: null, buku: [] }, 'kas') : '')}${rupiah('ronda', `Kas Ronda per ${tgl(t0)} (isi 0 bila tidak ada)`, isi || db.kompensasi_siap ? Math.max(0, rondaSaatItu(db, t0)) : 0)}</div>${db.kompensasi_siap && html`<p class="bantuan">Kas Ronda terisi dari catatan yang sudah ada sampai ${tgl(t0)}. Ubah hanya bila uang yang dipegang berbeda. Catatan itu tidak terhitung dua kali.</p>`}
       <h3 class="font-bold text-navy mt-5">Warga yang sudah bayar IPL sebelum ${tgl(t0)}</h3><p class="bantuan">Yang dicentang langsung hijau di menu IPL tanpa menambah saldo. Bila sudah bayar beberapa bulan, ganti pilihan bulannya.</p>
       <div class="flex flex-wrap items-center justify-between gap-2 mt-3"><b data-jumlah aria-live="polite"></b><button type="button" class="tombol tombol-garis tombol-kecil" data-act="semua">Centang semua</button></div>
       <input type="search" class="isian mt-2" placeholder="Cari nama atau alamat" aria-label="Cari warga" data-cari-sb autocomplete="off">

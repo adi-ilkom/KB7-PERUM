@@ -15,8 +15,8 @@ from pathlib import Path
 HASIL = Path(__file__).resolve().parent.parent / 'supabase'
 FORMAT, VERSI = 'blokc-backup-penuh', (1, 2)   # versi 1: akun masih di tabel.profiles
 # Tabel baru wajib ditambahkan di TABEL, HAPUS, dan ISI. Backup yang memuat tabel di luar daftar ini ditolak, supaya tidak ada yang hilang diam-diam.
-TABEL = ['settings', 'warga', 'rincian_ipl', 'ipl_pembayaran', 'kewajiban', 'transaksi', 'tutup_buku', 'ronda_anggota', 'ronda_jadwal',
-         'ronda_absensi', 'ronda_malam', 'ronda_setoran', 'ronda_poster', 'ronda_pengaturan', 'struktur_pengurus', 'dokumen_pbb', 'kegiatan', 'video', 'audit_logs']
+TABEL = ['settings', 'warga', 'rincian_ipl', 'ipl_pembayaran', 'kewajiban', 'tutup_buku', 'ronda_anggota', 'ronda_jadwal',
+         'ronda_absensi', 'transaksi', 'ronda_malam', 'ronda_setoran', 'ronda_poster', 'ronda_pengaturan', 'struktur_pengurus', 'dokumen_pbb', 'kegiatan', 'video', 'audit_logs']
 # Tabel yang belum ada saat backup lama dibuat: dianggap kosong, atau diisi nilai bawaan. Berkas PDF Data PBB tidak ikut di JSON, jadi perlu diunggah ulang.
 TABEL_SUSULAN = {'dokumen_pbb': [], 'ronda_pengaturan': [{'id': 1}]}
 # SQL Editor Supabase membatasi ukuran satu kali Run (sekitar 1 MB, termasuk tanda kutip yang digandakan browser).
@@ -33,11 +33,11 @@ HAPUS = '''
   delete from public.ronda_pengaturan;
   delete from public.ronda_setoran;   -- merujuk ronda_absensi
   delete from public.ronda_malam;
+  delete from public.transaksi;   -- merujuk kewajiban dan ronda_absensi (kompensasi susulan)
   delete from public.ronda_absensi;   -- merujuk ronda_anggota
   delete from public.ronda_jadwal;
   delete from public.ronda_anggota;   -- merujuk warga
   delete from public.tutup_buku;
-  delete from public.transaksi;   -- merujuk kewajiban
   delete from public.kewajiban;
   delete from public.ipl_pembayaran;   -- merujuk warga
   delete from public.rincian_ipl;
@@ -52,11 +52,11 @@ ISI = {
     'rincian_ipl': "insert into public.rincian_ipl (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.rincian_ipl, d #> '{tabel,rincian_ipl}');",
     'ipl_pembayaran': "insert into public.ipl_pembayaran (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ipl_pembayaran, d #> '{tabel,ipl_pembayaran}');",
     'kewajiban': "insert into public.kewajiban (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.kewajiban, d #> '{tabel,kewajiban}');",
-    'transaksi': "insert into public.transaksi (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.transaksi, d #> '{tabel,transaksi}');",
     'tutup_buku': "insert into public.tutup_buku (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.tutup_buku, d #> '{tabel,tutup_buku}');",
     'ronda_anggota': "insert into public.ronda_anggota (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_anggota, d #> '{tabel,ronda_anggota}');",
     'ronda_jadwal': "insert into public.ronda_jadwal (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_jadwal, d #> '{tabel,ronda_jadwal}');",
     'ronda_absensi': "insert into public.ronda_absensi (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_absensi, d #> '{tabel,ronda_absensi}');",
+    'transaksi': "insert into public.transaksi (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.transaksi, d #> '{tabel,transaksi}');",
     'ronda_malam': "insert into public.ronda_malam (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_malam, d #> '{tabel,ronda_malam}');",
     'ronda_setoran': "insert into public.ronda_setoran (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_setoran, d #> '{tabel,ronda_setoran}');",
     'ronda_poster': "insert into public.ronda_poster (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_poster, d #> '{tabel,ronda_poster}');",

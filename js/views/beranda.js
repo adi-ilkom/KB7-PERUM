@@ -1,28 +1,28 @@
-import { html, ikon, rp, tgl, tglHari, namaBulan, namaRumah } from '../lib/util.js?v=20261230-8';
-import { kepala, konfirmasi } from '../lib/ui.js?v=20261230-8';
-import { store, hariIni, bolehKeuangan, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261230-8';
-import { app, kerjakan, tanggalInput, bulanKini } from '../lib/app.js?v=20261230-8';
-import { kelompokIpl, STATUS_IPL, tagihanBulan, anggotaPada, rondaAktif, jamRonda } from '../lib/logic.js?v=20261230-8';
-import { rondaTerdekat, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261230-8';
-import { kabarTerdekat } from './tunda-ronda.js?v=20261230-8';
-import { jam } from '../lib/jam.js?v=20261230-8';
-import { sapaanBeranda } from '../lib/sapaan.js?v=20261230-8';
-import { kartuSaldo, kartuTagihan, kartuRonda } from './kartu-kas.js?v=20261230-8';
-import { bukaDaftarIpl } from './daftar-ipl.js?v=20261230-8';
-import { pitaTransisi, formSaldoBersih } from './saldo-bersih.js?v=20261230-8';
-import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261230-8';
+import { html, ikon, rp, tgl, tglHari, namaBulan, namaRumah } from '../lib/util.js?v=20261230-12';
+import { kepala, konfirmasi } from '../lib/ui.js?v=20261230-12';
+import { store, hariIni, bolehKasRonda, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261230-12';
+import { app, kerjakan, tanggalRonda, bulanKini } from '../lib/app.js?v=20261230-12';
+import { kelompokIpl, STATUS_IPL, tagihanBulan, anggotaPada, rondaAktif, jamRonda } from '../lib/logic.js?v=20261230-12';
+import { rondaTerdekat, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261230-12';
+import { kabarTerdekat } from './tunda-ronda.js?v=20261230-12';
+import { jam } from '../lib/jam.js?v=20261230-12';
+import { sapaanBeranda } from '../lib/sapaan.js?v=20261230-12';
+import { kartuSaldo, kartuTagihan, kartuRonda } from './kartu-kas.js?v=20261230-12';
+import { bukaDaftarIpl } from './daftar-ipl.js?v=20261230-12';
+import { pitaTransisi, formSaldoBersih } from './saldo-bersih.js?v=20261230-12';
+import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261230-12';
 
 export const kotakSetoran = (db) => {
-  const titip = db.lintas.titip; if (!titip.length || !bolehKeuangan() || !rondaAktif(db)) return '';
+  const titip = db.lintas.titip; if (!titip.length || !bolehKasRonda() || !rondaAktif(db)) return '';
   const malam = Map.groupBy ? Map.groupBy(titip, (s) => s.tanggal_ronda) : titip.reduce((m, s) => m.set(s.tanggal_ronda, [...(m.get(s.tanggal_ronda) || []), s]), new Map());
-  return html`<section class="siaga mb-4"><h2 class="font-bold text-navy flex items-center gap-2">${ikon('bell-ring')}Setoran Kompensasi Ronda Menunggu Konfirmasi</h2><p class="text-[15px] mt-1">${titip.length} setoran, total <b>${rp(titip.reduce((a, s) => a + s.nominal, 0))}</b>, masih dipegang Ketua Ronda. Konfirmasi setelah uangnya Anda terima.</p>
+  return html`<section class="siaga mb-4"><h2 class="font-bold text-navy flex items-center gap-2">${ikon('bell-ring')}Setoran Kompensasi Ronda Menunggu Konfirmasi</h2><p class="text-[15px] mt-1">${titip.length} setoran, total <b>${rp(titip.reduce((a, s) => a + s.nominal, 0))}</b>, masih dipegang Ketua Ronda${store.db.kompensasi_siap && ' (bagian Kas Ronda, kopi/konsumsi regu sudah dipisah)'}. Konfirmasi setelah uangnya Anda terima.</p>
     <div class="grid gap-3 mt-3">${[...malam].map(([t, daftar]) => html`<div class="bg-white rounded-xl border border-[var(--siaga-garis)] p-3"><div class="flex flex-wrap items-center justify-between gap-2"><b>${tgl(t)}, Group ${daftar[0].grup}</b>${daftar.length > 1 && html`<button class="tombol tombol-hijau tombol-kecil" data-act="terima" data-ids="${daftar.map((s) => s.id).join()}">${ikon('check-check')}Terima semua (${rp(daftar.reduce((a, s) => a + s.nominal, 0))})</button>`}</div>
       ${daftar.map((s) => html`<div class="flex items-center justify-between gap-2 mt-2"><span>${s.nama} <span class="text-slate-600">${rp(s.nominal)}</span></span><button class="tombol tombol-garis tombol-kecil" data-act="terima" data-ids="${s.id}">Konfirmasi Terima</button></div>`)}</div>`)}</div></section>`;
 };
 export async function terimaSetoran(b) {
   const ids = b.dataset.ids.split(','), n = ids.length, total = store.db.lintas.titip.filter((s) => ids.includes(s.id)).reduce((a, s) => a + s.nominal, 0);
-  if (!await konfirmasi('Konfirmasi terima setoran?', `${rp(total)} dari ${n} warga akan masuk ke Kas Ronda per ${tgl(tanggalInput())}.`, { ya: 'Ya, uang sudah diterima' })) return;
-  await kerjakan('konfirmasi_setoran', { p_ids: ids, p_tanggal: tanggalInput() }, `${rp(total)} masuk ke Kas Ronda.`);
+  if (!await konfirmasi('Konfirmasi terima setoran?', `${rp(total)} dari ${n} warga akan masuk ke Kas Ronda per ${tgl(tanggalRonda())}.`, { ya: 'Ya, uang sudah diterima' })) return;
+  await kerjakan('konfirmasi_setoran', { p_ids: ids, p_tanggal: tanggalRonda() }, `${rp(total)} masuk ke Kas Ronda.`);
 }
 
 export default {

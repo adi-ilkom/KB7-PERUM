@@ -1,17 +1,17 @@
 // Menyaring data lengkap menjadi bentuk yang sama dengan kiriman server: data dasar + lintas tahun + isi satu tahun.
 // Dipakai mesin lokal (Mode Preview dan Mode Uji Coba) dan database yang belum menjalankan
 // migrasi-filter-tahun-saldo-awal.sql. Padanan di supabase/schema.sql: privat.lintas_tahun, privat.data_tahun, privat.ringkasan_kas.
-import { POS, TITIP, JANGKAR_RONDA, jepitMulai, ringkasTahun, saldo, siapkan } from './logic.js?v=20261230-8';
-import { tambahBulan } from './util.js?v=20261230-8';
-import { akhirDari } from './lawas.js?v=20261230-8';
+import { POS, TITIP, JANGKAR_RONDA, jepitMulai, ringkasTahun, saldo, siapkan } from './logic.js?v=20261230-12';
+import { tambahBulan } from './util.js?v=20261230-12';
+import { akhirDari } from './lawas.js?v=20261230-12';
 
 /** Tabel yang bertambah setiap tahun, jadi hanya dikirim untuk tahun yang dibuka. */
 export const TABEL_TAHUN = ['ipl', 'transaksi', 'kewajiban', 'tutup_buku', 'absensi', 'ronda_malam', 'setoran'];
 export const tahunBerjalan = (hariIni, settings) => Math.max(+hariIni.slice(0, 4), +settings.periode_mulai.slice(0, 4));
 
 export function isiTahun(d, tahun) {
-  const di = (...t) => t.some((x) => x && +x.slice(0, 4) === +tahun), kuitansi = new Set(d.ipl.filter((i) => di(i.bulan, i.tanggal_bayar)).map((i) => i.no_kuitansi)), tagihan = new Set(d.kewajiban.filter((k) => di(k.bulan)).map((k) => k.id));
-  return { ok: true, tahun: +tahun, ringkasan: ringkasTahun(siapkan({ ...d }), tahun), ipl: d.ipl.filter((i) => kuitansi.has(i.no_kuitansi)), transaksi: d.transaksi.filter((t) => di(t.tanggal) || tagihan.has(t.kewajiban_id)), kewajiban: d.kewajiban.filter((k) => di(k.bulan, k.tanggal)),
+  const di = (...t) => t.some((x) => x && +x.slice(0, 4) === +tahun), kuitansi = new Set(d.ipl.filter((i) => di(i.bulan, i.tanggal_bayar)).map((i) => i.no_kuitansi)), tagihan = new Set(d.kewajiban.filter((k) => di(k.bulan)).map((k) => k.id)), malam = new Set(d.absensi.filter((a) => a.status_asal && di(a.tanggal)).map((a) => a.id));
+  return { ok: true, bagi_siap: true, tahun: +tahun, ringkasan: ringkasTahun(siapkan({ ...d }), tahun), ipl: d.ipl.filter((i) => kuitansi.has(i.no_kuitansi)), transaksi: d.transaksi.filter((t) => di(t.tanggal) || tagihan.has(t.kewajiban_id) || malam.has(t.absensi_id)), kewajiban: d.kewajiban.filter((k) => di(k.bulan, k.tanggal)),
     tutup_buku: d.tutup_buku.filter((b) => di(b.bulan)), absensi: d.absensi.filter((a) => di(a.tanggal)), ronda_malam: d.ronda_malam?.filter((m) => di(m.tanggal)), setoran: d.setoran.filter((s) => di(s.tanggal_ronda, s.tanggal_terima)) };
 }
 function lintasTahun(d, hariIni) {

@@ -1,10 +1,10 @@
 // Poster Jadwal Ronda: templat HTML/CSS murni, pratinjau, serta ekspor PNG dan PDF.
 // Poster hidup di Shadow DOM dengan gaya sendiri, jadi warnanya tidak pernah ikut Mode Gelap
 // dan isi yang diekspor sama persis dengan yang tampil di layar.
-import { muat } from './cdn.js?v=20261230-8';
-import { html, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua, HARI, hariKe } from './util.js?v=20261230-8';
-import { HURUF, jadwalAktif, daftarGrup, anggotaGrup, malamJadwal, sebabLibur, slotRonda, jamTeks, kapanRonda, mundurTeks, malamHari } from './logic.js?v=20261230-8';
-import { akhirDari } from './lawas.js?v=20261230-8';
+import { muat } from './cdn.js?v=20261230-12';
+import { html, tgl, namaRumah, unduhBlob, BULAN_PENDEK, dua, HARI, hariKe } from './util.js?v=20261230-12';
+import { HURUF, jadwalAktif, daftarGrup, anggotaGrup, aturanKompensasi, malamJadwal, sebabLibur, slotRonda, jamTeks, kapanRonda, mundurTeks, malamHari } from './logic.js?v=20261230-12';
+import { akhirDari } from './lawas.js?v=20261230-12';
 
 const LEBAR = 1200, LOGO = 'assets/logo-blok-c.png', FONT = 'assets/arimo-latin.woff2';
 const ATURAN = `1. Ronda dilakukan setiap malam minggu
@@ -13,8 +13,25 @@ const ATURAN = `1. Ronda dilakukan setiap malam minggu
 4. Kondisi sakit parah tidak dikenakan kompensasi
 5. Bagi yang bekerja dimalam minggu mohon info kepada ketua group`;
 
-/** Aturan bawaan mengikuti Pengaturan Ronda; teks yang ditulis sendiri oleh pengurus tidak pernah diubah. */
+const BARIS_LAMA = /^\s*(\d+)[.)]\s*(uang )?kompensasi (ronda )?tidak hadir Rp\.? ?[\d.]+ *(\(diserahkan langsung atau (TF|transfer) ke(pada)? ketua ronda\))?\.?\s*$/i;
+const BLOK = [/^\s*(\d+)[.)]\s*Kompensasi tidak hadir Rp[\d.]+\/orang/i, /^\s*\d+[.)]\s*Hanya 1 orang kompensasi/i, /^\s*\d+[.)]\s*2 orang atau lebih/i, /^\s*\d+[.)]\s*Kompensasi susulan/i];
+/** Mengganti n baris mulai dari i, lalu menomori ulang baris sesudahnya. isi = teks tanpa nomor. */
+const gantiBaris = (baris, i, n, isi) => { const no = +(/^\s*(\d+)/.exec(baris[i])?.[1] || i + 1), geser = isi.length - n; return [...baris.slice(0, i), ...isi.map((x, k) => `${no + k}. ${x}`), ...baris.slice(i + n).map((x) => x.replace(/^(\s*)(\d+)(?=[.)])/, (_, s, a) => s + (+a + geser)))]; };
+const cariBlok = (baris) => baris.findIndex((_, i) => BLOK.every((r, k) => r.test(baris[i + k] || '')));
+/** Aturan tanpa empat poin kompensasi, untuk halaman Ronda yang menampilkannya di kartu sendiri. */
+export function tanpaKompensasi(teks) { const b = teks.split('\n'), i = cariBlok(b); return (i < 0 ? b : gantiBaris(b, i, BLOK.length, [])).join('\n'); }
+/** Empat poin kompensasi selalu ada dan nominalnya mengikuti tarif. Teks lain yang ditulis pengurus tidak diubah. */
+function pasangKompensasi(db, teks) {
+  const b = teks.split('\n'), i = cariBlok(b), j = b.findIndex((x) => BARIS_LAMA.test(x)), isi = aturanKompensasi(db);
+  if (i >= 0) return gantiBaris(b, i, BLOK.length, isi).join('\n'); if (j >= 0) return gantiBaris(b, j, 1, isi).join('\n');
+  while (b.length && !b[b.length - 1].trim()) b.pop(); const no = Math.max(0, ...b.map((x) => +(/^\s*(\d+)[.)]/.exec(x)?.[1] || 0)));
+  return [...b, ...isi.map((x, k) => `${no + k + 1}. ${x}`)].join('\n');
+}
+/** Aturan bawaan mengikuti Pengaturan Ronda; teks yang ditulis sendiri oleh pengurus tidak pernah diubah, kecuali empat poin kompensasinya. */
 export function aturanPoster(db, teks) {
+  const hasil = aturanDasar(db, teks); return db.kompensasi_siap && (teks == null || teks.trim()) ? pasangKompensasi(db, hasil) : hasil;
+}
+function aturanDasar(db, teks) {
   if (teks != null && teks.trim() !== ATURAN) return teks; const { ronda_hari_aktif: hari, ronda_jam_selesai: selesai } = db.ronda;
   return ATURAN.replace('setiap malam minggu', hari.length === 1 && !hari[0] ? 'setiap malam minggu' : kapanRonda(hari)).replace('04.00', jamTeks(selesai)).replace('dimalam minggu', hari.length > 1 ? 'pada malam rondanya' : hari[0] ? `di malam ${HARI[hari[0]]}` : 'dimalam minggu');
 }

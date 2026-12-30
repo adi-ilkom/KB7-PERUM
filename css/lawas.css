@@ -1003,7 +1003,9 @@ img,video{height:auto;max-width:100%}
 .m-4{margin:1rem}
 .mx-auto{margin-left:auto;margin-right:auto}
 .my-4{margin-bottom:1rem;margin-top:1rem}
+.\!-mt-2{margin-top:-.5rem!important}
 .\!mt-0{margin-top:0!important}
+.\!mt-2{margin-top:.5rem!important}
 .-ml-2{margin-left:-.5rem}
 .-mr-2{margin-right:-.5rem}
 .-mt-2{margin-top:-.5rem}
@@ -1118,6 +1120,7 @@ img,video{height:auto;max-width:100%}
 .pl-5{padding-left:1.25rem}
 .pr-3{padding-right:.75rem}
 .pt-4{padding-top:1rem}
+.text-left{text-align:left}
 .text-center{text-align:center}
 .text-right{text-align:right}
 .align-text-bottom{vertical-align:text-bottom}

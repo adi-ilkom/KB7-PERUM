@@ -1,9 +1,9 @@
 // Ekspor PDF resmi di sisi klien: kop surat, tabel, blok tanda tangan.
-import { muat } from './cdn.js?v=20261230-8';
-import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah, capWaktu, kini } from './util.js?v=20261230-8';
-import { STATUS_RONDA, ringkasTahun, mutasiTahun, rekapBulan, rekapIpl, iplDari, ketIpl, tanggalSaldoBersih, petugasMalam, malamRonda, rekapMalam, grupPada, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, malamJadwal, liburPada, sebabLibur, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl, malamHari, kapanRonda, jamRonda, daftarStatusIpl } from './logic.js?v=20261230-8';
-import { pencatat } from './laporan-ronda.js?v=20261230-8';
-import { akhirDari } from './lawas.js?v=20261230-8';
+import { muat } from './cdn.js?v=20261230-12';
+import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah, capWaktu, kini } from './util.js?v=20261230-12';
+import { STATUS_RONDA, ringkasTahun, mutasiTahun, rekapBulan, rekapIpl, iplDari, ketIpl, tanggalSaldoBersih, petugasMalam, malamRonda, rekapMalam, aturanKompensasi, grupPada, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, malamJadwal, liburPada, sebabLibur, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl, malamHari, kapanRonda, jamRonda, daftarStatusIpl } from './logic.js?v=20261230-12';
+import { barisBagi, pencatat } from './laporan-ronda.js?v=20261230-12';
+import { akhirDari } from './lawas.js?v=20261230-12';
 
 const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
 const KREDIT = 'Dicetak dari blokc.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';
@@ -91,7 +91,7 @@ export async function pdfLaporanBulanan(db, bulan, hariIni) {
     { columnStyles: { 1: { halign: 'right', cellWidth: 42 } }, foot: [['Saldo Akhir Bulan', ka(r.akhir)]] });
   const keluar = [...r.tagihan.flatMap((t) => t.daftar), ...r.operasional];
   tabel(c, 'B. Rincian Kas Blok C', kepala, [tebal(awal, r.awal), ['-', `Total IPL masuk (${r.ipl.rumah} rumah)`, '-', rp(r.ipl.jumlah)], ...r.lain.map(baris), tebal('Total Pemasukan', r.masuk), ...keluar.map(baris), tebal('Total Pengeluaran', r.keluar)], { columnStyles: lebar, foot: [[{ content: 'Saldo Akhir Bulan', colSpan: 3 }, ka(r.akhir)]] });
-  tabel(c, 'C. Kas Ronda (terpisah, bukan uang Kas Blok C)', kepala, [tebal(awal, r.ronda.awal), ...r.ronda.daftarMasuk.map(baris), tebal('Total Masuk', r.ronda.masuk), ...r.ronda.daftarKeluar.map(baris), tebal('Total Keluar', r.ronda.keluar)], { columnStyles: lebar, foot: [[{ content: 'Saldo Akhir Kas Ronda', colSpan: 3 }, ka(r.ronda.akhir)]] });
+  tabel(c, 'C. Kas Ronda (terpisah, bukan uang Kas Blok C)', kepala, [tebal(db.kompensasi_siap ? 'Saldo Awal Bulan' : awal, r.ronda.awal), ...r.ronda.daftarMasuk.map(baris), tebal('Total Masuk', r.ronda.masuk), ...r.ronda.daftarKeluar.map(baris), tebal('Total Keluar', r.ronda.keluar)], { columnStyles: lebar, foot: [[{ content: 'Saldo Akhir Kas Ronda', colSpan: 3 }, ka(r.ronda.akhir)]] });
   const q = rekapIpl(db, bulan, hariIni), label = (w) => iplDari(db, w, bulan) ? 'Lunas' : !wajibIpl(db, w, bulan) ? (w.status === 'Aktif' ? 'Belum wajib' : w.status) : q.menunggak.includes(w) ? 'Menunggak' : 'Belum jatuh tempo';
   tabel(c, `D. Rekap IPL ${namaBulan(bulan)}: ${q.lunas.length} lunas, ${q.menunggak.length} menunggak, ${q.belum.length} belum jatuh tempo`, ['No', 'Alamat', 'Nama', 'Status', 'Tgl Bayar', 'Nominal', 'No. Kuitansi'],
     db.warga.map((w, i) => { const p = iplDari(db, w, bulan); return [i + 1, w.no_rumah ? alamat(w.no_rumah) : '-', p?.nama || w.nama || '-', label(w), p && !p.termasuk_saldo_awal ? tglPendek(p.tanggal_bayar) : '-', !p ? '-' : p.termasuk_saldo_awal ? 'Sebelum pembukuan' : rp(p.nominal), p?.no_kuitansi || '-']; }),
@@ -103,12 +103,12 @@ export async function pdfLaporanBulanan(db, bulan, hariIni) {
 export async function pdfLaporanTahunan(db, tahun, hariIni) {
   const c = await dokumen(db), th = String(tahun), r = ringkasTahun(db, th).kantong, berjalan = th >= hariIni.slice(0, 4), tanggal = berjalan ? hariIni : `${th}-12-31`;
   judul(c, 'LAPORAN KEUANGAN TAHUNAN', `Tahun ${th} — ${berjalan ? `posisi per ${tgl(tanggal)}` : `1 Januari s/d 31 Desember ${th}`}`);
-  const ka = (n) => ({ content: rp(n), styles: { halign: 'right' } }), awal = th === db.settings.periode_mulai.slice(0, 4) ? `Saldo Bersih ${tgl(tanggalSaldoBersih(db))}` : `Saldo Awal Tahun ${th} (Pindahan dari ${th - 1})`, akhir = `Saldo Akhir Tahun ${th}`;
+  const ka = (n) => ({ content: rp(n), styles: { halign: 'right' } }), awalKas = th === db.settings.periode_mulai.slice(0, 4) ? `Saldo Bersih ${tgl(tanggalSaldoBersih(db))}` : `Saldo Awal Tahun ${th} (Pindahan dari ${th - 1})`, akhir = `Saldo Akhir Tahun ${th}`;
   const tebal = (teks, kolom, n) => [{ content: teks, colSpan: kolom, styles: { fontStyle: 'bold', textColor: NAVY, fillColor: [238, 243, 251] } }, { content: rp(n), styles: { halign: 'right', fontStyle: 'bold', textColor: NAVY, fillColor: [238, 243, 251] } }];
   // Kas Blok C dan Kas Ronda dicetak sendiri-sendiri dan tidak pernah dijumlahkan.
   [['kas', 'Kas Blok C', 'A', 'B'], ['ronda', 'Kas Ronda (terpisah)', 'C', 'D']].forEach(([dana, nama, h1, h2]) => {
     // IPL digabung per tanggal bayar supaya laporan tidak puluhan halaman; saldo berjalannya tetap sama.
-    const t = r[dana], mutasi = [], perBulan = new Map();
+    const t = r[dana], mutasi = [], perBulan = new Map(), awal = dana === 'ronda' && db.kompensasi_siap ? `Saldo Awal Tahun ${th}` : awalKas;
     for (const e of mutasiTahun(db, th, dana)) {
       if (e.batal) continue;
       const b = bulanDari(e.tanggal), x = perBulan.get(b) || { masuk: 0, keluar: 0 }; x[e.jenis] += e.jumlah; x.saldo = e.saldo; perBulan.set(b, x);
@@ -151,14 +151,14 @@ export async function pdfAbsensi(db, tanggal) {
   return simpan(c, `Absensi-Ronda-Group-${grupPada(db, tanggal)}-${tanggal}`);
 }
 async function susunAbsensi(db, tanggal, k, ttd) {
-  const c = await dokumen(db), { doc, W, H, m } = c, L = W - 2 * m, petugas = petugasMalam(db, tanggal), r = rekapMalam(db, petugas), malam = malamRonda(db, tanggal);
+  const c = await dokumen(db), { doc, W, H, m } = c, L = W - 2 * m, petugas = petugasMalam(db, tanggal), r = rekapMalam(db, petugas, tanggal), malam = malamRonda(db, tanggal);
   const ruang = (tinggi) => { if (c.y + tinggi > H - 14) { doc.addPage(); c.y = 16; } };
   judul(c, `LAPORAN ABSENSI RONDA ${malamHari(tanggal).toUpperCase()}`, `Group ${grupPada(db, tanggal)} — ${tglHari(tanggal)}, pukul ${jamRonda(db)}`);
-  tabel(c, '', ['No', 'Nama', 'Status', 'Kompensasi', 'Keterangan'], petugas.map((p, i) => [i + 1, latin(namaRumah(p.nama, p.warga?.no_rumah)) + (p.ketua ? ' - Ketua' : ''), p.status || 'Belum diisi', p.status === 'Kompensasi' ? rp(p.nominal) : '-', latin(p.catatan) || '-']),
+  tabel(c, '', ['No', 'Nama', 'Status', 'Kompensasi', 'Keterangan'], petugas.map((p, i) => [i + 1, latin(namaRumah(p.nama, p.warga?.no_rumah)) + (p.ketua ? ' - Ketua' : ''), p.status || 'Belum diisi', p.status === 'Kompensasi' ? rp(p.nominal) : '-', latin([p.asal && `Susulan, semula ${p.asal}`, p.catatan].filter(Boolean).join('. ')) || '-']),
     { margin: { left: m, right: m, top: 16, bottom: 14 }, styles: { font: 'helvetica', fontSize: 9.5 * k, cellPadding: 2 * k, lineColor: [205, 212, 222], lineWidth: .15, textColor: [30, 41, 59], fillColor: false }, columnStyles: { 0: { halign: 'center', cellWidth: 11 }, 1: { cellWidth: 58 }, 2: { cellWidth: 26 }, ...kanan(3), 3: { halign: 'right', cellWidth: 27 } }, didParseCell: warnai(2, { Hadir: HIJAU, Alfa: MERAH, Kompensasi: [122, 88, 10] }) });
   // Kotak rekapitulasi
   c.y -= 2; const f = 9 * k, sel = [...STATUS_RONDA.map((s) => [s, r.jumlah[s]]), ['Belum diisi', r.belum]];
-  doc.setFont('helvetica', 'normal').setFontSize(f); const nama = r.kompensasi.length ? doc.splitTextToSize(`Warga kompensasi: ${r.kompensasi.map((p) => latin(namaRumah(p.nama, p.warga?.no_rumah))).join(', ')}.${r.diterima ? ` Sudah diterima Bendahara ${rp(r.diterima)}.` : ''}`, L - 10) : [], tinggi = 36 * k + nama.length * 4.2 * k + (nama.length ? 2 : 0);
+  doc.setFont('helvetica', 'normal').setFontSize(f); const nama = [...(r.kompensasi.length ? doc.splitTextToSize(`Warga kompensasi: ${r.kompensasi.map((p) => latin(namaRumah(p.nama, p.warga?.no_rumah))).join(', ')}.${r.diterima && !db.kompensasi_siap ? ` Sudah diterima Bendahara ${rp(r.diterima)}.` : ''}`, L - 10) : []), ...(db.kompensasi_siap ? barisBagi(r).flatMap((b) => doc.splitTextToSize(latin(b), L - 10)) : [])], tinggi = 36 * k + nama.length * 4.2 * k + (nama.length ? 2 : 0);
   ruang(tinggi); let y = c.y; doc.setFillColor(238, 243, 251).setDrawColor(...NAVY).setLineWidth(.6).roundedRect(m, y, L, tinggi, 2, 2, 'FD');
   doc.setFont('helvetica', 'bold').setFontSize(10.5 * k).setTextColor(...NAVY).text('REKAPITULASI KEHADIRAN & TOTAL KOMPENSASI', m + 5, y += 6.5 * k);
   sel.forEach(([l, n], i) => { const x = m + L / 6 * (i + .5); doc.setFont('helvetica', 'bold').setFontSize(14 * k).setTextColor(...NAVY).text(String(n), x, y + 8.5 * k, { align: 'center' }); doc.setFont('helvetica', 'normal').setFontSize(8.5 * k).setTextColor(60, 70, 85).text(l, x, y + 12.8 * k, { align: 'center' }); });
@@ -180,6 +180,6 @@ export async function pdfRekapRonda(db, tahun, mulai, hariIni) {
   tabel(c, 'B. Kehadiran Blok C per Bulan', ['Bulan', 'Malam Ronda', 'Jatah', 'Hadir', '% Hadir'], r.bulan.map((b, i) => [namaBulan(`${tahun}-${String(i + 1).padStart(2, '0')}`), b.malam, b.total, b.Hadir, p(b)]), { columnStyles: tengah(1, 2, 3, 4), foot: [[`Tahun ${tahun}`, r.malam, r.total, r.Hadir, p(r)].map((content, i) => ({ content, styles: { halign: i ? 'center' : 'left' } }))] });
   tabel(c, 'C. Peringkat Kehadiran per Warga', ['#', 'Nama', 'Alamat', 'Jatah', ...STATUS_RONDA, '% Hadir', 'Lencana'], r.orang.map((o) => [o.peringkat ?? '-', o.nama, o.warga?.no_rumah ? alamat(o.warga.no_rumah) : '-', o.total, ...STATUS_RONDA.map((s) => o[s]), p(o), o.lencana]), { bodyStyles: { cellPadding: { vertical: 1.3, horizontal: 1.7 } }, columnStyles: tengah(0, 3, 4, 5, 6, 7, 8, 9, 10), didParseCell: warnai(10, { Teladan: [138, 100, 18], Rajin: HIJAU }) });
   catatan(c, `${SYARAT_LENCANA.map(([l, s]) => `${l}: ${s}`).join(' ')} ${KET_JATAH} Capaian yang sama berbagi peringkat.`);
-  catatan(c, `Aturan: ronda ${kapanRonda(periode.hari_aktif)} ${jamRonda(db)}. Kompensasi tidak hadir ${rp(db.settings.kompensasi_ronda)}. Sakit parah tidak dikenakan kompensasi. Yang bekerja ${mingguan ? malamHari(periode.mulai) : 'pada malam rondanya'} mohon memberi info kepada ketua group.`);
+  catatan(c, `Aturan: ronda ${kapanRonda(periode.hari_aktif)} ${jamRonda(db)}. ${db.kompensasi_siap ? `${aturanKompensasi(db).join('. ')}.` : `Kompensasi tidak hadir ${rp(db.settings.kompensasi_ronda)}.`} Sakit parah tidak dikenakan kompensasi. Yang bekerja ${mingguan ? malamHari(periode.mulai) : 'pada malam rondanya'} mohon memberi info kepada ketua group.`);
   tandaTangan(c, db, 'Keamanan', hariIni); return simpan(c, `Rekap-Ronda-${tahun}`);
 }

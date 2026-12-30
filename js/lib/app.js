@@ -1,8 +1,8 @@
 // Penghubung tampilan <-> data, dipasang oleh main.js.
-import { akhirJadwal, jadwalAktif, awalCatat } from './logic.js?v=20261230-8';
-import { store, rpc, muatData, muatTahun, tahunSiap, hariIni } from '../data/store.js?v=20261230-8';
-import { toast, kosong } from './ui.js?v=20261230-8';
-import { html, bulanDari, tambahBulan, akhirBulan } from './util.js?v=20261230-8';
+import { akhirJadwal, jadwalAktif, awalCatat, JANGKAR_RONDA } from './logic.js?v=20261230-12';
+import { store, rpc, muatData, muatTahun, tahunSiap, hariIni, kompensasiSiap } from '../data/store.js?v=20261230-12';
+import { toast, kosong } from './ui.js?v=20261230-12';
+import { html, bulanDari, tambahBulan, akhirBulan } from './util.js?v=20261230-12';
 export const app = { gambar() {}, pergi: (h) => { location.hash = '#/' + h; } };
 /** Jalankan RPC lalu muat ulang data & layar. Galat dilempar ke pemanggil. */
 export async function kerjakan(nama, args, pesan, aksi) {
@@ -26,18 +26,21 @@ const hariBuku = () => { const a = store.db.settings.periode_mulai + '-01', h = 
 export const tahunBergeser = () => +hariBuku().slice(0, 4) !== store.db.lintas.tahun;
 /** Tanggal isian bawaan. Selalu di dalam tahun berjalan kiriman server, karena hanya tahun itu yang pasti sudah dimuat. */
 export const tanggalInput = () => { const a = awalCatat(store.db), h = hariBuku() < a ? a : hariBuku(), t = store.db.lintas.tahun, th = +h.slice(0, 4); return th > t ? `${t}-12-31` : th < t ? `${t}-01-01` : h; };
+/** Kas Ronda berjalan sejak malam ronda pertama, terpisah dari pembukuan Kas Blok C yang baru mulai 11 Januari 2027. */
+export const tanggalRonda = () => kompensasiSiap() ? hariIni() : tanggalInput();
+export const awalRonda = () => kompensasiSiap() ? JANGKAR_RONDA : awalCatat(store.db);
 export const bulanKini = () => bulanDari(tanggalInput());
 /** Batas tanggal ke depan (12 bulan), sama dengan privat.batas_depan() di server. */
 export const batasDepan = () => { const h = hariBuku(), b = tambahBulan(bulanDari(h), 12), z = akhirBulan(b); return z < `${b}-${h.slice(8)}` ? z : `${b}-${h.slice(8)}`; };
 export const tahunKini = () => bulanKini().slice(0, 4);
 /** Bulan-bulan pembukuan dalam satu tahun, terbaru dulu. Tahun berjalan berhenti di bulan ini. */
-export function daftarBulan(tahun) {
-  const awal = store.db.settings.periode_mulai, kini = bulanKini(), h = [];
+export function daftarBulan(tahun, dana = 'kas') {
+  const ronda = dana === 'ronda' && kompensasiSiap(), awal = ronda ? bulanDari(JANGKAR_RONDA) : store.db.settings.periode_mulai, kini = ronda ? bulanDari(hariIni()) : bulanKini(), h = [];
   for (let b = tahun === kini.slice(0, 4) ? kini : tahun + '-12'; b >= awal && b.startsWith(tahun); b = tambahBulan(b, -1)) h.push(b); return h;
 }
 /** Tahun pertama dan terakhir kiriman server. Tahun ronda ikut sampai akhir jadwal resmi, yang bisa menyeberang ke tahun depan. */
-function rentangTahun(jenis) { const [a, z] = store.db.lintas.daftar_tahun[jenis]; return [a, jenis === 'ronda' ? Math.max(z, +akhirJadwal(store.db, jadwalAktif(store.db)).slice(0, 4)) : z]; }
-/** Pilihan tahun. jenis: kas | ipl | ronda */
+function rentangTahun(jenis) { const d = store.db.lintas.daftar_tahun; if (jenis === 'kasRonda') return [kompensasiSiap() ? d.ronda[0] : d.kas[0], d.kas[1]]; const [a, z] = d[jenis]; return [a, jenis === 'ronda' ? Math.max(z, +akhirJadwal(store.db, jadwalAktif(store.db)).slice(0, 4)) : z]; }
+/** Pilihan tahun. jenis: kas | ipl | ronda | kasRonda */
 export function daftarTahun(jenis) { const [a, z] = rentangTahun(jenis); return Array.from({ length: z - a + 1 }, (_, i) => String(a + i)); }
 /** Tahun yang diminta, atau tahun terdekat yang ada di daftar. */
 export function tahunAda(jenis, tahun) { const [a, z] = rentangTahun(jenis); return String(Math.min(z, Math.max(a, +tahun || +tahunKini()))); }

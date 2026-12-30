@@ -1,19 +1,23 @@
-import { alamatNama, html, ikon, rp, tgl, tglHariPendek, capWaktu, namaBulan, rangkumBulan, waktuWIB, bulanDari, tambahBulan } from '../lib/util.js?v=20261230-8';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, dialog } from '../lib/ui.js?v=20261230-8';
-import { store, hariIni, muatTahun, bolehKeuangan, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261230-8';
-import { app, kerjakan, tanggalInput, bulanKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261230-8';
-import { KANTONG, TAGIHAN, JENIS_TAGIHAN, mutasiTahun, mutasiBulan, rekapBulan, tagihanBulan, patokanTagihan, awalCatat, tanggalSaldoBersih, saldo, terkunci, bulanTutup } from '../lib/logic.js?v=20261230-8';
-import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261230-8';
-import { excelRekapan } from '../lib/excel.js?v=20261230-8';
-import { kolomNota, penyimpanNota, lihatNota } from '../lib/nota.js?v=20261230-8';
-import { kartuSaldo, kartuRonda, kartuTagihan } from './kartu-kas.js?v=20261230-8';
-import { wajibSiap, formSaldoBersih, bisaSaldoBersih } from './saldo-bersih.js?v=20261230-8';
-import { bukaKuitansi } from './ipl.js?v=20261230-8';
+import { alamatNama, html, ikon, rp, tgl, tglPendek, tglHariPendek, capWaktu, namaBulan, rangkumBulan, waktuWIB, bulanDari, tambahBulan } from '../lib/util.js?v=20261230-12';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, dialog } from '../lib/ui.js?v=20261230-12';
+import { store, hariIni, muatTahun, bolehKeuangan, bolehKasRonda, kompensasiSiap, bolehTutupBuku, adalahAdmin } from '../data/store.js?v=20261230-12';
+import { app, kerjakan, tanggalInput, tanggalRonda, awalRonda, bulanKini, tahunAda, daftarBulan, daftarTahun, perluTahun } from '../lib/app.js?v=20261230-12';
+import { KANTONG, TAGIHAN, JENIS_TAGIHAN, mutasiTahun, mutasiBulan, rekapBulan, tagihanBulan, patokanTagihan, awalCatat, tanggalSaldoBersih, saldo, terkunci, bulanTutup } from '../lib/logic.js?v=20261230-12';
+import { pdfLaporanBulanan, pdfLaporanTahunan } from '../lib/pdf.js?v=20261230-12';
+import { excelRekapan } from '../lib/excel.js?v=20261230-12';
+import { kolomNota, penyimpanNota, lihatNota } from '../lib/nota.js?v=20261230-12';
+import { kartuSaldo, kartuRonda, kartuTagihan } from './kartu-kas.js?v=20261230-12';
+import { wajibSiap, formSaldoBersih, bisaSaldoBersih } from './saldo-bersih.js?v=20261230-12';
+import { aksiSusulan, bolehSusulan, bisaBatalSusulan } from './susulan.js?v=20261230-12';
+import { bukaKuitansi } from './ipl.js?v=20261230-12';
 
 // bulan: saringan mutasi ('' = setahun). pilihan: bulan untuk Tagihan dan Rekapan, selalu satu bulan.
-const v = { tahun: null, bulan: '', pilihan: '' };
+// Tahun Kas Ronda dipilih terpisah karena sudah berjalan sejak Desember 2026.
+const v = { tahun: null, tahunRonda: null, bulan: '', pilihan: '' };
 const SALAH_INPUT = 'Dibatalkan karena salah input';
 const tahun = () => v.tahun = tahunAda('kas', v.tahun);
+const tahunRonda = () => v.tahunRonda = tahunAda('kasRonda', v.tahunRonda || tanggalRonda().slice(0, 4));
+const boleh = (dana) => dana === 'ronda' ? bolehKasRonda() : bolehKeuangan();
 const bulan = () => { const d = daftarBulan(tahun()); return d.includes(v.pilihan) ? v.pilihan : d[0]; };
 const namaKunci = (b) => namaBulan(b) + (terkunci(store.db, b) ? ' (tutup)' : '');
 const pilihTahun = () => pilih('pilih-tahun', 'tahun', tahun(), daftarTahun('kas').map((t) => [t, t]), 'Pilih tahun');
@@ -27,20 +31,20 @@ const jejakBatal = (b) => b && html`<p class="jejak-batal">${SALAH_INPUT}<small>
 const tombolNota = (path, bersih) => !path ? bersih && html`<p class="nota-bersih">Foto nota tahun sebelumnya sudah dibersihkan untuk menghemat penyimpanan server.</p>` : html`<button type="button" class="tautan-nota" data-act="nota" data-path="${path}">${ikon('image', 'w-4 h-4')}Lihat foto nota</button>`;
 
 function barisMutasi(e) {
-  const db = store.db, masuk = e.jenis === 'masuk', bisa = bolehKeuangan() && !e.batal && ['manual', 'tagihan'].includes(e.sumber) && !terkunci(db, bulanDari(e.tanggal));
-  return html`<div class="mutasi-baris ${e.batal && 'batal'}"><div class="flex-1 min-w-0"><p class="mutasi-tgl">${tglHariPendek(e.tanggal)}</p><p class="mutasi-ket">${e.ket}</p>${e.penerima && html`<p class="mutasi-penerima">Diserahkan ke: <b>${e.penerima}</b></p>`}${dicatat(e.dicatat, e.oleh)}${jejakBatal(e.batal)}
-      ${(e.nota || e.notaBersih || bisa) && html`<div class="mutasi-aksi">${tombolNota(e.nota, e.notaBersih)}${bisa && html`<button type="button" class="tautan-batal" data-act="batalkan" data-id="${e.id}">Batalkan (Salah Input)</button>`}</div>`}</div>
+  const db = store.db, masuk = e.jenis === 'masuk', susulan = !!e.susulan, bisa = susulan ? bisaBatalSusulan(db.transaksi.find((t) => t.id === e.id)) : boleh(e.dana) && !e.batal && ['manual', 'tagihan'].includes(e.sumber) && !terkunci(db, bulanDari(e.tanggal));
+  return html`<div class="mutasi-baris ${e.batal && 'batal'}"><div class="flex-1 min-w-0"><p class="mutasi-tgl">${tglHariPendek(e.tanggal)}</p><p class="mutasi-ket">${e.ket}${susulan && html` <span class="cap cap-emas">Susulan</span>`}</p>${e.sumber === 'kompensasi' && kompensasiSiap() && html`<p class="mutasi-penerima">${/* malam di tahun yang belum dimuat tidak diberi keterangan aturan */ e.bagi == null ? 'Ronda' : e.bagi ? 'Bagian 50% Kas Ronda, ronda' : 'Aturan lama, 100% Kas Ronda, ronda'} ${tglPendek(e.malam)}</p>`}${e.penerima && html`<p class="mutasi-penerima">Diserahkan ke: <b>${e.penerima}</b></p>`}${dicatat(e.dicatat, e.oleh)}${jejakBatal(e.batal)}
+      ${(e.nota || e.notaBersih || bisa) && html`<div class="mutasi-aksi">${tombolNota(e.nota, e.notaBersih)}${bisa && html`<button type="button" class="tautan-batal" data-act="${susulan ? 'batalSusulan' : 'batalkan'}" data-id="${e.id}">Batalkan (Salah Input)</button>`}</div>`}</div>
     <div class="mutasi-uang"><b class="angka ${masuk ? 'text-hijau' : 'text-red-700'}">${masuk ? '+' : '−'}${rp(e.jumlah)}</b>${!e.batal && html`<small>Sisa saldo<span class="angka">${rp(e.saldo)}</span></small>`}</div></div>`;
 }
 /** Mutasi gaya m-Banking, terbaru di atas. IPL sebulan digabung menjadi satu baris supaya belanja tidak tenggelam. */
 function mutasi(dana) {
-  const db = store.db, th = tahun(), tunggu = perluTahun(th), kas = dana === 'kas';
-  const ada = tunggu ? new Set() : new Set(mutasiTahun(db, th, dana).map((e) => bulanDari(e.tanggal))), semua = [...new Set([...daftarBulan(th), ...ada])].sort().reverse();
+  const db = store.db, kas = dana === 'kas', th = kas ? tahun() : tahunRonda(), tunggu = perluTahun(th), awal = kas || !kompensasiSiap() ? db.settings.periode_mulai : '';
+  const ada = tunggu ? new Set() : new Set(mutasiTahun(db, th, dana).map((e) => bulanDari(e.tanggal))), semua = [...new Set([...daftarBulan(th, dana), ...ada])].sort().reverse();
   if (v.bulan && !semua.includes(v.bulan)) v.bulan = '';
-  const saring = html`<div class="saring-kas">${pilihTahun()}${pilih('pilih-bulan', 'bulan', v.bulan, [['', 'Semua bulan'], ...semua.map((b) => [b, namaKunci(b)])], 'Pilih bulan')}</div>`;
+  const saring = html`<div class="saring-kas">${kas ? pilihTahun() : pilih('pilih-tahun', 'tahunRonda', th, daftarTahun('kasRonda').map((t) => [t, t]), 'Pilih tahun')}${pilih('pilih-bulan', 'bulan', v.bulan, [['', 'Semua bulan'], ...semua.map((b) => [b, namaKunci(b)])], 'Pilih bulan')}</div>`;
   if (tunggu) return html`${saring}${tunggu}`;
-  const daftar = v.bulan ? [v.bulan] : semua.filter((b) => ada.has(b) || b === bulanKini() || b === db.settings.periode_mulai);
-  return html`${saring}${daftar.length ? daftar.map((b) => { const m = mutasiBulan(db, b, dana), pertama = b === db.settings.periode_mulai;
+  const daftar = v.bulan ? [v.bulan] : semua.filter((b) => ada.has(b) || b === (kas ? bulanKini() : bulanDari(tanggalRonda())) || b === awal);
+  return html`${saring}${daftar.length ? daftar.map((b) => { const m = mutasiBulan(db, b, dana), pertama = b === awal;
     return html`<section class="kartu kartu-rapat mb-3" aria-label="${namaBulan(b)}"><div class="mutasi-bulan"><h2>${namaBulan(b)}</h2><p>Masuk <b class="text-hijau angka">${rp(m.masuk)}</b> <span>Keluar <b class="text-red-700 angka">${rp(m.keluar)}</b></span></p></div><div class="daftar mutasi">
       <div class="baris-saldo"><div class="flex-1 min-w-0"><p>Saldo akhir</p></div><b class="angka whitespace-nowrap">${rp(m.akhir)}</b></div>
       ${kas && m.ipl.daftar.length > 0 && html`<button type="button" class="mutasi-baris mutasi-ipl" data-act="rincianIpl" data-bulan="${b}"><div class="flex-1 min-w-0"><p class="mutasi-ket">Total IPL Masuk ${judulBulan(b)} (${m.ipl.rumah} rumah)</p><span class="ketuk">Ketuk untuk lihat nama warga${ikon('chevron-right', 'w-5 h-5')}</span></div><div class="mutasi-uang"><b class="angka text-hijau">+${rp(m.ipl.jumlah)}</b></div></button>`}
@@ -83,22 +87,22 @@ function rekapan() {
       <h3>Pemasukan</h3>${uang(`IPL masuk (${r.ipl.rumah} rumah)`, r.ipl.jumlah)}${r.lain.map(rinci)}${uang('Total Pemasukan', r.masuk, 'jumlah')}
       <h3>Pengeluaran</h3>${r.tagihan.map((t) => html`${uang(html`${t.nama}${!t.daftar.length && html`<small>${t.bayar ? t.bayar.sebelum_pembukuan ? 'Selesai sebelum pembukuan portal' : `Dibayar ${tglHariPendek(t.bayar.tanggal)}` : 'Belum Dibayar'}</small>`}`, t.jumlah)}${t.daftar.map(rinci)}`)}
       ${uang('Operasional', r.operasional.reduce((a, e) => a + e.jumlah, 0))}${r.operasional.map(rinci)}${uang('Total Pengeluaran', r.keluar, 'jumlah')}${uang('Saldo Akhir Bulan', r.akhir, 'pokok')}</section>
-    <div class="grid gap-3"><section class="kartu rekap rekap-ronda-kas"><h2>Kas Ronda, ${namaBulan(b)}</h2><p class="bantuan">Terpisah dan tidak dijumlahkan ke Kas Blok C.</p>${uang(awal, r.ronda.awal, 'pokok')}${r.ronda.daftarMasuk.map(rinci)}${uang('Total Masuk', r.ronda.masuk, 'jumlah')}${r.ronda.daftarKeluar.map(rinci)}${uang('Total Keluar', r.ronda.keluar, 'jumlah')}${uang('Saldo Akhir Bulan', r.ronda.akhir, 'pokok')}</section>
+    <div class="grid gap-3"><section class="kartu rekap rekap-ronda-kas"><h2>Kas Ronda, ${namaBulan(b)}</h2><p class="bantuan">Terpisah dan tidak dijumlahkan ke Kas Blok C.</p>${uang(kompensasiSiap() ? 'Saldo Awal Bulan' : awal, r.ronda.awal, 'pokok')}${r.ronda.daftarMasuk.map(rinci)}${uang('Total Masuk', r.ronda.masuk, 'jumlah')}${r.ronda.daftarKeluar.map(rinci)}${uang('Total Keluar', r.ronda.keluar, 'jumlah')}${uang('Saldo Akhir Bulan', r.ronda.akhir, 'pokok')}</section>
     <section class="kartu"><h2>Tutup Buku</h2><p class="text-[15px] text-slate-600 mt-1">${tutup ? `Ditutup oleh ${tutup.ditutup_oleh}, ${waktuWIB(tutup.ditutup_pada)}.` : b === giliran ? 'Masih terbuka. Menutup buku mengunci semua catatan bulan ini.' : `Masih terbuka. Tutup dulu buku ${namaBulan(giliran)}.`}</p>
       ${tutup ? adalahAdmin() && b === ujung && html`<button type="button" class="tombol tombol-garis mt-3" data-act="bukaBuku" data-bulan="${b}">${ikon('lock-open')}Buka kembali</button>` : bolehTutupBuku() && b === giliran && html`<button type="button" class="tombol tombol-garis mt-3" data-act="tutupBuku" data-bulan="${b}">${ikon('lock')}Tutup Buku ${namaBulan(b)}</button>`}</section></div></div>`;
 }
 
 // ---------- Formulir ----------
-const kolomTanggal = (label) => ({ nama: 'tanggal', label, tipe: 'date', wajib: 1, min: awalCatat(store.db), maks: tanggalInput(), bantuan: 'Terisi hari ini. Ubah sesuai nota bila telat mencatat.' });
+const kolomTanggal = (label, ronda) => ({ nama: 'tanggal', label, tipe: 'date', wajib: 1, min: ronda ? awalRonda() : awalCatat(store.db), maks: ronda ? tanggalRonda() : tanggalInput(), bantuan: 'Terisi hari ini. Ubah sesuai nota bila telat mencatat.' });
 async function cekCukup(dana, jumlah) {
   const sisa = saldo(store.db, dana);
   if (jumlah > sisa && !await konfirmasi('Saldo tidak cukup', `${KANTONG[dana].nama} hanya ${rp(sisa)}. Setelah dicatat, saldonya menjadi minus.`, { ya: 'Tetap catat', bahaya: true })) throw new Error('Belum disimpan. Periksa kembali nominalnya.');
 }
 function formTransaksi(jenis, dana) {
   wajibSiap(); const keluar = jenis === 'keluar', simpanNota = penyimpanNota(), ronda = dana === 'ronda';
-  const d = formulir({ judul: `Catat ${keluar ? 'Pengeluaran' : 'Pemasukan'} ${KANTONG[dana].nama}`, nilai: { tanggal: tanggalInput() },
-    pengantar: !keluar && html`<p class="catatan mb-4">${ronda ? 'Untuk uang masuk selain kompensasi dari absensi. Kompensasi dikonfirmasi lewat halaman Ronda.' : 'Untuk uang masuk selain IPL. Pembayaran IPL dicatat di menu IPL.'}</p>`,
-    fields: [{ nama: 'jumlah', label: 'Nominal', tipe: 'rupiah', wajib: 1 }, kolomTanggal('Tanggal transaksi'), { nama: 'keterangan', label: 'Keterangan', wajib: 1, lebar: 1, contoh: keluar ? ronda ? 'mis. Kopi dan gula pos ronda' : 'mis. Beli 3 lampu jalan' : 'mis. Donasi warga' }, ...(keluar ? [{ nama: 'penerima', label: 'Diserahkan ke / Penerima', wajib: 1, lebar: 1, contoh: 'mis. Mas Juki' }, kolomNota] : [])],
+  const d = formulir({ judul: `Catat ${keluar ? 'Pengeluaran' : 'Pemasukan'} ${KANTONG[dana].nama}`, nilai: { tanggal: ronda ? tanggalRonda() : tanggalInput() },
+    pengantar: !keluar && html`<p class="catatan mb-4">${ronda ? 'Untuk uang masuk selain kompensasi dari absensi. Kompensasi dikonfirmasi lewat halaman Ronda, dan yang menyusul dicatat lewat Kompensasi Susulan.' : 'Untuk uang masuk selain IPL. Pembayaran IPL dicatat di menu IPL.'}</p>`,
+    fields: [{ nama: 'jumlah', label: 'Nominal', tipe: 'rupiah', wajib: 1 }, kolomTanggal('Tanggal transaksi', ronda), { nama: 'keterangan', label: 'Keterangan', wajib: 1, lebar: 1, contoh: keluar ? ronda ? 'mis. Kopi dan gula pos ronda' : 'mis. Beli 3 lampu jalan' : 'mis. Donasi warga' }, ...(keluar ? [{ nama: 'penerima', label: 'Diserahkan ke / Penerima', wajib: 1, lebar: 1, contoh: 'mis. Mas Juki' }, kolomNota] : [])],
     simpan: async (n, kode) => {
       if (keluar) await cekCukup(dana, n.jumlah);
       const kirim = (nota_path) => kerjakan('simpan_transaksi', { p: { ...n, nota_path, jenis, kantong: dana, kategori: keluar ? 'Operasional' : 'Pemasukan lain', client_request_id: kode } }, `${keluar ? 'Pengeluaran' : 'Pemasukan'} tersimpan.`);
@@ -118,13 +122,13 @@ const SLUG = Object.fromEntries(JENIS_TAGIHAN.map((k) => [TAGIHAN[k].slug, k])),
 export default {
   render(sub = 'kas') {
     sub = LAMA[sub] || sub; const jenis = SLUG[sub]; if (!jenis && !['kas', 'tagihan', 'ronda', 'rekapan'].includes(sub)) sub = 'kas';
-    const catat = (dana) => bolehKeuangan() && html`<button class="tombol tombol-hijau" data-act="masuk" data-dana="${dana}">${ikon('plus')}Pemasukan</button><button class="tombol tombol-utama" data-act="pengeluaran" data-dana="${dana}">${ikon('minus')}Pengeluaran</button>`;
+    const catat = (dana) => boleh(dana) && html`<button class="tombol tombol-hijau" data-act="masuk" data-dana="${dana}">${ikon('plus')}Pemasukan</button><button class="tombol tombol-utama" data-act="pengeluaran" data-dana="${dana}">${ikon('minus')}Pengeluaran</button>`;
     const aksi = sub === 'kas' ? catat('kas') : sub === 'ronda' ? catat('ronda') : sub === 'rekapan' ? html`<button class="tombol tombol-garis" data-act="laporan" data-bulan="${bulan()}">${ikon('file-down')}PDF</button><button class="tombol tombol-garis" data-act="excel">${ikon('file-spreadsheet')}Excel</button><button class="tombol tombol-garis" data-act="laporan">${ikon('file-down')}PDF Tahun ${tahun()}</button>` : '';
     return html`${kepala('Keuangan', { kas: 'Uang masuk dan keluar Kas Blok C.', ronda: 'Uang kompensasi ronda, terpisah dari Kas Blok C.', rekapan: 'Ringkasan akhir bulan.' }[sub] || 'Tagihan rutin Blok C setiap bulan.', aksi)}
-      ${subTab('keuangan', jenis ? 'tagihan' : sub, [['kas', 'Blok C'], ['tagihan', 'Tagihan'], ['ronda', 'Kas Ronda'], ['rekapan', 'Rekapan']])}${jenis ? rincianTagihan(jenis) : sub === 'kas' ? html`<div class="saldo-diam mb-3">${kartuSaldo()}</div>${bisaSaldoBersih() && html`<button type="button" class="tautan-nota mb-2" data-act="saldoBersih">Isi atau ubah Saldo Bersih 10 Januari</button>`}${mutasi('kas')}` : sub === 'ronda' ? html`<div class="saldo-diam mb-3">${kartuRonda()}</div>${mutasi('ronda')}` : sub === 'tagihan' ? tagihan() : rekapan()}`;
+      ${subTab('keuangan', jenis ? 'tagihan' : sub, [['kas', 'Blok C'], ['tagihan', 'Tagihan'], ['ronda', 'Kas Ronda'], ['rekapan', 'Rekapan']])}${jenis ? rincianTagihan(jenis) : sub === 'kas' ? html`<div class="saldo-diam mb-3">${kartuSaldo()}</div>${bisaSaldoBersih() && html`<button type="button" class="tautan-nota mb-2" data-act="saldoBersih">Isi atau ubah Saldo Bersih 10 Januari</button>`}${mutasi('kas')}` : sub === 'ronda' ? html`<div class="saldo-diam mb-3">${kartuRonda()}</div>${bolehSusulan() && html`<button class="tombol tombol-garis mb-3" data-act="daftarSusulan">${ikon('hand-coins')}Catat Kompensasi Susulan</button>`}${mutasi('ronda')}` : sub === 'tagihan' ? tagihan() : rekapan()}`;
   },
-  ubah: { tahun(x) { Object.assign(v, { tahun: x, bulan: '', pilihan: '' }); app.gambar(); }, bulan(x) { v.bulan = x; app.gambar(); }, pilihan(x) { v.pilihan = x; app.gambar(); } },
-  aksi: {
+  ubah: { tahunRonda(x) { Object.assign(v, { tahunRonda: x, bulan: '' }); app.gambar(); }, tahun(x) { Object.assign(v, { tahun: x, bulan: '', pilihan: '' }); app.gambar(); }, bulan(x) { v.bulan = x; app.gambar(); }, pilihan(x) { v.pilihan = x; app.gambar(); } },
+  aksi: { ...aksiSusulan,
     saldoBersih: () => formSaldoBersih(), masuk: (b) => formTransaksi('masuk', b.dataset.dana), pengeluaran: (b) => formTransaksi('keluar', b.dataset.dana),
     rincianIpl: (b) => dialogIpl(b.dataset.bulan), nota: (b) => lihatNota(b.dataset.path), bayarTagihan: (b) => formTagihan(b.dataset.jenis),
     batalkan(b) { const t = store.db.transaksi.find((x) => x.id === b.dataset.id), isi = `"${t.keterangan}" sebesar ${rp(t.jumlah)}.`; return t.kewajiban_id ? batalkan(isi, 'batal_kewajiban', { p_id: t.kewajiban_id }) : batalkan(isi, 'batal_transaksi', { p_id: t.id }); },

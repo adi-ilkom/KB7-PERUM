@@ -1,6 +1,6 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261230-8';
-import { akhirDari, cariAkhir } from './lawas.js?v=20261230-8';
+import { rp, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261230-12';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261230-12';
 
 /** Dua dana yang tidak pernah dijumlahkan. Catatan lama berkantong sampah/rukem ikut Kas Blok C (lihat danaDari). */
 export const KANTONG = {
@@ -25,18 +25,20 @@ export const LABEL_PERAN = { master_admin: 'Admin', bendahara: 'Bendahara', rt: 
 export const IZIN = [
   ['warga', 'Kelola Data Warga', 'Tambah/ubah data warga, status rumah (aktif/kosong/pindah), dan impor Excel.', 'Data Warga'],
   ['keuangan_ipl', 'Kelola Keuangan & IPL', 'Catat pembayaran IPL, kas masuk, dan kas keluar.', 'Keuangan & IPL'],
+  ['kas_ronda', 'Kas Ronda & Kompensasi', 'Konfirmasi setoran ronda, catat atau batalkan Kompensasi Susulan, dan kelola transaksi Kas Ronda. Tidak membuka Kas Blok C maupun IPL.', 'Kas Ronda & Kompensasi'],
   ['ronda_absen', 'Kelola Absensi Ronda', 'Mencatat kehadiran dan catatan jaga malam, serta menunda malam ronda. Tidak bisa mengacak jadwal.', 'Absensi Ronda'],
   ['pengumuman_dok', 'Kelola Pengumuman & Dokumentasi', 'Buat, ubah, dan hapus pengumuman warga serta dokumentasi kegiatan.', 'Pengumuman & Dokumentasi'],
 ];
 /** Izin akun yang belum pernah diatur (padanan privat.izin_bawaan). */
-export const IZIN_BAWAAN = { master_admin: IZIN.map(([k]) => k), bendahara: ['keuangan_ipl'], rt: ['warga', 'ronda_absen'] };
+export const IZIN_BAWAAN = { master_admin: IZIN.map(([k]) => k), bendahara: ['keuangan_ipl', 'kas_ronda'], rt: ['warga', 'kas_ronda', 'ronda_absen'] };
 export const izinAkun = (a) => a.peran === 'master_admin' ? IZIN_BAWAAN.master_admin : a.permissions || IZIN_BAWAAN[a.peran] || [];
 const ADMIN_SAJA = { tipe: [], kunci: 'Hanya Master Admin' };
 /** Semua wewenang di portal. izin = salah satu harus dicentang; tipe = selain Admin hanya tipe akun ini. */
 export const HAK = {
   warga: { label: 'Kelola data warga', ket: 'Tambah, ubah, status rumah, dan impor Excel', izin: ['warga'] },
   hp: { label: 'Melihat No. HP warga', izin: ['warga', 'keuangan_ipl'], kunci: 'Perlu izin Data Warga atau Keuangan & IPL' },
-  keuangan: { label: 'Kelola keuangan dan IPL', ket: 'Pembayaran IPL, kas masuk, kas keluar, tagihan rutin, dan penerimaan kompensasi ronda', izin: ['keuangan_ipl'] },
+  keuangan: { label: 'Kelola keuangan dan IPL', ket: 'Pembayaran IPL, Kas Blok C, dan tagihan rutin', izin: ['keuangan_ipl'] },
+  kasRonda: { label: 'Kelola Kas Ronda dan kompensasi', ket: 'Konfirmasi setoran, kompensasi susulan, dan transaksi Kas Ronda', izin: ['kas_ronda'], kunci: 'Izin Kas Ronda & Kompensasi tidak dicentang' },
   absensi: { label: 'Mencatat absensi ronda', ket: 'Mengisi dan mengoreksi kehadiran kapan saja', izin: ['ronda_absen'] },
   tunda: { label: 'Menunda atau meliburkan malam ronda', ket: 'Seluruh regu setelahnya otomatis mundur ke jadwal ronda berikutnya', izin: ['ronda_absen'], selalu: ['rt'] },
   pengumuman: { label: 'Kelola pengumuman dan dokumentasi', ket: 'Agenda, pengumuman, dan video kegiatan', izin: ['pengumuman_dok'] },
@@ -214,8 +216,8 @@ export function bukuBesar(db) {
     g.bulan.push(i.bulan); g.jumlah += i.nominal;
   }
   const daftar = [...kuitansi.values()], tagihan = new Map(db.kewajiban.map((k) => [k.id, k]));
-  for (const t of db.transaksi) daftar.push({ id: t.id, sumber: t.kewajiban_id ? 'tagihan' : 'manual', tanggal: t.tanggal, jenis: t.jenis, dana: danaDari(t.kantong), kategori: t.kategori, ket: t.keterangan, penerima: t.penerima || '', nota: t.nota_path || '', notaBersih: !!t.nota_dibersihkan_pada, jumlah: t.jumlah, oleh: t.dicatat_oleh, dicatat: t.dibuat_pada || '', batal: batalDari(t), tagihan: tagihan.get(t.kewajiban_id), kewajiban_id: t.kewajiban_id });
-  for (const s of db.setoran) if (s.status === DITERIMA) daftar.push({ id: s.id, sumber: 'kompensasi', tanggal: s.tanggal_terima, jenis: 'masuk', dana: 'ronda', kategori: 'Kompensasi Ronda', ket: `Kompensasi ronda ${s.nama} (Group ${s.grup})`, jumlah: s.nominal, oleh: s.diterima_oleh, dicatat: s.diterima_pada || '', batal: null });
+  for (const t of db.transaksi) daftar.push({ id: t.id, sumber: t.kewajiban_id ? 'tagihan' : 'manual', tanggal: t.tanggal, jenis: t.jenis, dana: danaDari(t.kantong), kategori: t.kategori, ket: t.keterangan, penerima: t.penerima || '', nota: t.nota_path || '', notaBersih: !!t.nota_dibersihkan_pada, jumlah: t.jumlah, oleh: t.dicatat_oleh, dicatat: t.dibuat_pada || '', batal: batalDari(t), tagihan: tagihan.get(t.kewajiban_id), kewajiban_id: t.kewajiban_id, susulan: t.absensi_id || '' });
+  for (const s of db.setoran) if (s.status === DITERIMA) daftar.push({ id: s.id, sumber: 'kompensasi', malam: s.tanggal_ronda, bagi: db.ronda_malam?.find((m) => m.tanggal === s.tanggal_ronda)?.bagi_kompensasi, tanggal: s.tanggal_terima, jenis: 'masuk', dana: 'ronda', kategori: 'Kompensasi Ronda', ket: `Kompensasi ronda ${s.nama} (Group ${s.grup})`, jumlah: s.nominal, oleh: s.diterima_oleh, dicatat: s.diterima_pada || '', batal: null });
   const urut = (a, b) => a < b ? -1 : a > b ? 1 : 0, waktu = (e) => e.dicatat ? Date.parse(e.dicatat) : 0;
   return db.buku = daftar.sort((a, b) => urut(a.tanggal, b.tanggal) || waktu(a) - waktu(b));
 }
@@ -427,19 +429,36 @@ export function petugasMalam(db, tanggal) {
   const absen = db.absensi.filter((a) => a.tanggal === tanggal), regu = anggotaPada(db, tanggal);
   const ada = new Set(absen.map((a) => a.anggota_id));
   const urut = new Map([...db.anggota.map((a) => [a.id, jadwalPada(db, tanggal)?.susunan ? { ...a, is_ketua: false } : a]), ...regu.map((a) => [a.id, a])]);
-  return [...absen.map((a) => ({ anggota_id: a.anggota_id, nama: a.nama, status: a.status, catatan: a.catatan, nominal: a.nominal_kompensasi, absensi_id: a.id })),
+  return [...absen.map((a) => ({ anggota_id: a.anggota_id, nama: a.nama, status: a.status, catatan: a.catatan, nominal: a.nominal_kompensasi, absensi_id: a.id, tersimpan: a.status, asal: a.status_asal || '' })),
     ...regu.filter((a) => !ada.has(a.id)).map((a) => ({ anggota_id: a.id, nama: a.nama, status: '', catatan: '' }))]
-    .map((p) => ({ ...p, ketua: !!urut.get(p.anggota_id)?.is_ketua, warga: urut.get(p.anggota_id)?.warga || null, urutan: urut.get(p.anggota_id)?.urutan ?? 99, setoran: db.setoran.find((s) => s.absensi_id === p.absensi_id) }))
+    .map((p) => ({ ...p, ketua: !!urut.get(p.anggota_id)?.is_ketua, warga: urut.get(p.anggota_id)?.warga || null, urutan: urut.get(p.anggota_id)?.urutan ?? 99, setoran: db.setoran.find((s) => s.absensi_id === p.absensi_id), susulan: p.asal ? db.transaksi.find((t) => t.absensi_id === p.absensi_id && !t.dibatalkan_pada) : null }))
     .map((p) => ({ ...p, nominal: p.nominal || p.setoran?.nominal || 0 }))
     .sort((a, b) => b.ketua - a.ketua || a.urutan - b.urutan);
 }
 export const malamRonda = (db, tanggal) => db.ronda_malam.find((m) => m.tanggal === tanggal) || { tanggal, catatan_umum: '', diisi_oleh: '', diisi_pada: null };
-/** Rekap satu malam. Nominal memakai salinan yang tersimpan; tarif terbaru hanya untuk yang belum tersimpan. */
-export function rekapMalam(db, petugas) {
-  const jumlah = Object.fromEntries(STATUS_RONDA.map((s) => [s, petugas.filter((p) => p.status === s).length])), kompensasi = petugas.filter((p) => p.status === 'Kompensasi').map((p) => ({ ...p, nominal: p.nominal || db.settings.kompensasi_ronda }));
-  const total = kompensasi.reduce((a, p) => a + p.nominal, 0), sama = new Set(kompensasi.map((p) => p.nominal)).size < 2, tarif = kompensasi[0]?.nominal ?? db.settings.kompensasi_ronda;
-  return { jumlah, belum: petugas.filter((p) => !p.status).length, kompensasi, total, rumus: sama ? `${kompensasi.length} × ${rp(tarif)}` : `${kompensasi.length} warga`, diterima: kompensasi.reduce((a, p) => a + (p.setoran?.status === DITERIMA ? p.nominal : 0), 0) };
+// ---------- Pembagian kompensasi ----------
+// Rumus yang sama ada di privat.tulis_absensi (supabase/schema.sql). Kompensasi susulan tidak pernah ikut dihitung di sini.
+/** Bagian Kas Ronda dari kompensasi satu malam: 1 orang seluruhnya untuk kopi/konsumsi, 2 orang atau lebih dibagi 50/50. */
+export const porsiKas = (nominal) => nominal.length < 2 ? 0 : nominal.reduce((a, n) => a + Math.floor(n / 2), 0);
+/** Salah hanya untuk malam yang setorannya sudah ada sebelum aturan 50/50; malam itu tetap 100% Kas Ronda dan tidak dihitung ulang. */
+export const memakaiBagi = (db, tanggal) => db.kompensasi_siap !== false && (!!malamRonda(db, tanggal).bagi_kompensasi || !db.setoran.some((s) => s.tanggal_ronda === tanggal));
+/** Empat poin aturan kompensasi untuk halaman Ronda dan poster. */
+export const aturanKompensasi = (db) => { const n = rp(db.settings.kompensasi_ronda); return [
+  `Kompensasi tidak hadir ${n}/orang, diserahkan langsung atau transfer ke Ketua Ronda (tertulis Kompensasi = sudah bayar; tidak hadir tanpa bayar dicatat Alfa/Izin/Sakit)`,
+  `Hanya 1 orang kompensasi: ${n} penuh untuk kopi/konsumsi regu malam itu (Rp0 masuk Kas Ronda)`,
+  '2 orang atau lebih: 50% untuk kopi/konsumsi regu ronda dan 50% masuk Kas Ronda',
+  'Kompensasi susulan (dari Alfa/Izin/Sakit) masuk 100% ke Kas Ronda']; };
+/** Rekap satu malam. Nominal memakai salinan yang tersimpan; tarif terbaru hanya untuk yang belum tersimpan. `kompensasi` dan `total` tidak termasuk susulan. */
+export function rekapMalam(db, petugas, tanggal) {
+  const jumlah = Object.fromEntries(STATUS_RONDA.map((s) => [s, petugas.filter((p) => p.status === s).length])), bayar = petugas.filter((p) => p.status === 'Kompensasi').map((p) => ({ ...p, nominal: p.nominal || db.settings.kompensasi_ronda }));
+  const kompensasi = bayar.filter((p) => !p.asal), susulan = bayar.filter((p) => p.asal), jml = (d) => d.reduce((a, p) => a + p.nominal, 0), total = jml(kompensasi), bagi = memakaiBagi(db, tanggal), kas = bagi ? porsiKas(kompensasi.map((p) => p.nominal)) : total;
+  const sama = new Set(kompensasi.map((p) => p.nominal)).size < 2, tarif = kompensasi[0]?.nominal ?? db.settings.kompensasi_ronda, diterima = kompensasi.reduce((a, p) => a + (p.setoran?.status === DITERIMA ? p.setoran.nominal : 0), 0);
+  return { jumlah, belum: petugas.filter((p) => !p.status).length, kompensasi, susulan, totalSusulan: jml(susulan), total, bagi, kas, kopi: total - kas, diterima, titip: kas - diterima,
+    ket: !kompensasi.length ? '' : !bagi ? 'Malam ini memakai aturan lama: seluruhnya masuk Kas Ronda.' : kompensasi.length === 1 ? `Khusus 1 orang: ${rp(total)} penuh untuk kopi/konsumsi regu ronda (tidak masuk Kas Ronda).` : `${kompensasi.length} orang: dibagi 50% kopi/konsumsi regu ronda dan 50% Kas Ronda.`,
+    rumus: sama ? `${kompensasi.length} × ${rp(tarif)}` : `${kompensasi.length} warga` };
 }
+/** 'Rp50.000 titip di Ketua Ronda, Rp25.000 sudah diterima' */
+export const statusKas = (r) => !r.kas ? 'Tidak ada yang masuk' : !r.diterima ? TITIP : r.titip > 0 ? `${rp(r.diterima)} sudah diterima, ${rp(r.titip)} ${TITIP}` : 'Sudah diterima';
 /**
  * Rekap satu tahun per orang, apa pun regunya: susunan regu diacak tiap periode, jadi tidak dipakai di sini.
  * Jatah (total) = semua absensi yang tercatat. Urutan: punya jatah, % hadir, jumlah hadir, alfa paling sedikit, abjad.

@@ -1,12 +1,12 @@
 // Pembuat & pengacak jadwal ronda (khusus Admin). Semua berjalan di draf; jadwal yang dilihat
 // warga baru berubah setelah "Terapkan sebagai Jadwal Aktif". Haknya dijaga lagi di database.
-import { html, ikon, tgl, tglHari, pukulWIB, HARI, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js?v=20261230-8';
-import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js?v=20261230-8';
-import { store, hariIni } from '../data/store.js?v=20261230-8';
-import { app, kerjakan } from '../lib/app.js?v=20261230-8';
-import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, pesertaRonda, mulaiTersedia, slotRonda, slotMulai } from '../lib/logic.js?v=20261230-8';
-import { MAKS_REGU, MIN_REGU, batasRegu, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js?v=20261230-8';
-import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js?v=20261230-8';
+import { html, ikon, tgl, tglHari, pukulWIB, HARI, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js?v=20261230-12';
+import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js?v=20261230-12';
+import { store, hariIni } from '../data/store.js?v=20261230-12';
+import { app, kerjakan } from '../lib/app.js?v=20261230-12';
+import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, pesertaRonda, mulaiTersedia, slotRonda, slotMulai } from '../lib/logic.js?v=20261230-12';
+import { MAKS_REGU, MIN_REGU, batasRegu, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js?v=20261230-12';
+import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js?v=20261230-12';
 
 const KUNCI = 'kb7c_draf_ronda', v = { draf: null, pilih: null, cari: '', buka: false, tinggi: 0, gagalSimpan: false };
 const simpanDraf = () => { if (store.uji) return; try { localStorage.setItem(KUNCI, JSON.stringify(v.draf)); v.gagalSimpan = false; } catch { v.gagalSimpan = true; /* penyimpanan penuh atau diblokir: draf tetap ada selama halaman terbuka */ } };
@@ -88,7 +88,7 @@ function bagianPoster(d) {
   const ttd = (k, judul) => html`<fieldset class="border border-slate-200 rounded-xl p-3"><label class="kolom cek"><input type="checkbox" id="ps-${k}-aktif" data-ubah="ttd" data-k="${k}" ${s[k].aktif && html`checked`}><span>Tampilkan ${judul}</span></label>${s[k].aktif && html`<div class="grid gap-3 mt-1">${isianPoster(`${k}.header`, 'Header', s[k].header)}${isianPoster(`${k}.nama`, 'Nama', s[k].nama)}${isianPoster(`${k}.jabatan`, 'Jabatan', s[k].jabatan)}</div>`}</fieldset>`;
   return html`<div class="grid gap-4"><div class="kolom"><label for="mulai-ronda">${mingguan() ? `Malam ${hari} pertama (M1)` : 'Malam ronda pertama'}</label><input id="mulai-ronda" type="date" class="isian" min="${mulaiMin()}" step="${mingguan() ? 7 : 1}" value="${d.mulai}" data-ubah="mulai"><p class="bantuan">${tglHari(d.mulai)} pukul 00.00 sampai ${tgl(akhir)}, ${d.jumlah} ${mingguan() ? 'minggu' : 'malam'}.${mingguan() ? ` Tanggal selain ${hari} digeser ke ${hari} berikutnya.` : hariAktif().length < 7 ? ' Tanggal di luar hari ronda digeser ke hari ronda berikutnya.' : ''}</p></div>
     <div><p class="judul-kolom">Logo poster</p><div class="flex flex-wrap items-center gap-3"><img src="${s.logo || 'assets/logo-blok-c.png'}" alt="Logo poster" class="w-14 h-14 rounded-full object-contain bg-white border border-slate-200"><label class="tombol tombol-garis tombol-kecil" tabindex="0">${ikon('image-up')}Ganti Logo<input type="file" id="logo-poster" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr-only" data-ubah="logo"></label>${s.logo && html`<button type="button" class="tombol tombol-garis tombol-kecil" data-act="logoAwal">${ikon('undo-2')}Kembalikan ke Logo Default</button>`}</div></div>
-    ${isianPoster('aturan', 'Isi NOTE / ATURAN RONDA', s.aturan, { baris: 7 })}${isianPoster('tempat_tanggal', 'Kota dan tanggal tanda tangan', s.tempat_tanggal)}
+    ${isianPoster('aturan', 'Isi NOTE / ATURAN RONDA', s.aturan, { baris: 7 })}${store.db.kompensasi_siap && html`<p class="bantuan !-mt-2">Empat poin kompensasi selalu ada di poster dan nominalnya mengikuti tarif di Pengaturan.</p>`}${isianPoster('tempat_tanggal', 'Kota dan tanggal tanda tangan', s.tempat_tanggal)}
     <div class="grid gap-3 sm:grid-cols-2">${ttd('rt', 'Ketua RT')}${ttd('keamanan', 'Keamanan')}</div>
     <div><button type="button" class="tombol tombol-garis" data-act="simpanPoster">${ikon('save')}Simpan tampilan poster saja</button><p class="bantuan">Logo, aturan, dan tanda tangan langsung berlaku di poster aktif tanpa mengubah regu.</p></div></div>`;
 }
