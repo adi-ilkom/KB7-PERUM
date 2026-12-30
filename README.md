@@ -154,9 +154,9 @@ SQL hasil restore menolak berjalan di database yang sudah punya catatan lain, su
 
   | Akun | Bisa mengubah |
   |---|---|
-  | Master Admin (satu akun) | Semuanya. Hanya akun ini yang bisa mengacak jadwal ronda, menghapus rumah, membuka buku, mengubah kop surat dan pengaturan, serta mengelola akun dan PIN |
+  | Master Admin (satu akun) | Semuanya. Hanya akun ini yang bisa mengacak jadwal ronda, membuka buku, mengubah kop surat dan pengaturan, serta mengelola akun dan PIN |
   | `bendahara` | Bawaan: Keuangan & IPL dan Kas Ronda & Kompensasi. Ditambah tutup buku |
-  | `rt` | Bawaan: Data Warga, Absensi Ronda, dan Kas Ronda & Kompensasi. Ditambah anggota regu, status Wajib/Bebas Ronda, rincian tarif IPL, serta pola hari dan jam di Pengaturan Ronda |
+  | `rt` | Bawaan: Data Warga, Absensi Ronda, dan Kas Ronda & Kompensasi. Ditambah anggota regu, status Wajib/Bebas Ronda, bulan mulai wajib IPL, rincian tarif IPL, hapus data warga (bisa dimatikan Master Admin lewat sakelar di Pengaturan > Akun Pengurus), serta pola hari dan jam di Pengaturan Ronda |
   | Akun tambahan (jabatan bebas) | Hanya izin yang dicentang: Data Warga, Keuangan & IPL, Kas Ronda & Kompensasi, Absensi Ronda, Pengumuman & Dokumentasi. Kas Ronda & Kompensasi tidak membuka Kas Blok C maupun IPL |
   | Warga (PIN) | Hanya absensi ronda, pada hari ronda pukul 00.00 sampai batas absensi (bawaan 09.00 WIB) dengan menulis nama pencatat. Selebihnya melihat dan mengunduh PDF |
 

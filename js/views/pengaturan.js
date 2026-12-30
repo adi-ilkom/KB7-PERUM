@@ -1,20 +1,20 @@
-import { html, ikon, rp, tgl } from '../lib/util.js?v=20261231-1';
-import { kepala, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261231-1';
-import { store, ONLINE, hariIni, muatData, dataLengkap, adalahAdmin } from '../data/store.js?v=20261231-1';
-import { app, kerjakan, bulanKini } from '../lib/app.js?v=20261231-1';
-import { totalGaji, tarifIpl, tanggalSaldoBersih } from '../lib/logic.js?v=20261231-1';
-import { periksaQris } from '../lib/qris.js?v=20261231-1';
-import { kartuAkun, aksiAkun } from './akun.js?v=20261231-1';
-import { formSaldoBersih, bisaSaldoBersih } from './saldo-bersih.js?v=20261231-1';
-import { kartuUji } from './uji.js?v=20261231-1';
-import { kartuKapasitas, cekKapasitas, aksiKapasitas } from './kapasitas.js?v=20261231-1';
-import { kartuBersihNota, cekBersihNota, ubahBersihNota, aksiBersihNota } from './bersih-nota.js?v=20261231-1';
-import { kartuTema, aksiTema } from './tema-warna.js?v=20261231-1';
-import { kartuSapaan, aksiSapaan, ubahSapaan, segarkanPratinjau, sapaanBelumSimpan } from './sapaan-momen.js?v=20261231-1';
-import { kartuRonda, aksiRonda, ubahRonda, rondaBelumSimpan } from './pengaturan-ronda.js?v=20261231-1';
-import { temaDicoba } from '../lib/tema.js?v=20261231-1';
-import { backupExcel } from '../lib/excel.js?v=20261231-1';
-import { backupPenuh } from '../lib/backup.js?v=20261231-1';
+import { html, ikon, rp, tgl } from '../lib/util.js?v=20261231-2';
+import { kepala, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261231-2';
+import { store, ONLINE, hariIni, muatData, dataLengkap, adalahAdmin } from '../data/store.js?v=20261231-2';
+import { app, kerjakan, bulanKini } from '../lib/app.js?v=20261231-2';
+import { totalGaji, tarifIpl, tanggalSaldoBersih } from '../lib/logic.js?v=20261231-2';
+import { periksaQris } from '../lib/qris.js?v=20261231-2';
+import { kartuAkun, aksiAkun, ubahAkun } from './akun.js?v=20261231-2';
+import { formSaldoBersih, bisaSaldoBersih } from './saldo-bersih.js?v=20261231-2';
+import { kartuUji } from './uji.js?v=20261231-2';
+import { kartuKapasitas, cekKapasitas, aksiKapasitas } from './kapasitas.js?v=20261231-2';
+import { kartuBersihNota, cekBersihNota, ubahBersihNota, aksiBersihNota } from './bersih-nota.js?v=20261231-2';
+import { kartuTema, aksiTema } from './tema-warna.js?v=20261231-2';
+import { kartuSapaan, aksiSapaan, ubahSapaan, segarkanPratinjau, sapaanBelumSimpan } from './sapaan-momen.js?v=20261231-2';
+import { kartuRonda, aksiRonda, ubahRonda, rondaBelumSimpan } from './pengaturan-ronda.js?v=20261231-2';
+import { temaDicoba } from '../lib/tema.js?v=20261231-2';
+import { backupExcel } from '../lib/excel.js?v=20261231-2';
+import { backupPenuh } from '../lib/backup.js?v=20261231-2';
 
 const blok = (judul, ket, baris, act, label = 'Ubah') => html`<section class="kartu"><div class="flex justify-between items-start gap-3"><h2>${judul}</h2>${act && html`<button class="tombol tombol-garis tombol-kecil" data-act="${act}">${label}</button>`}</div>${ket && html`<p class="text-[15px] text-slate-600 mt-1">${ket}</p>`}${baris && html`<dl class="grid gap-2 mt-3">${baris.map(([k, x]) => html`<div class="flex justify-between gap-4"><dt class="text-slate-600">${k}</dt><dd class="font-semibold text-right break-words min-w-0">${x || html`<span class="text-slate-500 font-normal">Belum diisi</span>`}</dd></div>`)}</dl>`}</section>`;
 const form = (judul, fields, cek) => formulir({ judul, fields, nilai: store.db.settings, simpan: async (n) => { cek?.(n); await kerjakan('simpan_pengaturan', { p: n }, 'Pengaturan tersimpan.'); } });
@@ -42,7 +42,7 @@ export default {
   },
   setelah(akar) { segarkanPratinjau(); cekBersihNota(); return cekKapasitas(akar); },
   belumSimpan: () => !!temaDicoba() || sapaanBelumSimpan() || rondaBelumSimpan(),
-  ubah: { ...ubahSapaan, ...ubahRonda, ...ubahBersihNota },
+  ubah: { ...ubahSapaan, ...ubahRonda, ...ubahBersihNota, ...ubahAkun },
   aksi: {
     rekening: () => form('Rekening & QRIS', [{ nama: 'bank_nama', label: 'Nama bank', contoh: 'mis. BCA' }, { nama: 'bank_rekening', label: 'Nomor rekening' }, { nama: 'bank_atas_nama', label: 'Atas nama rekening' }, { nama: 'wa_bendahara', label: 'Nomor WhatsApp Bendahara', tipe: 'tel', contoh: '0812...' }, { nama: 'qris_statis', label: 'String QRIS statis (opsional)', tipe: 'textarea', lebar: 1, bantuan: 'Teks hasil scan QRIS, diawali 000201. Scan QRIS Anda dengan aplikasi pembaca QR biasa, lalu salin teksnya.' }], (n) => { if (n.qris_statis) periksaQris(n.qris_statis); if (n.bank_rekening && !(n.bank_nama && n.bank_atas_nama)) throw new Error('Lengkapi nama bank dan atas nama rekening.'); }),
     saldo: () => formSaldoBersih(),

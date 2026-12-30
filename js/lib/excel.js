@@ -1,8 +1,8 @@
 // Impor data warga dan backup .xlsx (SheetJS).
-import { muat } from './cdn.js?v=20261231-1';
-import { dua, waktuWIB, capWaktu, namaBulan, rangkumBulan, alamat, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261231-1';
-import { KANTONG, bukuBesar, ketIpl, rekapBulan, labelSaldoAwal, hitungMulaiIpl, jepitMulai, statusIpl, labelHunian } from './logic.js?v=20261231-1';
-import { bytesBlob, teksBlob } from './lawas.js?v=20261231-1';
+import { muat } from './cdn.js?v=20261231-2';
+import { dua, waktuWIB, capWaktu, namaBulan, rangkumBulan, alamat, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261231-2';
+import { KANTONG, bukuBesar, ketIpl, rekapBulan, labelSaldoAwal, mulaiOtomatis, galatMulai, statusIpl, labelHunian } from './logic.js?v=20261231-2';
+import { bytesBlob, teksBlob } from './lawas.js?v=20261231-2';
 
 const KOLOM = [['nama', 'Nama Kepala Keluarga', /^nama/], ['blok', 'Blok', /^blok$/], ['nomor', 'Nomor Rumah', /^((nomor|no\.?) ?rumah|nomor)$/], ['no_hp', 'No HP', /hp|telp|telepon|\bwa\b|whatsapp/], ['status', 'Status Hunian', /^status/],
   ['tanggal_masuk', 'Tanggal Masuk', /tanggal masuk|tgl masuk/]];
@@ -44,9 +44,9 @@ export async function bacaImpor(file, db) {
     const st = String(v('status')), status = st ? { aktif: 'Aktif', kosong: 'Kosong', pindah: 'Pindah' }[st.toLowerCase()] : lama?.status || 'Aktif'; if (!status) galat.push(`Status "${st}" tidak dikenal`);
     const masuk = bacaTanggal(v('tanggal_masuk')); if (masuk === null) galat.push('Tanggal masuk tidak valid');
     const nama = String(v('nama')) || lama?.nama || ''; if (!asal) { if (!nama) galat.push('Nama dan alamat kosong'); else if (senama.length > 1) galat.push(`Ada ${senama.length} warga bernama ${nama}, isi alamatnya`); } else if (!uraiRumah(asal)) galat.push(`Alamat "${asal}" tidak lengkap (perlu Blok dan Nomor Rumah)`); else if (terlihat.has(no_rumah)) galat.push('Alamat ganda di file'); if (asal) terlihat.add(no_rumah); if (lama) { if (terlihat.has(lama)) galat.push('Warga ini tercatat dua kali di file'); terlihat.add(lama); } if (status === 'Aktif' && !nama) galat.push('Nama kosong');
-    const tanggal_masuk = masuk || lama?.tanggal_masuk || null;
+    const tanggal_masuk = masuk || lama?.tanggal_masuk || null, mulai_ipl = mulaiOtomatis(db, lama, tanggal_masuk), salah = status === 'Aktif' && galatMulai(db, lama, tanggal_masuk, mulai_ipl); if (salah) galat.push(salah);
     hasil.push({ baris: iKepala + 2 + i, galat, lama, data: { id: lama?.id || '', no_rumah: no_rumah || lama?.no_rumah || '', nama, no_hp: hp || lama?.no_hp || '', status, tanggal_masuk,
-      mulai_ipl: jepitMulai(hitungMulaiIpl(tanggal_masuk), db), grup_ronda: lama?.grup_ronda || null } });
+      mulai_ipl, grup_ronda: lama?.grup_ronda || null } });
   });
   if (!hasil.length) throw new Error('File tidak berisi baris data.'); return hasil;
 }
@@ -76,6 +76,6 @@ export async function backupExcel(db, hariIni) {
   lembar('Kegiatan', ['Tanggal', 'Judul', 'Lokasi', 'Keterangan', 'Estimasi', 'Realisasi'], db.kegiatan.map((k) => [k.tanggal, k.judul, k.lokasi, k.keterangan, k.estimasi, k.realisasi]));
   lembar('Video', ['Tanggal', 'Judul', 'Deskripsi', 'Link'], db.video.map((v) => [v.tanggal, v.judul, v.deskripsi, `https://youtu.be/${v.youtube_id}`]));
   lembar('Rincian IPL', ['Berlaku Mulai', 'Pos', 'Nominal', 'Jenis Iuran', 'Keterangan', 'Catatan'], db.rincian_ipl.flatMap((r) => r.pos.map((p) => [r.berlaku_mulai, p.nama, p.nominal, { kas: 'Operasional & Keamanan', sampah: 'Sampah', rukem: 'Rukem' }[p.kantong], p.keterangan, r.catatan])));
-  lembar('Pengaturan', ['Kunci', 'Nilai'], Object.entries(db.settings).filter(([k]) => !k.startsWith('ipl_') && !['monitor_kapasitas', 'anti_dobel', 'tema_warna', 'sapaan_aktif', 'sapaan_teks'].includes(k)).map(([k, v]) => [k, v]));
+  lembar('Pengaturan', ['Kunci', 'Nilai'], Object.entries(db.settings).filter(([k]) => !k.startsWith('ipl_') && !['monitor_kapasitas', 'anti_dobel', 'tema_warna', 'sapaan_aktif', 'sapaan_teks', 'hapus_warga_rt'].includes(k)).map(([k, v]) => [k, v]));
   X.writeFile(wb, `Backup-Blok-C-${hariIni}.xlsx`); return wb;
 }

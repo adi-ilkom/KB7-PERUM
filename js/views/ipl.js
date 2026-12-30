@@ -1,10 +1,10 @@
-import { html, ikon, rp, tgl, dua, namaBulan, bulanPendek, BULAN_PENDEK, rangkumBulan, capWaktu, tambahBulan, bulanDari, linkWA, alamat, labelAlamat, alamatNama, sebutWarga, cocokWarga } from '../lib/util.js?v=20261231-1';
-import { kepala, subTab, kosong, pilih, cariKotak, dialog, formulir, toast, sibuk, kolom, adalahKontrak, capKontrak } from '../lib/ui.js?v=20261231-1';
-import { rincianIpl, aksiRincian } from './rincian-ipl.js?v=20261231-1';
-import { store, hariIni, bolehKeuangan, muatTahun } from '../data/store.js?v=20261231-1';
-import { app, kerjakan, tanggalInput, batasDepan, bulanKini, tahunAda, daftarTahun, perluTahun } from '../lib/app.js?v=20261231-1';
-import { jepitMulai, statusIpl, iplDari, sudahLunas, tunggakan, wajibIpl, rekapIpl, terkunci, tarifIpl, jumlahTarif, awalCatat } from '../lib/logic.js?v=20261231-1';
-import { pdfKuitansi, pdfLaporanBulanan } from '../lib/pdf.js?v=20261231-1';
+import { html, ikon, rp, tgl, dua, namaBulan, bulanPendek, BULAN_PENDEK, rangkumBulan, capWaktu, tambahBulan, bulanDari, linkWA, alamat, labelAlamat, alamatNama, sebutWarga, cocokWarga } from '../lib/util.js?v=20261231-2';
+import { kepala, subTab, kosong, pilih, cariKotak, dialog, formulir, toast, sibuk, kolom, adalahKontrak, capKontrak } from '../lib/ui.js?v=20261231-2';
+import { rincianIpl, aksiRincian } from './rincian-ipl.js?v=20261231-2';
+import { store, hariIni, bolehKeuangan, muatTahun } from '../data/store.js?v=20261231-2';
+import { app, kerjakan, tanggalInput, batasDepan, bulanKini, tahunAda, daftarTahun, perluTahun } from '../lib/app.js?v=20261231-2';
+import { jepitMulai, statusIpl, iplDari, sudahLunas, tunggakan, wajibIpl, rekapIpl, terkunci, tarifIpl, jumlahTarif, awalCatat } from '../lib/logic.js?v=20261231-2';
+import { pdfKuitansi, pdfLaporanBulanan } from '../lib/pdf.js?v=20261231-2';
 
 const v = { tahun: null, cari: '', saring: '' };
 const TANDA = { lunas: '✓', menunggak: '!', belum: '·', netral: '–' }, NAMA = { lunas: 'Lunas', menunggak: 'Menunggak', belum: 'Belum jatuh tempo', netral: 'Tidak wajib IPL' };
@@ -15,7 +15,7 @@ function matriks() {
   const db = store.db, h = hariIni(), th = v.tahun = tahunAda('ipl', v.tahun), bulan = Array.from({ length: 12 }, (_, i) => `${th}-${dua(i + 1)}`), kini = bulanDari(h), tunggu = perluTahun(th);
   const daftar = db.warga.filter((w) => cocok(w) && (!v.saring || (v.saring === 'menunggak') === (tunggakan(db, w, h).length > 0) && w.status === 'Aktif'));
   return html`<div class="saringan">${cari()}${pilih('tahun-ipl', 'tahun', th, daftarTahun('ipl').map((t) => [t, t]), 'Pilih tahun')}${pilih('saring-ipl', 'saring', v.saring, [['', 'Semua rumah'], ['menunggak', 'Yang menunggak'], ['lancar', 'Tanpa tunggakan']], 'Saring status')}</div>
-    <div class="legenda">${Object.keys(TANDA).map((k) => html`<span><span class="sel sel-${k}">${TANDA[k]}</span>${k === 'netral' ? 'Rumah kosong / pindah' : NAMA[k]}</span>`)}</div>
+    <div class="legenda">${Object.keys(TANDA).map((k) => html`<span><span class="sel sel-${k}">${TANDA[k]}</span>${k === 'netral' ? 'Kosong / pindah / belum wajib' : NAMA[k]}</span>`)}</div>
     ${tunggu || html`<div class="kartu kartu-rapat">${daftar.length ? html`<div class="gulir" data-gulir="matriks"><table class="matriks"><thead><tr><th class="tetap">Rumah</th>${bulan.map((b, i) => html`<th class="${b === kini && 'kini'}">${BULAN_PENDEK[i]}</th>`)}${bolehKeuangan() && html`<th></th>`}</tr></thead>
       <tbody>${daftar.map((w) => html`<tr class="${adalahKontrak(w) && 'kontrak'}"><th scope="row" class="tetap"><span class="block text-navy font-bold ${w.no_rumah ? 'whitespace-nowrap' : 'break-words'}">${sebutWarga(w)}</span><span class="block text-[13px] font-medium text-slate-600 truncate">${w.status !== 'Aktif' ? w.status : w.no_rumah ? w.nama : labelAlamat('')}</span>${capKontrak(w)}</th>${bulan.map((b) => { const s = statusIpl(db, w, b, h), aktif = s === 'lunas' || (bolehKeuangan() && s !== 'netral'), nama = `${sebutWarga(w)} ${namaBulan(b)}: ${NAMA[s]}`; return html`<td class="${b === kini && 'kini'}">${aktif ? html`<button class="sel sel-${s}" data-act="sel" data-id="${w.id}" data-bulan="${b}" aria-label="${nama}" title="${nama}">${TANDA[s]}</button>` : html`<span class="sel sel-${s}" title="${nama}" aria-label="${nama}" role="img">${TANDA[s]}</span>`}</td>`; })}${bolehKeuangan() && html`<td class="pr-3 pl-2">${w.status === 'Aktif' && html`<button class="tombol tombol-garis tombol-kecil" data-act="bayar" data-id="${w.id}">Bayar</button>`}</td>`}</tr>`)}</tbody></table></div>` : kosong('search-x', 'Tidak ada rumah yang cocok', db.warga.length ? 'Ubah kata pencarian atau saringannya.' : 'Tambahkan data rumah lebih dulu di menu Data Warga.')}</div>`}`;
 }

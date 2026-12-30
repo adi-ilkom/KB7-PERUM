@@ -1,6 +1,6 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tgl, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261231-1';
-import { akhirDari, cariAkhir } from './lawas.js?v=20261231-1';
+import { rp, tgl, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261231-2';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261231-2';
 
 /** Dua dana yang tidak pernah dijumlahkan. Catatan lama berkantong sampah/rukem ikut Kas Blok C (lihat danaDari). */
 export const KANTONG = {
@@ -49,7 +49,9 @@ export const HAK = {
   acak: { label: 'Membuat atau mengacak jadwal ronda', ...ADMIN_SAJA },
   aturRonda: { label: 'Mengatur pola hari dan jam ronda', tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
   statusAktifRonda: { label: 'Mengaktifkan atau menonaktifkan ronda', ...ADMIN_SAJA },
-  hapusWarga: { label: 'Menghapus data warga', ...ADMIN_SAJA },
+  mulaiIpl: { label: 'Memilih bulan mulai wajib IPL', ket: 'Pengurus lain mengikuti hitungan otomatis dari tanggal masuk', izin: ['warga'], tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
+  /** Untuk RT juga perlu sakelar settings.hapus_warga_rt (lihat bolehHapusWarga di data/store.js). */
+  hapusWarga: { label: 'Menghapus data warga', izin: ['warga'], tipe: ['rt'], kunci: 'Hanya Master Admin, dan akun RT utama selama sakelarnya aktif' },
   bukaBuku: { label: 'Membuka kembali buku yang ditutup', ...ADMIN_SAJA },
   akun: { label: 'Mengelola akun pengurus dan PIN Warga', ...ADMIN_SAJA },
   kop: { label: 'Mengubah kop surat dan pengaturan', ...ADMIN_SAJA },
@@ -65,8 +67,8 @@ export const awalCatat = (db) => tambahHari(tanggalSaldoBersih(db), 1);
 /** Label saldo pembuka satu bulan. Bulan pertama dibuka dengan Saldo Bersih, bukan pindahan bulan sebelumnya. Dipakai layar, PDF, dan Excel. */
 export const labelSaldoAwal = (db, bulan) => bulan === db.settings.periode_mulai ? `Saldo Awal Bulan (Saldo Bersih ${tgl(tanggalSaldoBersih(db))})` : 'Saldo Awal Bulan';
 
-/** IPL selalu terbuka rata Januari–Desember: mulai Januari pada tahun masuk, tanpa geser bulan. Padanan public.hitung_mulai_ipl. */
-export const hitungMulaiIpl = (tanggal) => tanggal ? `${tanggal.slice(0, 4)}-01` : '';
+/** Bulan pertama wajib IPL, mengikuti masa bayar: masuk tanggal 1–10 = bulan itu juga, sesudahnya = bulan berikutnya. Padanan public.hitung_mulai_ipl. */
+export const hitungMulaiIpl = (tanggal) => !tanggal ? '' : +tanggal.slice(8, 10) <= 10 ? bulanDari(tanggal) : tambahBulan(bulanDari(tanggal), 1);
 /** Status hunian (warga.status_hunian), terpisah dari status rumah Aktif/Kosong/Pindah. */
 export const HUNIAN = { milik_sendiri: 'Milik Sendiri', kontrak: 'Kontrak' };
 export const labelHunian = (w) => HUNIAN[w.status_hunian] || HUNIAN.milik_sendiri;
@@ -106,6 +108,33 @@ export function tautkanRonda(db) {
 }
 /** Bulan awal IPL yang berlaku: tidak pernah sebelum BATAS_IPL / awal pembukuan. */
 export const jepitMulai = (bulan, db) => akhirDari([bulan || BATAS_IPL, BATAS_IPL, db?.settings.periode_mulai || BATAS_IPL].sort());
+/** Bulan paling awal yang boleh dipilih sebagai mulai wajib IPL: bulan tanggal masuk, tidak sebelum pembukuan. */
+export const awalMulai = (db, tanggal) => jepitMulai(tanggal ? bulanDari(tanggal) : '', db);
+/**
+ * Bulan pertama yang sudah dibayar penghuni sekarang; mulai wajib IPL tidak boleh melewatinya. Pembayaran sebelum mulai_ipl milik
+ * penghuni terdahulu. Kosong untuk rumah yang tersimpan Kosong/Pindah, karena mengaktifkannya lagi berarti berganti penghuni.
+ */
+export function lunasPertama(db, w) {
+  if (w?.status !== 'Aktif') return '';
+  const mulai = jepitMulai(w.mulai_ipl, db);
+  // Tahun lalu yang belum dimuat hanya diketahui dari daftar tunggakannya.
+  if (db.lintas) for (let b = mulai; b < `${db.lintas.tahun}-01`; b = tambahBulan(b, 1)) if (sudahLunas(db, w, b)) return b;
+  return [...db.ipl.filter((i) => i.warga_id === w.id && !i.dibatalkan_pada).map((i) => i.bulan), ...(db.lintas?.depan[w.id] || [])].filter((b) => b >= mulai).sort()[0] || '';
+}
+/** Mulai wajib IPL tanpa pilihan manual: tetap selama tanggal masuk tidak berubah. lama = data warga yang tersimpan. Padanan privat.tulis_warga. */
+export function mulaiOtomatis(db, lama, tanggal) {
+  if (lama && (lama.tanggal_masuk || '') === (tanggal || '')) return jepitMulai(lama.mulai_ipl, db);
+  const mulai = jepitMulai(hitungMulaiIpl(tanggal), db), lunas = lunasPertama(db, lama);
+  return lunas && lunas < mulai && lunas >= awalMulai(db, tanggal) ? lunas : mulai;
+}
+/** Pesan galat bila bulan itu tidak boleh dipakai, kosong bila boleh. Data yang tidak diubah tidak diperiksa. */
+export function galatMulai(db, lama, tanggal, mulai) {
+  if (lama?.status === 'Aktif' && mulai === jepitMulai(lama.mulai_ipl, db) && (lama.tanggal_masuk || '') === (tanggal || '')) return '';
+  const awal = awalMulai(db, tanggal), lunas = lunasPertama(db, lama);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mulai)) return 'Bulan mulai wajib IPL tidak valid.';
+  if (mulai < awal) return `Mulai wajib IPL paling awal ${namaBulan(awal)} (tidak boleh sebelum tanggal masuk atau Januari 2027).`;
+  return lunas && mulai > lunas ? `IPL ${namaBulan(lunas)} sudah dibayar, jadi mulai wajib IPL tidak bisa digeser ke ${namaBulan(mulai)}. Bila penghuninya berganti, ubah dulu statusnya menjadi Kosong atau Pindah.` : '';
+}
 
 // ---------- Rincian (tarif) IPL ----------
 // db.rincian_ipl berisi satu baris per bulan mulai berlaku. Tagihan tiap bulan memakai rincian yang

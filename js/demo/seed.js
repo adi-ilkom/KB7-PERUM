@@ -1,8 +1,8 @@
 // DATA CONTOH untuk Mode Preview Lokal. Tidak dimuat saat Supabase aktif.
 // Semua nama, nomor rumah, status bayar, dan absensi di file ini fiktif.
-import { tambahHari, tambahBulan, bulanDari, namaBulan } from '../lib/util.js?v=20261231-1';
-import { grupPada, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261231-1';
-import { akhirDari } from '../lib/lawas.js?v=20261231-1';
+import { tambahHari, tambahBulan, bulanDari, namaBulan } from '../lib/util.js?v=20261231-2';
+import { grupPada, STATUS_RONDA, JANGKAR_RONDA, TITIP, DITERIMA, saldo, siapkan } from '../lib/logic.js?v=20261231-2';
+import { akhirDari } from '../lib/lawas.js?v=20261231-2';
 
 export const ANGGOTA = Object.fromEntries(Object.entries({ A: 9, B: 8, C: 8, D: 8, E: 8, F: 9, G: 9, H: 8 })
   .map(([g, n]) => [g, Array.from({ length: n }, (_, i) => `Warga ${g}${i + 1}`)]));
@@ -39,7 +39,7 @@ export function buatSeed(hariIni) {
   const rumahBaru = () => { for (;;) { const r = `C${blok}/${no}`; if (++no > 11) { no = 1; blok++; } if (!terpakai.has(r)) { terpakai.add(r); return r; } } };
   for (const [grup, daftar] of Object.entries(ANGGOTA)) daftar.forEach((nama, i) => {
     const m = nama.match(/^(.*) (C\d+\/\d+)$/), baru = nama === 'Warga A9';
-    const w = { id: id(), no_rumah: m ? m[2] : rumahBaru(), nama: m ? m[1] : nama, no_hp: `0812${String(10000000 + n * 7919).slice(0, 8)}`, status: 'Aktif', tanggal_masuk: baru ? '2027-01-20' : null, mulai_ipl: '2027-01', status_hunian: i === 2 ? 'kontrak' : 'milik_sendiri' };
+    const w = { id: id(), no_rumah: m ? m[2] : rumahBaru(), nama: m ? m[1] : nama, no_hp: `0812${String(10000000 + n * 7919).slice(0, 8)}`, status: 'Aktif', tanggal_masuk: baru ? '2027-01-20' : null, mulai_ipl: baru ? '2027-02' : '2027-01', status_hunian: i === 2 ? 'kontrak' : 'milik_sendiri' };
     db.warga.push(w);
     db.anggota.push({ id: id(), warga_id: w.id, nama, grup, is_ketua: i === 0, catatan: baru ? 'Warga Baru' : '', aktif: true, urutan: i + 1 });
   });
