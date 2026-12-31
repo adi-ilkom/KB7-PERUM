@@ -1,6 +1,6 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tgl, hariIniWIB, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261231-8';
-import { akhirDari, cariAkhir } from './lawas.js?v=20261231-8';
+import { rp, tgl, hariIniWIB, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261231-9';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261231-9';
 
 /** Dua dana yang tidak pernah dijumlahkan. Catatan lama berkantong sampah/rukem ikut Kas Blok C (lihat danaDari). */
 export const KANTONG = {

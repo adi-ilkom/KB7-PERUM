@@ -1,6 +1,7 @@
-import { html, ikon } from '../lib/util.js?v=20261231-8';
-import { kepala, subTab } from '../lib/ui.js?v=20261231-8';
-import { app } from '../lib/app.js?v=20261231-8';
+import { html, ikon, kunciRumah } from '../lib/util.js?v=20261231-9';
+import { kepala, subTab } from '../lib/ui.js?v=20261231-9';
+import { app } from '../lib/app.js?v=20261231-9';
+import { store } from '../data/store.js?v=20261231-9';
 
 // Peta adalah halaman mandiri di peta/ dan baru dimuat saat menu ini dibuka. Id tiap bingkai berbeda, jadi pindah tab atau halaman
 // membuang bingkai lama beserta animasinya, sedangkan gambar ulang biasa mempertahankannya (lib/tambal.js).
@@ -18,6 +19,18 @@ const tutup = () => { if (penuh) { aturPenuh(false); app.gambar(); } };
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) tutup(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tutup(); });
 addEventListener('hashchange', () => { if (penuh && !/^#\/?peta(\/|$)/.test(location.hash)) aturPenuh(false); });
+
+/**
+ * Dipanggil peta/peta-4d.html saat satu kavling diketuk. Berkas peta bisa dibuka siapa saja tanpa PIN, jadi nama tidak pernah ditulis atau
+ * dikirim sekaligus ke sana. pasangan = kavling sudut berakhiran A dan kavling utamanya (C1 9A dan 9), satu pemilik; kosong bila tidak ada.
+ * Alamat dicocokkan utuh, yang persis lebih dulu. Hanya nama yang dikembalikan: status rumah, ronda, IPL, dan No. HP tidak boleh ikut.
+ */
+window.namaKavling = (blok, nomor, pasangan) => {
+  if (!store.db) return null;
+  const cari = (n) => n && store.db.warga.find((w) => w.status === 'Aktif' && w.nama && w.no_rumah && kunciRumah(w.no_rumah) === `${blok}/${n}`);
+  const sendiri = cari(nomor), w = sendiri || cari(pasangan);
+  return { nama: w ? w.nama : '', sendiri: !!sendiri };
+};
 
 export default {
   render(sub) {

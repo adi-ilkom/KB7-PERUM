@@ -30,6 +30,7 @@ input{flex:1;accent-color:var(--sign);height:44px;margin:0}
 #kartu{position:fixed;left:16px;right:16px;bottom:calc(var(--foot,200px) + 12px);max-width:400px;margin:auto;background:var(--panel);border-radius:12px;padding:16px;box-shadow:0 8px 28px rgba(10,24,44,.28)}
 #kartu[hidden]{display:none}
 #kartu h2{margin:0;font-size:26px;line-height:1.1;font-weight:900;padding-right:48px}
+#kartu .nm{margin:6px 0 0;font-size:18px;font-weight:800;line-height:1.25;overflow-wrap:break-word}#kartu .nm.tanpa{font-size:15px;font-weight:600;color:#475569}#kartu .nm:empty{display:none}
 #kartu .jl{display:inline-block;margin:10px 0 0;background:var(--sign);color:#fff;font-weight:800;font-size:18px;padding:7px 12px 4px;border-radius:6px}
 #kartu .cat{margin:8px 0 0;font-size:14px}#kartu .cat:empty{display:none}
 #kartu .bar{margin-top:12px;flex-wrap:nowrap}#kartu .bar button{flex:1}
@@ -38,15 +39,17 @@ footer p{margin:0;font-size:14px;font-weight:700;text-align:center}
 @media(max-width:600px){button{padding:4px 11px 0;font-size:15px}label{flex:1 1 100%}#tahap button{font-size:13px}footer{gap:6px;padding-top:8px}.bar{gap:6px}footer p{font-size:13px}}
 /* Bingkai portal di HP: kontrol dipadatkan supaya petanya tetap luas. */
 @media(max-width:600px){footer{padding-left:8px;padding-right:8px}footer .bar button{flex:1 1 auto;padding-left:4px;padding-right:4px;font-size:min(14px,3.9vw)}#tahap button{font-size:min(13px,3.3vw)}}
-@media(max-height:560px){header{top:8px;left:8px;right:8px}h1{font-size:20px;padding:9px 12px 6px}#ket{margin-top:6px;padding:5px 9px 3px;font-size:13px}#jam{font-size:18px;padding:10px 11px 7px}button{min-height:36px}label,input{min-height:32px;height:32px}footer{gap:5px;padding-top:6px;padding-bottom:6px}footer p{font-size:12px}#kartu{padding:10px 12px}#kartu h2{font-size:20px}#kartu .jl{margin-top:6px;font-size:15px;padding:5px 10px 3px}#kartu .cat{margin-top:5px;font-size:13px}#kartu .bar{margin-top:8px}#tutup{top:4px;right:4px}}
+@media(max-height:560px){header{top:8px;left:8px;right:8px}h1{font-size:20px;padding:9px 12px 6px}#ket{margin-top:6px;padding:5px 9px 3px;font-size:13px}#jam{font-size:18px;padding:10px 11px 7px}button{min-height:36px}label,input{min-height:32px;height:32px}footer{gap:5px;padding-top:6px;padding-bottom:6px}footer p{font-size:12px}#kartu{padding:10px 12px}#kartu h2{font-size:20px}#kartu .nm{margin-top:3px;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kartu .jl{margin-top:6px;font-size:15px;padding:5px 10px 3px}#kartu .cat{margin-top:5px;font-size:13px}#kartu .bar{margin-top:8px}#tutup{top:4px;right:4px}}
 @media(max-height:420px) and (min-width:601px){#ket{max-width:200px}#kartu{right:8px;left:auto;width:270px;margin:0}}
+/* Bingkai sangat pendek (HP mendatar): kartu menutupi bilah kontrol selama terbuka supaya nama dan alamatnya tidak terpotong. */
+@media(max-height:330px){#kartu{bottom:8px;z-index:1}}
 </style>
 </head>
 <body>
 <canvas id="c" role="img" aria-label="Peta isometrik beranimasi Blok C1 sampai C7 dan B5 dengan Jl. Edelweiss, Lavender, Bougenville, Acasia, Orchid, Tulip, dan Aster"></canvas>
 <header><div><h1>Peta 4D Blok C</h1><p id="ket">Tahap 1: lahan kosong</p></div><div id="jam" aria-label="Jam di peta">08.00</div></header>
 <section id="kartu" hidden aria-live="polite">
-<h2 id="kno"></h2><div class="jl" id="kjl"></div><p class="cat" id="kcat"></p>
+<h2 id="kno"></h2><p class="nm" id="knm"></p><div class="jl" id="kjl"></div><p class="cat" id="kcat"></p>
 <div class="bar"><button id="prev" type="button">Sebelumnya</button><button id="next" type="button">Berikutnya</button></div>
 <button id="tutup" type="button" aria-label="Tutup">×</button>
 </section>
@@ -106,6 +109,8 @@ tb='C6';tag('1A',124,543);
 for(let i=0;i<15;i++){const x=i?61+(i-1)*49.7:15;lot('C7',i+1,x,1198,61+i*49.7,1283+i*2,'N')}
 tb='C7';tag('15A',763,1212);
 lot('B5',1,870,622,919,705,'S');lot('B5',2,919,622,968,705,'S');tb='B5';tag('1A',862,692);tag('2A',998,690);
+// kavling sudut (9A) dan kavling utamanya (9) satu pemilik
+for(const o of tags){const l=lots.find(q=>q.b===o.b&&q.n===o.n.slice(0,-1));o.u=l;l.sudut=o}
 for(const l of lots)l.p=[[l.x0,l.y0],[l.x1,l.y0],[l.x1,l.y1],[l.x0,l.y1]];
 const WALL=[[250,244,232],[255,250,243],[240,232,214],[232,238,240]];
 lots.forEach(l=>{ // tapak rumah
@@ -389,12 +394,15 @@ function hit(cx,cy){
     let ok=inside(l.p,...at(SL));if(!ok&&prog(l)>.6){const b=l.h,q=[[b.x0-3,b.y0-3],[b.x1+3,b.y0-3],[b.x1+3,b.y1+3],[b.x0-3,b.y1+3]];for(let h=SL+3;h<=SL+l.tall;h+=4)if(inside(q,...at(h))){ok=true;break}}
     if(ok){best=l;z=d}}
   return best}
+// Nama penghuni diminta ke portal (js/views/peta.js) saat kavling diketuk. Berkas ini publik: jangan pernah menulis nama warga di sini.
+function penghuni(l){try{const f=parent!==window&&parent.namaKavling,p=l.u||l.sudut;return f?f(l.b,l.n,p?p.n:''):null}catch(e){return null}}
 function pick(l){
   sel=l;dirty=true;$('kartu').hidden=!l;if(!l){foc=false;return}
-  if(!l.h)Object.assign(l,{cat:'Kavling sudut ini tidak tercantum di foto daftar jalan.'});
+  const w=penghuni(l);$('knm').textContent=w?w.nama||'Belum ada data penghuni':'';$('knm').classList.toggle('tanpa',!!w&&!w.nama);
+  if(l.u)l.cat=(w&&w.sendiri?'':`Satu pemilik dengan No. ${l.u.n}. `)+'Tidak tercantum di foto daftar jalan.';
   $('kno').textContent=`Blok ${l.b} No. ${l.n}`;$('kjl').textContent=l.jl?'Jl. '+l.jl:'';$('kjl').hidden=!l.jl;$('kjl').style.display=l.jl?'':'none';$('kcat').textContent=l.cat;
   if(tour)setTour(false);foc=true}
-const hop=d=>{const i=sel&&sel.h?sel.i:seq.findIndex(l=>l.b===sel.b);pick(seq[(i+d+seq.length)%seq.length])};
+const hop=d=>{const i=(sel.u||sel).i;pick(seq[(i+d+seq.length)%seq.length])};
 cv.addEventListener('wheel',e=>{e.preventDefault();setTour(false);zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 
 /* ---------- kendali ---------- */
