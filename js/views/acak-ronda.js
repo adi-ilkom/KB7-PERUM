@@ -1,12 +1,12 @@
 // Pembuat & pengacak jadwal ronda (khusus Admin). Semua berjalan di draf; jadwal yang dilihat
 // warga baru berubah setelah "Terapkan sebagai Jadwal Aktif". Haknya dijaga lagi di database.
-import { html, ikon, tgl, tglHari, pukulWIB, HARI, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js?v=20261231-6';
-import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js?v=20261231-6';
-import { store, hariIni } from '../data/store.js?v=20261231-6';
-import { app, kerjakan } from '../lib/app.js?v=20261231-6';
-import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, pesertaRonda, mulaiTersedia, slotRonda, slotMulai } from '../lib/logic.js?v=20261231-6';
-import { MAKS_REGU, MIN_REGU, batasRegu, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js?v=20261231-6';
-import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js?v=20261231-6';
+import { html, ikon, tgl, tglHari, pukulWIB, HARI, uraiRumah, cocokWarga, labelAlamat, namaRumah } from '../lib/util.js?v=20261231-8';
+import { kepala, konfirmasi, toast, sibuk } from '../lib/ui.js?v=20261231-8';
+import { store, hariIni } from '../data/store.js?v=20261231-8';
+import { app, kerjakan } from '../lib/app.js?v=20261231-8';
+import { HURUF, JANGKAR_RONDA, daftarGrup, anggotaGrup, pesertaRonda, tanpaRumah as namaLepas, mulaiTersedia, slotRonda, slotMulai } from '../lib/logic.js?v=20261231-8';
+import { MAKS_REGU, MIN_REGU, batasRegu, isiRegu, acakRegu, reguDariTarget, aturJumlah, rapikan, tukar, pindah, jadikanKetua } from '../lib/acak.js?v=20261231-8';
+import { setelanPoster, pasangPoster, bacaLogo, rapiJabatan } from '../lib/poster.js?v=20261231-8';
 
 const KUNCI = 'kb7c_draf_ronda', v = { draf: null, pilih: null, cari: '', buka: false, tinggi: 0, gagalSimpan: false };
 const simpanDraf = () => { if (store.uji) return; try { localStorage.setItem(KUNCI, JSON.stringify(v.draf)); v.gagalSimpan = false; } catch { v.gagalSimpan = true; /* penyimpanan penuh atau diblokir: draf tetap ada selama halaman terbuka */ } };
@@ -93,7 +93,9 @@ function bagianPoster(d) {
     <div><button type="button" class="tombol tombol-garis" data-act="simpanPoster">${ikon('save')}Simpan tampilan poster saja</button><p class="bantuan">Logo, aturan, dan tanda tangan langsung berlaku di poster aktif tanpa mengubah regu.</p></div></div>`;
 }
 /** Anggota aktif yang belum terhubung ke Data Warga; mereka tidak bisa ikut jadwal baru. */
-const tanpaRumah = () => store.db.anggota.filter((a) => a.aktif && !a.warga);
+const tanpaRumah = () => namaLepas(store.db);
+/** Peserta yang Blok/No. Rumah-nya belum diisi; jadwal baru ditolak selama masih ada. */
+const tanpaAlamat = () => peserta().filter((w) => !w.no_rumah);
 
 let tunda; const segarkan = () => { clearTimeout(tunda); tunda = setTimeout(() => { const el = document.getElementById('pratinjau-draf'); if (el && v.draf) pasangPoster(el, model()); }, 250); };
 const keHariRonda = (t) => { const m = mulaiMin(); return t < m ? m : slotMulai(hariAktif(), t); };
@@ -103,10 +105,11 @@ export default {
   // Draf tersimpan di perangkat dan kembali setelah dimuat ulang, kecuali penyimpanannya gagal.
   belumSimpan: () => !!v.draf && v.gagalSimpan,
   render() {
-    const d = draf(), p = peserta(), lepas = tanpaRumah();
+    const d = draf(), p = peserta(), lepas = tanpaRumah(), polos = tanpaAlamat();
     return html`${kepala('Buat / Acak Jadwal Ronda', 'Mode draf. Jadwal yang dilihat warga tidak berubah sampai Anda menerapkannya.', html`<a href="#/ronda/jadwal" class="tombol tombol-garis">${ikon('arrow-left')}Kembali ke Ronda</a>`)}
       ${!store.db.ronda_siap && html`<div class="siaga mb-3"><b>Database belum diperbarui.</b> Draf bisa dicoba, tetapi belum bisa diterapkan sebelum <b>migrasi-jadwal-ronda.sql</b> dijalankan di SQL Editor Supabase.</div>`}
       ${lepas.length > 0 && html`<div class="siaga mb-3"><b>${lepas.length} anggota lama belum ada di Data Warga</b> dan akan keluar dari jadwal baru: ${lepas.map((a) => a.nama).join(', ')}. Tambahkan rumahnya di <a class="tautan" href="#/warga">Data Warga</a> lebih dulu supaya ikut diacak.</div>`}
+      ${polos.length > 0 && html`<div class="siaga mb-3" id="tanpa-alamat"><b>${polos.length} peserta belum punya Blok/No. Rumah:</b> ${polos.map((w) => w.nama).join(', ')}. Lengkapi dulu di <a class="tautan" href="#/warga">Data Warga</a>; jadwal belum bisa diterapkan.</div>`}
       <div class="tata-acak"><div class="grid gap-3 min-w-0">
         ${langkah(1, 'Peserta', '', bagianPeserta(p))}${p.length ? html`${langkah(2, 'Jumlah regu', '', bagianJumlah(d, p))}${langkah(3, 'Ketua dan anggota', '', bagianRegu(d, p))}` : ''}${langkah(4, 'Periode dan tampilan poster', '', bagianPoster(d))}
       </div><aside class="kartu"><h2 class="mb-3">Pratinjau poster draf</h2><div id="pratinjau-draf" class="bingkai-poster" style="height:${v.tinggi}px"></div></aside></div>
@@ -150,6 +153,7 @@ export default {
       const d = draf(), db = store.db, sisa = antrean().length, kosong = d.regu.findIndex((r) => !isiRegu(r).length), tanpaKetua = d.regu.flatMap((r, i) => r.ketua ? [] : [HURUF[i]]);
       if (sisa) throw new Error(`${sisa} peserta belum masuk regu. Tekan Acak Anggota, pindahkan manual, atau hapus centangnya.`);
       if (kosong >= 0) throw new Error(`Group ${HURUF[kosong]} belum punya anggota.`);
+      const polos = tanpaAlamat(); if (polos.length) throw new Error(`Blok/No. Rumah belum diisi: ${polos.map((w) => w.nama).join(', ')}. Lengkapi dulu di Data Warga.`);
       const absen = db.lintas.absensi_terakhir;
       if (absen && absen >= d.mulai) throw new Error(`Absensi ronda ${tgl(absen)} sudah diisi. Pilih tanggal mulai setelahnya.`);
       const pesan = [`${peserta().length} orang dalam ${d.jumlah} regu, mulai ${tglHari(d.mulai)}. Jadwal, poster, dan Group Ronda di Data Warga langsung berganti.`, tanpaKetua.length && `Group ${tanpaKetua.join(', ')} belum punya Ketua.`, tanpaRumah().length && `${tanpaRumah().length} anggota yang belum ada di Data Warga keluar dari jadwal.`].filter(Boolean).join(' ');

@@ -1,15 +1,15 @@
 // Backend lokal dengan aturan yang sama seperti RPC di supabase/schema.sql. Dipakai dua kali:
 // Mode Preview (tersimpan di localStorage) dan Mode Uji Coba (tersimpan di sessionStorage tab itu, lihat views/uji.js).
-import { hariIniWIB, namaBulan, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, tgl, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261231-6';
-import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, infoWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, HUNIAN, labelHunian, saldo, siapkan, TAGIHAN, JENIS_TAGIHAN, tanggalSaldoBersih, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, mulaiOtomatis, liburPada, malamTunda, malamNonaktif, jadwalIkut, batalkanLibur, akhirJadwal, slotMulai, namaHari, mundurTeks, batasTeks, jamTeks, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR, MAKS_ALASAN_BEBAS, porsiKas } from '../lib/logic.js?v=20261231-6';
-import { namaTema } from '../lib/tema.js?v=20261231-6';
-import { MAKS_SAPAAN, rapiSapaan } from '../lib/sapaan.js?v=20261231-6';
-import { ringkasPortal, isiTahun, tahunBerjalan } from '../lib/tahun.js?v=20261231-6';
-import { KERANGKA, rapiHp, hpAman } from '../lib/struktur.js?v=20261231-6';
-import { PENGELOLA_PBB, MAKS_PDF } from '../lib/pbb.js?v=20261231-6';
-import { MAKS_NOTA } from '../lib/nota.js?v=20261231-6';
-import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261231-6';
-import { akhirDari, salinDalam } from '../lib/lawas.js?v=20261231-6';
+import { hariIniWIB, namaBulan, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, tgl, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261231-8';
+import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, infoWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, HUNIAN, labelHunian, saldo, siapkan, TAGIHAN, JENIS_TAGIHAN, tanggalSaldoBersih, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, mulaiOtomatis, liburPada, malamTunda, malamNonaktif, jadwalIkut, batalkanLibur, akhirJadwal, slotMulai, namaHari, mundurTeks, batasTeks, jamTeks, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR, MAKS_ALASAN_BEBAS, porsiKas } from '../lib/logic.js?v=20261231-8';
+import { namaTema } from '../lib/tema.js?v=20261231-8';
+import { MAKS_SAPAAN, rapiSapaan } from '../lib/sapaan.js?v=20261231-8';
+import { ringkasPortal, isiTahun, tahunBerjalan } from '../lib/tahun.js?v=20261231-8';
+import { KERANGKA, rapiHp, hpAman } from '../lib/struktur.js?v=20261231-8';
+import { PENGELOLA_PBB, MAKS_PDF } from '../lib/pbb.js?v=20261231-8';
+import { MAKS_NOTA } from '../lib/nota.js?v=20261231-8';
+import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261231-8';
+import { akhirDari, salinDalam } from '../lib/lawas.js?v=20261231-8';
 
 const KUNCI = 'kb7c_demo_v5', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
@@ -23,13 +23,13 @@ export async function buat(uji) {
   let db = uji?.db || null;
   if (!uji) try { db = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* data rusak: buat ulang */ }
   const simpan = () => uji ? uji.simpan(db) : localStorage.setItem(KUNCI, JSON.stringify(db));
-  const seed = async () => { db = (await import('../demo/seed.js?v=20261231-6')).buatSeed(hariIni()); simpan(); };
+  const seed = async () => { db = (await import('../demo/seed.js?v=20261231-8')).buatSeed(hariIni()); simpan(); };
   if (!db?.settings) await seed(); lengkapiIpl(lengkapiRonda(db));
   // Padanan migrasi-ipl-rata-status-hunian.sql untuk salinan data yang dibuat sebelum migrasi itu.
   // Sekali saja (sakelarnya belum ada), supaya bulan yang dipilih manual tidak ditimpa saat halaman dimuat ulang.
   for (const w of db.warga) if (!w.status_hunian) w.status_hunian = 'milik_sendiri';
   if (db.settings.hapus_warga_rt === undefined) { for (const w of db.warga) if (w.status === 'Aktif') w.mulai_ipl = jepitMulai(w.tanggal_masuk >= '2027-02-01' ? hitungMulaiIpl(w.tanggal_masuk) : '', db); db.settings = { ...db.settings, hapus_warga_rt: true }; }
-  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, tema_warna: 'biru', sapaan_aktif: false, sapaan_teks: '', tanggal_saldo_awal: '2026-12-31', saldo_bersih_pada: '', ...db.settings }; if (!db.struktur) db.struktur = (await import('../demo/seed.js?v=20261231-6')).contohStruktur();
+  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, tema_warna: 'biru', sapaan_aktif: false, sapaan_teks: '', tanggal_saldo_awal: '2026-12-31', saldo_bersih_pada: '', ...db.settings }; if (!db.struktur) db.struktur = (await import('../demo/seed.js?v=20261231-8')).contohStruktur();
     // Padanan migrasi-ronda-info-struktur-tertaut.sql.
     for (const w of db.warga) if (w.alasan_bebas_ronda == null) w.alasan_bebas_ronda = ''; for (const x of db.struktur) if (!x.warga_id) x.warga_id = null; }; await isiStruktur();
 
@@ -37,7 +37,7 @@ export async function buat(uji) {
   const berkas = new Map(), nota = new Map(), notaHilang = new Set();
   const contohPbb = async () => {
     if (db.dokumen_pbb === null) return;
-    const { contohPdf, NAMA_CONTOH } = await import('../demo/contoh-pbb.js?v=20261231-6'), f = contohPdf(), file_path = '00000000-0000-4000-8000-000000000000.pdf'; berkas.set(file_path, f);
+    const { contohPdf, NAMA_CONTOH } = await import('../demo/contoh-pbb.js?v=20261231-8'), f = contohPdf(), file_path = '00000000-0000-4000-8000-000000000000.pdf'; berkas.set(file_path, f);
     db.dokumen_pbb = { file_path, file_name: NAMA_CONTOH, file_size: f.size, judul: '', catatan: 'Dokumen contoh. Semua nama dan nomornya fiktif.', updated_at: kini().toISOString(), updated_by: '' };
   }; await contohPbb();
 
@@ -125,6 +125,10 @@ export async function buat(uji) {
     tautkanRonda(db); let n = 0;
     for (const a of db.anggota) { if (a.aktif && !a.warga_id && a.warga) { a.warga_id = a.warga.id; n++; } delete a.warga; }
     if (n) catat('Tautkan', 'Ronda', `${n} anggota ronda ditautkan otomatis ke Data Warga berdasarkan nama`);
+    for (const a of db.anggota) {
+      const w = a.aktif && a.warga_id && db.warga.find((x) => x.id === a.warga_id); if (!w || pesertaRonda(w)) continue;
+      catat('Keluarkan', 'Ronda', `Anggota ronda ${a.nama} dikeluarkan dari Group ${a.grup}${a.is_ketua ? ' (Ketua)' : ''}: ${w.status === 'Aktif' ? 'Bebas Ronda' : `rumah ${w.status}`} di Data Warga`); Object.assign(a, { aktif: false, is_ketua: false });
+    }
   };
 
   // Padanan Pengaturan Ronda di server: privat.wajib_ronda_aktif, privat.bekukan_jadwal, dan absensi terakhir.
@@ -177,7 +181,16 @@ export async function buat(uji) {
   };
 
   const RPC = {
-    simpan_warga({ p }) { wajibIzin('warga'); if (!['master_admin', 'rt'].includes(sesi.peran)) p = { ...p, wajib_ronda: undefined, alasan_bebas_ronda: undefined, mulai_ipl: undefined }; const id = tulisWarga(p); simpanTautan(); return id; },
+    simpan_warga({ p }) { wajibIzin('warga'); if (!['master_admin', 'rt'].includes(sesi.peran)) p = { ...p, wajib_ronda: undefined, alasan_bebas_ronda: undefined, mulai_ipl: undefined }; 
+      // Padanan privat.pilih_grup_ronda: kunci pilih_grup hanya dikirim bila pilihannya diubah; kosong = keluarkan dari group.
+      const grup = teks(p.pilih_grup), pilih = p.pilih_grup != null && (grup || p.id) && ['master_admin', 'rt'].includes(sesi.peran) && izinAkun(akun()).includes('ronda_absen') && db.ronda.ronda_aktif;
+      const id = tulisWarga(p); simpanTautan(); const w = cari('warga', id), a = db.anggota.find((x) => x.warga_id === id);
+      if (pilih && pesertaRonda(w)) {
+        if (!grup) { if (a?.aktif) RPC.hapus_anggota({ p_id: a.id }); }
+        else if (!a?.aktif || a.grup !== grup) RPC.simpan_anggota({ p: { id: a?.aktif ? a.id : null, warga_id: id, nama: w.nama, grup, catatan: a?.catatan, is_ketua: false } });
+      }
+      return id;
+    },
     impor_warga({ p_baris }) { wajibIzin('warga'); if (!['master_admin', 'rt'].includes(sesi.peran)) p_baris = p_baris.map((b) => ({ ...b, wajib_ronda: undefined, alasan_bebas_ronda: undefined, mulai_ipl: undefined })); p_baris.forEach(tulisWarga); simpanTautan(); catat('Impor', 'Data Warga', `Impor Excel/CSV: ${p_baris.length} rumah disimpan`); return p_baris.length; },
     atur_hapus_warga_rt({ p_aktif }) {
       wajib('master_admin'); if (typeof p_aktif !== 'boolean') gagal('Pilih Aktif atau Nonaktif.'); const lama = db.settings.hapus_warga_rt; if (lama === p_aktif) return;
@@ -187,9 +200,10 @@ export async function buat(uji) {
       wajib('master_admin', 'rt'); if (sesi.peran === 'rt') { wajibIzin('warga'); if (db.settings.hapus_warga_rt !== true) gagal('Izin hapus warga untuk Pak RT sedang dinonaktifkan oleh Master Admin.'); }
       const w = cari('warga', p_id);
       if (db.ipl.some((i) => i.warga_id === p_id)) gagal(`Rumah ${sebutWarga(w)} punya riwayat pembayaran IPL. Ubah statusnya menjadi Kosong atau Pindah, jangan dihapus.`);
+      const anggota = db.anggota.find((a) => a.aktif && a.warga_id === p_id); if (anggota) Object.assign(anggota, { aktif: false, is_ketua: false });
       for (const a of [...db.anggota, ...db.struktur]) if (a.warga_id === p_id) a.warga_id = null;
       db.ipl_tidak_wajib = db.ipl_tidak_wajib.filter((t) => t.warga_id !== p_id);
-      buang('warga', p_id); catat('Hapus', 'Data Warga', `Rumah ${sebutWarga(w)} — ${w.nama} (${w.status})`);
+      buang('warga', p_id); catat('Hapus', 'Data Warga', `Rumah ${sebutWarga(w)} — ${w.nama} (${w.status})${anggota ? `, keluar dari Group ${anggota.grup}` : ''}`);
     },
     bayar_ipl({ p_warga_id, p_bulan, p_tanggal, p_metode = 'Tunai', p_catatan = '' }) {
       wajibIzin('keuangan_ipl'); cekBuku(p_tanggal); cekTanggal(p_tanggal); const w = cari('warga', p_warga_id), bulan = [...new Set(p_bulan)].sort();
@@ -311,6 +325,9 @@ export async function buat(uji) {
       if (pemilik?.aktif) gagal(`${sebutWarga(w)} sudah terdaftar di Group ${pemilik.grup}.`);
       // Pernah dikeluarkan: aktifkan lagi catatan lamanya supaya riwayat absensi menyambung.
       const id = p.id || pemilik?.id; if (pemilik && p.id) pemilik.warga_id = null;
+      const semula = id && cari('anggota', id, 'Anggota tidak ditemukan.');
+      if (!warga_id && !semula?.aktif) gagal('Pilih warga dari Data Warga. Bila belum ada, tambahkan dulu di menu Data Warga.');
+      if (semula?.warga_id && semula.warga_id !== warga_id) gagal(`${semula.nama} sudah terhubung ke Data Warga dan tautannya tidak bisa dilepas atau diganti. Keluarkan dari group bila tidak ikut ronda lagi.`);
       if (w && w.status !== 'Aktif' && !db.anggota.some((a) => a.id === id && a.aktif && a.warga_id === warga_id)) gagal(`${sebutWarga(w)} berstatus ${w.status}. Pilih warga aktif.`);
       if (w && w.status === 'Aktif' && !pesertaRonda(w) && !db.anggota.some((a) => a.id === id && a.aktif && a.warga_id === warga_id)) gagal(`${w.nama} ditandai Bebas Ronda. Ubah dulu di Data Warga.`);
       if (p.is_ketua) for (const a of db.anggota) if (a.grup === p.grup && a.id !== id) a.is_ketua = false;
@@ -346,6 +363,7 @@ export async function buat(uji) {
       const semua = regu.flatMap((r) => [r.ketua, ...r.anggota].filter(Boolean)); if (new Set(semua).size !== semua.length) gagal('Ada warga yang tercatat di dua regu.');
       for (const id of semua) { const w = cari('warga', id, 'Data warga tidak ditemukan.'); if (!pesertaRonda(w)) gagal(`${w.nama} tidak termasuk peserta ronda (rumah tidak aktif atau Bebas Ronda).`); }
       if (regu.some((r) => !r.ketua && !r.anggota.length)) gagal('Setiap regu minimal berisi satu orang.');
+      const polos = semua.map((id) => cari('warga', id)).filter((w) => !w.no_rumah).map((w) => w.nama).sort(); if (polos.length) gagal(`Blok/No. Rumah belum diisi: ${polos.join(', ')}. Lengkapi dulu di Data Warga supaya poster tidak memuat nama tanpa rumah.`);
       bekukanJadwal(mulai);
       for (const a of db.anggota) if (a.aktif) Object.assign(a, { aktif: false, is_ketua: false });
       regu.forEach((r, i) => [r.ketua, ...r.anggota].filter(Boolean).forEach((id, k) => {

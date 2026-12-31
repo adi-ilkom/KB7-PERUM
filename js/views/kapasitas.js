@@ -1,7 +1,7 @@
 // Kartu Kapasitas Server di Pengaturan. Hanya Master Admin; server memeriksa ulang di get_kapasitas_database_admin.
-import { html, ikon, waktuWIB } from '../lib/util.js?v=20261231-6';
-import { store, rpc, muatData, adalahAdmin } from '../data/store.js?v=20261231-6';
-import { app } from '../lib/app.js?v=20261231-6';
+import { html, ikon, waktuWIB } from '../lib/util.js?v=20261231-8';
+import { store, rpc, muatData, adalahAdmin } from '../data/store.js?v=20261231-8';
+import { app } from '../lib/app.js?v=20261231-8';
 
 const NAMA = { warga: 'Data Warga', ipl_pembayaran: 'Pembayaran IPL', rincian_ipl: 'Rincian Tarif IPL', transaksi: 'Transaksi Keuangan', kewajiban: 'Tagihan Rutin', tutup_buku: 'Tutup Buku', ronda_anggota: 'Anggota Ronda', ronda_jadwal: 'Jadwal Ronda', ronda_poster: 'Poster Jadwal Ronda', ronda_pengaturan: 'Pengaturan Ronda',
   ronda_absensi: 'Absensi Ronda', ronda_malam: 'Catatan Malam Ronda', ronda_setoran: 'Kompensasi Ronda', kegiatan: 'Kegiatan & Pengumuman', video: 'Dokumentasi Video', struktur_pengurus: 'Struktur Pengurus', dokumen_pbb: 'Dokumen PBB', catatan_pengurus: 'Catatan Pengurus', profiles: 'Akun Pengurus', audit_logs: 'Riwayat Perubahan', settings: 'Pengaturan' };

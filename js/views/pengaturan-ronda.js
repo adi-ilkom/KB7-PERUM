@@ -1,11 +1,11 @@
 // Pengaturan Ronda di menu Pengaturan: sakelar aktif/nonaktif (Master Admin), lalu pola hari dan jam (Master Admin dan RT).
 // Mengacak anggota tetap di halaman Ronda. Semua aturan di sini diperiksa lagi oleh server.
-import { html, ikon, tgl, tglHari, pukulWIB, HARI } from '../lib/util.js?v=20261231-6';
-import { konfirmasi } from '../lib/ui.js?v=20261231-6';
-import { store, hariIni, adalahAdmin, bolehAturRonda } from '../data/store.js?v=20261231-6';
-import { app, kerjakan } from '../lib/app.js?v=20261231-6';
-import { rondaAktif, jamTeks, jadwalAktif, malamBerikut, mulaiTersedia, slotMulai, kapanRonda, sebabLibur } from '../lib/logic.js?v=20261231-6';
-import { cariAkhir } from '../lib/lawas.js?v=20261231-6';
+import { html, ikon, tgl, tglHari, pukulWIB, HARI } from '../lib/util.js?v=20261231-8';
+import { konfirmasi } from '../lib/ui.js?v=20261231-8';
+import { store, hariIni, adalahAdmin, bolehAturRonda } from '../data/store.js?v=20261231-8';
+import { app, kerjakan } from '../lib/app.js?v=20261231-8';
+import { rondaAktif, jamTeks, jadwalAktif, malamBerikut, mulaiTersedia, slotMulai, kapanRonda, sebabLibur, tanpaRumah } from '../lib/logic.js?v=20261231-8';
+import { cariAkhir } from '../lib/lawas.js?v=20261231-8';
 
 const MAKS_KET = 150, SEMUA = [0, 1, 2, 3, 4, 5, 6], URUT = [1, 2, 3, 4, 5, 6, 0];
 const POLA = [['mingguan', 'Mingguan', 'Satu malam setiap minggu'], ['harian', 'Harian', 'Setiap malam, 7 hari'], ['custom', 'Custom', 'Pilih 2 sampai 6 malam']];
@@ -47,7 +47,7 @@ function bagianJam(d, kunci) {
 }
 function bagianPola(d, kunci) {
   const db = store.db, sah = hariSah(d), ganti = beda('pola', 'hari'), habis = !malamBerikut(db, hariIni()), perlu = sah && !kunci && (ganti || habis), mulai = perlu && mulaiPola(d);
-  const libur = cariAkhir(db.jadwal.flatMap((j) => j.libur), (l) => l.tanggal >= hariIni()), buang = perlu && db.jadwal.filter((j) => j.mulai >= mulai);
+  const libur = cariAkhir(db.jadwal.flatMap((j) => j.libur), (l) => l.tanggal >= hariIni()), buang = perlu && db.jadwal.filter((j) => j.mulai >= mulai), lepas = perlu ? tanpaRumah(db) : [];
   return html`<form class="atur-ronda" data-kirim="simpanPolaRonda" novalidate><h3>Pola Hari Ronda</h3><fieldset ${kunci && html`disabled`}>
     <div class="pil-kategori pil-pola" role="radiogroup" aria-label="Pola hari ronda">${POLA.map(([k, l, s]) => html`<label><input type="radio" id="pola-${k}" name="pola-ronda" value="${k}" data-ubah="rondaPola" ${d.pola === k && html`checked`}><span><b>${l}</b><small>${s}</small></span></label>`)}</div>
     <p class="judul-kolom mt-4">${d.pola === 'mingguan' ? 'Pilih 1 malam' : d.pola === 'harian' ? 'Semua malam aktif' : `Pilih 2 sampai 6 malam (${d.hari.length} dipilih)`}</p>
@@ -55,7 +55,7 @@ function bagianPola(d, kunci) {
     <p class="bantuan">Contoh: ronda malam Minggu dimulai pukul 00.00 saat tanggal sudah berganti ke hari Minggu.</p>
     ${!sah && html`<p class="galat" role="alert">Pola Custom harus 2 sampai 6 malam. Untuk 7 malam pilih Harian.</p>`}
     ${perlu ? html`<div class="kolom mt-4"><label for="pola-mulai">Tanggal Mulai Berlaku</label><input id="pola-mulai" type="date" class="isian" min="${mulaiMin(d.hari)}" value="${mulai}" data-ubah="rondaMulai"><p class="bantuan">${tglHari(mulai)}. Tanggal di luar hari ronda digeser ke hari ronda berikutnya.</p></div>
-      <div class="catatan mt-3">Putaran baru mulai dari Group A dengan ${jadwalAktif(db).jumlah_regu} grup dan anggota yang sama, ${kapanRonda(d.hari)}. Riwayat sebelum ${tgl(mulai)} tidak berubah.${buang.length > 0 && ` Jadwal yang direncanakan mulai ${buang.map((j) => tgl(j.mulai)).join(', ')} digantikan.`}${libur && ` Tanggalnya dihitung setelah malam yang ditiadakan pada ${tgl(libur.tanggal)} (${sebabLibur(libur)}).`}</div>` : !kunci && sah && html`<p class="bantuan">Pola ini sedang berlaku.</p>`}
+      <div class="catatan mt-3">Putaran baru mulai dari Group A dengan ${jadwalAktif(db).jumlah_regu} grup dan anggota yang sama, ${kapanRonda(d.hari)}. Riwayat sebelum ${tgl(mulai)} tidak berubah.${buang.length > 0 && ` Jadwal yang direncanakan mulai ${buang.map((j) => tgl(j.mulai)).join(', ')} digantikan.`}${libur && ` Tanggalnya dihitung setelah malam yang ditiadakan pada ${tgl(libur.tanggal)} (${sebabLibur(libur)}).`}</div>${lepas.length > 0 && html`<div class="siaga mt-3" id="pola-nama-lama"><b>Putaran baru masih membawa ${lepas.length} nama lama yang belum ada di Data Warga:</b> ${lepas.map((a) => a.nama).join(', ')}. Hubungkan dulu di <a class="tautan" href="#/ronda/anggota">Ronda, tab Anggota</a> supaya blok rumahnya tampil.</div>`}` : !kunci && sah && html`<p class="bantuan">Pola ini sedang berlaku.</p>`}
     <button type="submit" id="simpan-pola-ronda" class="tombol tombol-utama mt-3" ${(!siap() || !perlu) && html`disabled`}>${ikon('calendar-check')}${habis && !ganti ? 'Mulai Siklus Baru' : 'Terapkan Pola'}</button></fieldset></form>`;
 }
 export function kartuRonda() {

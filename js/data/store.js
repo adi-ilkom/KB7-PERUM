@@ -1,15 +1,15 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261231-6';
-import { siapkan, satukanSaldo, satukanRingkasan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, rondaAktif, LABEL_PERAN } from '../lib/logic.js?v=20261231-6';
-import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261231-6';
-import { PENGELOLA_PBB } from '../lib/pbb.js?v=20261231-6';
-import { TABEL_TAHUN } from '../lib/tahun.js?v=20261231-6';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261231-8';
+import { siapkan, satukanSaldo, satukanRingkasan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, rondaAktif, LABEL_PERAN } from '../lib/logic.js?v=20261231-8';
+import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261231-8';
+import { PENGELOLA_PBB } from '../lib/pbb.js?v=20261231-8';
+import { TABEL_TAHUN } from '../lib/tahun.js?v=20261231-8';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
 export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null, uji: false };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js?v=20261231-6')).buat() : await (await import('./demo.js?v=20261231-6')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261231-8')).buat() : await (await import('./demo.js?v=20261231-8')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 
@@ -107,6 +107,8 @@ export const bolehHapusWarga = () => adalahAdmin() || (berhak(store, 'hapusWarga
 export const hunianSiap = () => !!store.db?.warga.every((w) => w.status_hunian);
 /** Salah bila migrasi-ronda-info-struktur-tertaut.sql belum dijalankan: isian Alasan Bebas Ronda dan tautan Struktur Pengurus disembunyikan. */
 export const tautanSiap = () => !!store.db?.warga.every((w) => w.alasan_bebas_ronda != null);
+/** Salah bila migrasi-sinkron-warga-ronda.sql belum dijalankan: pilihan Grup Ronda di formulir Data Warga disembunyikan. */
+export const pilihGrupSiap = () => !store.backend.online || store.db?.settings.pilih_grup_ronda === true;
 export const bolehKeuangan = punya('keuangan');
 /** Salah bila migrasi-kompensasi-ronda.sql belum dijalankan: aturan lama tetap dipakai dan Kas Ronda masih mengikuti izin Keuangan & IPL. */
 export const kompensasiSiap = () => !!store.db?.kompensasi_siap;

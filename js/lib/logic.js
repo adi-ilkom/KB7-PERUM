@@ -1,6 +1,6 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tgl, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261231-6';
-import { akhirDari, cariAkhir } from './lawas.js?v=20261231-6';
+import { rp, tgl, hariIniWIB, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261231-8';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261231-8';
 
 /** Dua dana yang tidak pernah dijumlahkan. Catatan lama berkantong sampah/rukem ikut Kas Blok C (lihat danaDari). */
 export const KANTONG = {
@@ -436,13 +436,26 @@ export const catatanGrup = (db, grup) => db.anggota.filter((a) => a.grup === gru
 export const ikutRonda = (a) => !a.warga || pesertaRonda(a.warga);
 /** Anggota yang benar-benar dijadwalkan. */
 export const anggotaGrup = (db, grup) => catatanGrup(db, grup).filter(ikutRonda);
-/** Regu yang bertugas pada satu malam, menurut jadwal yang berlaku saat itu. */
+/** Pilihan grup beserta jumlah anggotanya, dan grup yang paling sedikit (tandanya hanya tampil bila tidak seri). */
+export function opsiGrup(db) {
+  const d = daftarGrup(db).map((g) => [g, anggotaGrup(db, g).length]), min = Math.min(...d.map(([, n]) => n)), rendah = d.filter(([, n]) => n === min).map(([g]) => g), sedikit = rendah[0];
+  return { sedikit, opsi: d.map(([g, n]) => [g, `Group ${g} (${n} orang${rendah.length === 1 && g === sedikit ? ', paling sedikit' : ''})`]) };
+}
+/** Anggota aktif yang rumahnya belum ada di Data Warga (nama lama). */
+export const tanpaRumah = (db) => db.anggota.filter((a) => a.aktif && !a.warga);
+/** Nama lama yang sama atau mirip dengan warga ini: { anggota, sama }. Yang sama tepat satu ditautkan server saat disimpan. */
+export function namaLama(db, w) {
+  const d = tanpaRumah(db), sama = d.filter((a) => samaOrang(w, a)); if (sama.length === 1) return { anggota: sama[0], sama: true };
+  const kata = (s) => rapiNama(s).split(' ').filter((k) => k.length > 2 && !uraiRumah(k)), punya = new Set(kata(w.nama)), mirip = sama[0] || d.find((a) => kata(a.nama).some((k) => punya.has(k)));
+  return mirip ? { anggota: mirip, sama: false } : null;
+}
+/** Regu yang bertugas pada satu malam, menurut jadwal yang berlaku saat itu. Sejak hari ini, yang sudah Bebas Ronda, Kosong, atau Pindah tidak ikut lagi. */
 export function anggotaPada(db, tanggal) {
   const jadwal = jadwalPada(db, tanggal), grup = grupPada(db, tanggal); if (!jadwal) return [];
   const { susunan } = jadwal;
   if (!susunan) return anggotaGrup(db, grup);
   const punya = new Map(db.anggota.map((a) => [a.id, a]));
-  return susunan.filter((s) => s.grup === grup && punya.has(s.id)).map((s) => ({ ...punya.get(s.id), grup, is_ketua: s.ketua, urutan: s.urutan })).sort(urutRegu);
+  return susunan.filter((s) => s.grup === grup && punya.has(s.id) && (tanggal < hariIniWIB() || ikutRonda(punya.get(s.id)))).map((s) => ({ ...punya.get(s.id), grup, is_ketua: s.ketua, urutan: s.urutan })).sort(urutRegu);
 }
 /** Petugas satu malam: absensi tersimpan + anggota regu bertugas yang belum diabsen. */
 export function petugasMalam(db, tanggal) {

@@ -1091,6 +1091,7 @@ img,video{height:auto;max-width:100%}
 .\!block{display:block!important}
 .block{display:block}
 .inline-block{display:inline-block}
+.inline{display:inline}
 .flex{display:flex}
 .table{display:table}
 .grid{display:grid}

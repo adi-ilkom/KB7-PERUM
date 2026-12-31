@@ -1,6 +1,6 @@
 // Mengunci guliran halaman di belakang laci Menu. overflow:hidden saja masih ditembus Safari iOS, jadi body dipaku di tempatnya
 // (position:fixed, gaya .gulir-terkunci di css/app.css) lalu dikembalikan ke posisi semula saat laci ditutup.
-import { pantauMedia } from './lawas.js?v=20261231-6';
+import { pantauMedia } from './lawas.js?v=20261231-8';
 const layarLebar = matchMedia('(min-width:1024px)'), akar = document.documentElement;
 let laci = null, posisi = 0;
 

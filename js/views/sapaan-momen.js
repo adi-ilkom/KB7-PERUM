@@ -1,8 +1,8 @@
 // Kartu Sapaan & Pengumuman Momen di Pengaturan. Hanya Master Admin; server memeriksa ulang di simpan_sapaan_momen.
-import { html } from '../lib/util.js?v=20261231-6';
-import { store, adalahAdmin } from '../data/store.js?v=20261231-6';
-import { app, kerjakan } from '../lib/app.js?v=20261231-6';
-import { MAKS_SAPAAN, rapiSapaan, kotakSapaan } from '../lib/sapaan.js?v=20261231-6';
+import { html } from '../lib/util.js?v=20261231-8';
+import { store, adalahAdmin } from '../data/store.js?v=20261231-8';
+import { app, kerjakan } from '../lib/app.js?v=20261231-8';
+import { MAKS_SAPAAN, rapiSapaan, kotakSapaan } from '../lib/sapaan.js?v=20261231-8';
 
 const siap = () => !store.backend.online || store.db.settings.sapaan_aktif !== undefined;
 /** Patokan tombol Simpan: nilai terakhir dari server. */

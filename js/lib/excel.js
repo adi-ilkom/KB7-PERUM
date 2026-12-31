@@ -1,8 +1,8 @@
 // Impor data warga dan backup .xlsx (SheetJS).
-import { muat } from './cdn.js?v=20261231-6';
-import { dua, waktuWIB, capWaktu, namaBulan, rangkumBulan, alamat, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261231-6';
-import { KANTONG, bukuBesar, ketIpl, rekapBulan, labelSaldoAwal, statusIpl, iplDari, labelHunian } from './logic.js?v=20261231-6';
-import { bytesBlob, teksBlob } from './lawas.js?v=20261231-6';
+import { muat } from './cdn.js?v=20261231-8';
+import { dua, waktuWIB, capWaktu, namaBulan, rangkumBulan, alamat, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261231-8';
+import { KANTONG, bukuBesar, ketIpl, rekapBulan, labelSaldoAwal, statusIpl, iplDari, labelHunian } from './logic.js?v=20261231-8';
+import { bytesBlob, teksBlob } from './lawas.js?v=20261231-8';
 
 const KOLOM = [['nama', 'Nama Kepala Keluarga', /^nama/], ['blok', 'Blok', /^blok$/], ['nomor', 'Nomor Rumah', /^((nomor|no\.?) ?rumah|nomor)$/], ['no_hp', 'No HP', /hp|telp|telepon|\bwa\b|whatsapp/], ['status', 'Status Hunian', /^status/],
   ['tanggal_masuk', 'Tanggal Masuk', /tanggal masuk|tgl masuk/]];
@@ -78,6 +78,6 @@ export async function backupExcel(db, hariIni) {
   lembar('Kegiatan', ['Tanggal', 'Judul', 'Lokasi', 'Keterangan', 'Estimasi', 'Realisasi'], db.kegiatan.map((k) => [k.tanggal, k.judul, k.lokasi, k.keterangan, k.estimasi, k.realisasi]));
   lembar('Video', ['Tanggal', 'Judul', 'Deskripsi', 'Link'], db.video.map((v) => [v.tanggal, v.judul, v.deskripsi, `https://youtu.be/${v.youtube_id}`]));
   lembar('Rincian IPL', ['Berlaku Mulai', 'Pos', 'Nominal', 'Jenis Iuran', 'Keterangan', 'Catatan'], db.rincian_ipl.flatMap((r) => r.pos.map((p) => [r.berlaku_mulai, p.nama, p.nominal, { kas: 'Operasional & Keamanan', sampah: 'Sampah', rukem: 'Rukem' }[p.kantong], p.keterangan, r.catatan])));
-  lembar('Pengaturan', ['Kunci', 'Nilai'], Object.entries(db.settings).filter(([k]) => !k.startsWith('ipl_') && !['monitor_kapasitas', 'anti_dobel', 'tema_warna', 'sapaan_aktif', 'sapaan_teks', 'hapus_warga_rt'].includes(k)).map(([k, v]) => [k, v]));
+  lembar('Pengaturan', ['Kunci', 'Nilai'], Object.entries(db.settings).filter(([k]) => !k.startsWith('ipl_') && !['monitor_kapasitas', 'anti_dobel', 'pilih_grup_ronda', 'tema_warna', 'sapaan_aktif', 'sapaan_teks', 'hapus_warga_rt'].includes(k)).map(([k, v]) => [k, v]));
   X.writeFile(wb, `Backup-Blok-C-${hariIni}.xlsx`); return wb;
 }
