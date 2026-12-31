@@ -1,15 +1,15 @@
 // Backend lokal dengan aturan yang sama seperti RPC di supabase/schema.sql. Dipakai dua kali:
 // Mode Preview (tersimpan di localStorage) dan Mode Uji Coba (tersimpan di sessionStorage tab itu, lihat views/uji.js).
-import { hariIniWIB, namaBulan, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, tgl, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261231-2';
-import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, infoWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, HUNIAN, labelHunian, saldo, siapkan, TAGIHAN, JENIS_TAGIHAN, tanggalSaldoBersih, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, mulaiOtomatis, galatMulai, liburPada, malamTunda, malamNonaktif, jadwalIkut, batalkanLibur, akhirJadwal, slotMulai, namaHari, mundurTeks, batasTeks, jamTeks, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR, porsiKas } from '../lib/logic.js?v=20261231-2';
-import { namaTema } from '../lib/tema.js?v=20261231-2';
-import { MAKS_SAPAAN, rapiSapaan } from '../lib/sapaan.js?v=20261231-2';
-import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261231-2';
-import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261231-2';
-import { PENGELOLA_PBB, MAKS_PDF } from '../lib/pbb.js?v=20261231-2';
-import { MAKS_NOTA } from '../lib/nota.js?v=20261231-2';
-import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261231-2';
-import { akhirDari, salinDalam } from '../lib/lawas.js?v=20261231-2';
+import { hariIniWIB, namaBulan, kini, pukulWIB, tambahHari, tambahBulan, bulanDari, akhirBulan, hariKe, rp, tgl, alamat, alamatNama, sebutWarga, kunciRumah, uraiRumah } from '../lib/util.js?v=20261231-3';
+import { HURUF, KANTONG, LABEL_PERAN, TITIP, DITERIMA, JANGKAR_RONDA, STATUS_RONDA, infoWarga, bulanTutup, malamRonda, grupPada, hitungMulaiIpl, HUNIAN, labelHunian, saldo, siapkan, TAGIHAN, JENIS_TAGIHAN, tanggalSaldoBersih, tautkanRonda, lengkapiRonda, lengkapiIpl, rincianPada, tarifIpl, jumlahTarif, porsiPos, totalPos, BATAS_IPL, IZIN, izinAkun, pesertaRonda, jadwalPada, daftarGrup, jepitMulai, mulaiOtomatis, galatMulai, liburPada, malamTunda, malamNonaktif, jadwalIkut, batalkanLibur, akhirJadwal, slotMulai, namaHari, mundurTeks, batasTeks, jamTeks, sebabLibur, ALASAN_LIBUR, MAKS_KET_LIBUR, porsiKas } from '../lib/logic.js?v=20261231-3';
+import { namaTema } from '../lib/tema.js?v=20261231-3';
+import { MAKS_SAPAAN, rapiSapaan } from '../lib/sapaan.js?v=20261231-3';
+import { ringkasPortal, isiTahun } from '../lib/tahun.js?v=20261231-3';
+import { KERANGKA, rapiHp } from '../lib/struktur.js?v=20261231-3';
+import { PENGELOLA_PBB, MAKS_PDF } from '../lib/pbb.js?v=20261231-3';
+import { MAKS_NOTA } from '../lib/nota.js?v=20261231-3';
+import { FOTO_BAWAAN, rapiTautanFoto } from '../lib/dokumentasi.js?v=20261231-3';
+import { akhirDari, salinDalam } from '../lib/lawas.js?v=20261231-3';
 
 const KUNCI = 'kb7c_demo_v5', KUNCI_SESI = 'kb7c_demo_sesi', SIMULASI = '2027-03-12';
 const gagal = (m) => { throw new Error(m); };
@@ -23,21 +23,23 @@ export async function buat(uji) {
   let db = uji?.db || null;
   if (!uji) try { db = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* data rusak: buat ulang */ }
   const simpan = () => uji ? uji.simpan(db) : localStorage.setItem(KUNCI, JSON.stringify(db));
-  const seed = async () => { db = (await import('../demo/seed.js?v=20261231-2')).buatSeed(hariIni()); simpan(); };
+  const seed = async () => { db = (await import('../demo/seed.js?v=20261231-3')).buatSeed(hariIni()); simpan(); };
   if (!db?.settings) await seed(); lengkapiIpl(lengkapiRonda(db));
   // Padanan migrasi-ipl-rata-status-hunian.sql untuk salinan data yang dibuat sebelum migrasi itu.
   // Sekali saja (sakelarnya belum ada), supaya bulan yang dipilih manual tidak ditimpa saat halaman dimuat ulang.
   for (const w of db.warga) if (!w.status_hunian) w.status_hunian = 'milik_sendiri';
   if (db.settings.hapus_warga_rt === undefined) { for (const w of db.warga) if (w.status === 'Aktif') w.mulai_ipl = jepitMulai(w.tanggal_masuk >= '2027-02-01' ? hitungMulaiIpl(w.tanggal_masuk) : '', db); db.settings = { ...db.settings, hapus_warga_rt: true }; }
-  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, tema_warna: 'biru', sapaan_aktif: false, sapaan_teks: '', tanggal_saldo_awal: '2026-12-31', saldo_bersih_pada: '', ...db.settings }; if (!db.struktur) db.struktur = (await import('../demo/seed.js?v=20261231-2')).contohStruktur(); }; await isiStruktur();
+  const isiStruktur = async () => { db.settings = { ...FOTO_BAWAAN, tema_warna: 'biru', sapaan_aktif: false, sapaan_teks: '', tanggal_saldo_awal: '2026-12-31', saldo_bersih_pada: '', ...db.settings }; if (!db.struktur) db.struktur = (await import('../demo/seed.js?v=20261231-3')).contohStruktur(); }; await isiStruktur();
 
   // Berkas PDF hanya di memori. Setelah halaman dimuat ulang berkasnya hilang, jadi dokumennya kembali ke contoh; null = sudah dihapus.
   const berkas = new Map(), nota = new Map(), notaHilang = new Set();
   const contohPbb = async () => {
     if (db.dokumen_pbb === null) return;
-    const { contohPdf, NAMA_CONTOH } = await import('../demo/contoh-pbb.js?v=20261231-2'), f = contohPdf(), file_path = '00000000-0000-4000-8000-000000000000.pdf'; berkas.set(file_path, f);
+    const { contohPdf, NAMA_CONTOH } = await import('../demo/contoh-pbb.js?v=20261231-3'), f = contohPdf(), file_path = '00000000-0000-4000-8000-000000000000.pdf'; berkas.set(file_path, f);
     db.dokumen_pbb = { file_path, file_name: NAMA_CONTOH, file_size: f.size, judul: '', catatan: 'Dokumen contoh. Semua nama dan nomornya fiktif.', updated_at: kini().toISOString(), updated_by: '' };
   }; await contohPbb();
+
+  if (!db.catatan_pengurus) db.catatan_pengurus = [];   // tidak pernah ikut lengkap(), sama seperti di server
 
   let sesi = uji?.sesi || null; if (!uji) try { sesi = JSON.parse(sessionStorage.getItem(KUNCI_SESI)); } catch { /* abaikan */ }
   const setSesi = (s) => { sesi = s; if (uji) return; s ? sessionStorage.setItem(KUNCI_SESI, JSON.stringify(s)) : sessionStorage.removeItem(KUNCI_SESI); };
@@ -70,6 +72,10 @@ export async function buat(uji) {
   const tglID = (t) => t.split('-').reverse().join('-');
   const cari = (t, id, m) => db[t].find((x) => x.id === id) || gagal(m || 'Data tidak ditemukan.');
   const buang = (t, id) => { db[t] = db[t].filter((x) => x.id !== id); };
+  /** Padanan privat.wajib_pengurus dan privat.catatan_milik. */
+  const BULAN_CATATAN = /^20\d{2}-(0[1-9]|1[0-2])$/;
+  const wajibPengurus = () => { if (!sesi || sesi.peran === 'warga' || akun().aktif === false) gagal('Sesi pengurus tidak valid. Silakan masuk kembali.'); };
+  const catatanMilik = (id) => { wajibPengurus(); const c = cari('catatan_pengurus', id, 'Catatan tidak ditemukan. Mungkin sudah dihapus.'); if (c.dibuat_oleh !== sesi.username && sesi.peran !== 'master_admin') gagal('Hanya pembuat catatan dan Master Admin yang bisa mengubah catatan ini.'); return c; };
   const batalkan = (x) => Object.assign(x, { dibatalkan_pada: kini().toISOString(), dibatalkan_oleh: oleh() });
   const cekNota = (path) => { if (path && !nota.has(path)) gagal('Foto nota belum sampai di penyimpanan. Coba simpan lagi.'); return path || null; };
   /** Padanan privat.tulis_warga: tidak pernah mengubah regu ronda. */
@@ -452,10 +458,25 @@ export async function buat(uji) {
       for (const [k, t] of [['nama_ketua_rt', 'rt'], ['nama_ketua_ronda', 'keamanan']]) { const x = db.poster?.[t]; if (x && s[k] !== lama[k] && ['', lama[k] || ''].includes(x.nama || '')) x.nama = s[k].slice(0, 80); }
       db.settings = s; if (d) catat('Ubah', 'Pengaturan', d);
     },
+    /** Padanan RPC Catatan Pengurus. Sengaja tanpa catat(): Riwayat Perubahan bisa dibaca warga. */
+    get_catatan_pengurus() { wajibPengurus(); return salinDalam([...db.catatan_pengurus].reverse().map(({ dibuat_oleh, ...c }) => ({ ...c, milik_saya: dibuat_oleh === sesi.username }))); },
+    simpan_catatan_pengurus({ p }) {
+      wajibPengurus(); const lama = p.id && catatanMilik(p.id), isi = { judul: teks(p.judul).replace(/\s+/g, ' '), isi: teks(p.isi), bulan: teks(p.bulan) };
+      if (!isi.judul || !isi.isi) gagal('Judul dan isi catatan wajib diisi.'); if (isi.judul.length > 100) gagal('Judul maksimal 100 huruf.'); if (isi.isi.length > 2000) gagal('Isi catatan maksimal 2.000 huruf.'); if (!BULAN_CATATAN.test(isi.bulan)) gagal('Bulan catatan tidak valid.');
+      if (!lama) { const id = idBaru(); db.catatan_pengurus.push({ id, ...isi, selesai: false, dibuat_oleh: sesi.username, pembuat_jabatan: oleh(), pembuat_nama: sesi.nama || '', dibuat_pada: kini().toISOString(), diubah_pada: null, diubah_nama: '', selesai_pada: null, selesai_nama: '' }); return id; }
+      if (Object.keys(isi).some((k) => isi[k] !== lama[k])) Object.assign(lama, isi, { diubah_pada: kini().toISOString(), diubah_nama: sesi.nama || oleh() }); return lama.id;
+    },
+    tandai_catatan_pengurus({ p_id, p_selesai }) { const c = catatanMilik(p_id); if (typeof p_selesai !== 'boolean') gagal('Status catatan tidak valid.'); if (c.selesai !== p_selesai) Object.assign(c, { selesai: p_selesai, selesai_pada: p_selesai ? kini().toISOString() : null, selesai_nama: p_selesai ? sesi.nama || oleh() : '' }); },
+    hapus_catatan_pengurus({ p_id }) { wajib('master_admin'); cari('catatan_pengurus', p_id, 'Catatan tidak ditemukan. Mungkin sudah dihapus.'); buang('catatan_pengurus', p_id); },
+    hapus_catatan_pengurus_bulan({ p_bulan, p_jumlah }) {
+      wajib('master_admin'); if (!BULAN_CATATAN.test(p_bulan || '')) gagal('Bulan catatan tidak valid.'); const n = db.catatan_pengurus.filter((c) => c.bulan === p_bulan).length;
+      if (!n) gagal('Tidak ada catatan di bulan ini.'); if (n !== p_jumlah) gagal('Jumlah catatan bulan ini sudah berubah, jadi tidak ada yang dihapus. Periksa daftarnya, lalu coba lagi.');
+      db.catatan_pengurus = db.catatan_pengurus.filter((c) => c.bulan !== p_bulan); return n;
+    },
     /** Angka simulasi: jumlah barisnya sungguhan, ukurannya perkiraan. Padanan public.get_kapasitas_database_admin. */
     get_kapasitas_database_admin() {
       wajib('master_admin'); const MB = 1048576, meter = (terpakai, batas) => ({ terpakai, batas, sisa: Math.max(0, batas - terpakai), persen: Math.round(terpakai / batas * 1e4) / 100 });
-      const isi = { warga: db.warga, ipl_pembayaran: db.ipl, rincian_ipl: db.rincian_ipl, transaksi: db.transaksi, kewajiban: db.kewajiban, tutup_buku: db.tutup_buku, ronda_anggota: db.anggota, ronda_jadwal: db.jadwal, ronda_absensi: db.absensi, ronda_malam: db.ronda_malam, ronda_setoran: db.setoran, ronda_pengaturan: [db.ronda], kegiatan: db.kegiatan, video: db.video, struktur_pengurus: db.struktur, dokumen_pbb: db.dokumen_pbb ? [db.dokumen_pbb] : [], profiles: db.staff, audit_logs: db.audit, settings: Object.keys(db.settings) };
+      const isi = { warga: db.warga, ipl_pembayaran: db.ipl, rincian_ipl: db.rincian_ipl, transaksi: db.transaksi, kewajiban: db.kewajiban, tutup_buku: db.tutup_buku, ronda_anggota: db.anggota, ronda_jadwal: db.jadwal, ronda_absensi: db.absensi, ronda_malam: db.ronda_malam, ronda_setoran: db.setoran, ronda_pengaturan: [db.ronda], kegiatan: db.kegiatan, video: db.video, struktur_pengurus: db.struktur, dokumen_pbb: db.dokumen_pbb ? [db.dokumen_pbb] : [], catatan_pengurus: db.catatan_pengurus, profiles: db.staff, audit_logs: db.audit, settings: Object.keys(db.settings) };
       const tabel = Object.entries(isi).map(([nama, d]) => ({ tabel: nama, baris: d.length, ukuran: (4 + Math.ceil(d.length * 420 / 8192)) * 8192 })).sort((a, b) => b.ukuran - a.ukuran || (a.tabel < b.tabel ? -1 : 1)), portal = tabel.reduce((a, t) => a + t.ukuran, 0), sistem = Math.round(27.4 * MB);
       return { database: { ...meter(portal + sistem, 500 * MB), portal, sistem }, storage: { ...meter(Math.round(3.2 * MB), 1024 * MB), jumlah_file: 14, terbaca: true }, tabel, waktu: kini().toISOString() };
     },
@@ -473,10 +494,10 @@ export async function buat(uji) {
     },
     /** Padanan public.ekspor_backup_penuh. Ditandai bukan data asli, jadi ditolak alat/pulihkan-dari-json.py. */
     ekspor_backup_penuh() {
-      wajib('master_admin'); const { ipl, anggota, absensi, setoran, jadwal, struktur, poster, settings, staff, audit, warga, rincian_ipl, transaksi, kewajiban, tutup_buku, ronda_malam, ronda, kegiatan, video, dokumen_pbb } = db;
+      wajib('master_admin'); const { ipl, anggota, absensi, setoran, jadwal, struktur, poster, settings, staff, audit, warga, rincian_ipl, transaksi, kewajiban, tutup_buku, ronda_malam, ronda, kegiatan, video, dokumen_pbb, catatan_pengurus } = db;
       const tabel = { warga, ipl_pembayaran: ipl, rincian_ipl, transaksi, kewajiban, tutup_buku, ronda_anggota: anggota, ronda_jadwal: jadwal, ronda_absensi: absensi, ronda_malam, ronda_setoran: setoran, ronda_poster: poster ? [{ id: true, isi: poster }] : [], ronda_pengaturan: [{ id: 1, ...ronda }],
-        struktur_pengurus: struktur, dokumen_pbb: dokumen_pbb ? [{ id: true, ...dokumen_pbb }] : [], kegiatan, video, settings: Object.entries(settings).map(([kunci, nilai]) => ({ kunci, nilai })), audit_logs: audit };
-      return salinDalam({ format: 'blokc-backup-penuh', versi: 2, skema: '2026-12-30', sumber: uji ? 'uji-coba' : 'preview', diekspor_pada: kini().toISOString(), daftar_tabel: Object.keys(tabel), tabel,
+        struktur_pengurus: struktur, dokumen_pbb: dokumen_pbb ? [{ id: true, ...dokumen_pbb }] : [], kegiatan, video, catatan_pengurus, settings: Object.entries(settings).map(([kunci, nilai]) => ({ kunci, nilai })), audit_logs: audit };
+      return salinDalam({ format: 'blokc-backup-penuh', versi: 2, skema: '2026-12-31', sumber: uji ? 'uji-coba' : 'preview', diekspor_pada: kini().toISOString(), daftar_tabel: Object.keys(tabel), tabel,
         akun_pengurus: staff.map((a) => ({ username: a.username, nama: a.nama, peran: a.peran, izin: a.permissions ?? null })),
         sequence: { kuitansi_seq: { nilai: Math.max(1, db.noKuitansi), terpakai: db.noKuitansi > 0 }, audit_logs_id_seq: { nilai: akhirDari(audit)?.id || 1, terpakai: audit.length > 0 } } });
     },
@@ -512,7 +533,7 @@ export async function buat(uji) {
   async function lengkap() {
       if (!sesi || akun().aktif === false) return { ok: false };
       const d = salinDalam(db), izin = sesi.peran === 'warga' ? [] : izinAkun(akun());
-      delete d.pin; delete d.audit; delete d.dokumen_pbb;
+      delete d.pin; delete d.audit; delete d.dokumen_pbb; delete d.catatan_pengurus;
       if (!izin.some((k) => k === 'warga' || k === 'keuangan_ipl')) d.warga.forEach((w) => delete w.no_hp);
       d.staff = sesi.peran === 'master_admin' ? d.staff.map(({ password, ...s }) => s) : [];
       return { ...d, ok: true, peran: sesi.peran, nama: sesi.nama, jabatan: oleh(), izin, pin_bawaan: sesi.peran === 'master_admin' && db.pin === '123456' };
@@ -549,6 +570,6 @@ export async function buat(uji) {
     async keluar() { setSesi(null); },
     /** Mode Uji Coba: ganti sudut pandang tanpa login ulang. */
     sudut(s) { sesi = s; },
-    async reset() { await seed(); lengkapiRonda(db); await isiStruktur(); await contohPbb(); },
+    async reset() { await seed(); db.catatan_pengurus = []; lengkapiRonda(db); await isiStruktur(); await contohPbb(); },
   };
 }

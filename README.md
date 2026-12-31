@@ -101,7 +101,7 @@ Dipakai bila akun GitHub atau proyek Supabase hilang, atau saat pindah ke proyek
 **Siapkan dari sekarang.** Simpan di tempat pribadi (mis. Google Drive), di luar folder ini:
 
 - **Salinan seluruh folder proyek**, terutama `supabase/`. Folder itu sengaja diabaikan `.gitignore` karena memuat nama warga, jadi **tidak ada di GitHub** dan tidak bisa diunduh dari sana.
-- **Backup Penuh (JSON)** dari **Pengaturan > Backup Data** (khusus Admin), minimal sebulan sekali. Isinya 17 tabel data beserta ID, nomor kuitansi terakhir, dan daftar akun pengurus (username, nama, tipe, izin), tanpa PIN dan password. Backup Excel hanya untuk dibaca, tidak bisa dipulihkan.
+- **Backup Penuh (JSON)** dari **Pengaturan > Backup Data** (khusus Admin), minimal sebulan sekali. Isinya 20 tabel data beserta ID, nomor kuitansi terakhir, dan daftar akun pengurus (username, nama, tipe, izin), tanpa PIN dan password. Backup Excel hanya untuk dibaca, tidak bisa dipulihkan.
 
 **Urutan pemulihan:**
 
@@ -162,6 +162,7 @@ SQL hasil restore menolak berjalan di database yang sudah punya catatan lain, su
 
 - **Akun pengurus** dibuat di **Pengaturan > Akun Pengurus**. Klik sebuah akun untuk memeriksa wewenangnya atau mengubah izinnya. Jabatan hanya nama: akun tambahan berjabatan "RT" tetap tidak bisa mengubah tarif IPL.
 - **Struktur Pengurus** (Menu) terlihat oleh semua yang sudah masuk; hanya Admin yang bisa mengubah dan mengurutkannya. Datanya terpisah dari penanda tangan PDF di Pengaturan. Perlu `supabase/migrasi-struktur-pengurus.sql`.
+- **Catatan Pengurus** (Menu) hanya muncul untuk akun pengurus. Semua pengurus bisa membaca dan menambah; mengubah isi dan status hanya pembuatnya atau Admin; menghapus hanya Admin. Tidak memengaruhi angka apa pun dan sengaja tidak dicatat di Riwayat Perubahan, karena riwayat bisa dibaca warga. Perlu `supabase/migrasi-catatan-pengurus.sql`.
 - **Dokumentasi** (Menu) berisi video YouTube (hanya gambar sampul, dibuka di YouTube) dan satu tautan foto, bawaannya channel Telegram. Yang bisa mengubahnya sama dengan pengelola Kegiatan. Tidak ada berkas yang diunggah ke Supabase. Perlu `supabase/migrasi-dokumentasi.sql`.
 - **Jadwal ronda** dibuat Admin lewat **Ronda > Buat / Acak Jadwal Baru**. Semua berjalan di draf sampai ditekan "Terapkan sebagai Jadwal Aktif". Peserta diambil dari Data Warga: rumah Aktif yang tidak ditandai Bebas Ronda. Malam ronda sebelum tanggal mulai tetap memakai susunan lama.
 - **Poster Jadwal** selalu mengikuti jadwal aktif dan bisa diunduh sebagai PNG atau PDF oleh semua peran.

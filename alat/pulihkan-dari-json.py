@@ -16,15 +16,17 @@ HASIL = Path(__file__).resolve().parent.parent / 'supabase'
 FORMAT, VERSI = 'blokc-backup-penuh', (1, 2)   # versi 1: akun masih di tabel.profiles
 # Tabel baru wajib ditambahkan di TABEL, HAPUS, dan ISI. Backup yang memuat tabel di luar daftar ini ditolak, supaya tidak ada yang hilang diam-diam.
 TABEL = ['settings', 'warga', 'rincian_ipl', 'ipl_pembayaran', 'kewajiban', 'tutup_buku', 'ronda_anggota', 'ronda_jadwal',
-         'ronda_absensi', 'transaksi', 'ronda_malam', 'ronda_setoran', 'ronda_poster', 'ronda_pengaturan', 'struktur_pengurus', 'dokumen_pbb', 'kegiatan', 'video', 'audit_logs']
+         'ronda_absensi', 'transaksi', 'ronda_malam', 'ronda_setoran', 'ronda_poster', 'ronda_pengaturan', 'struktur_pengurus', 'dokumen_pbb', 'kegiatan', 'video',
+         'catatan_pengurus', 'audit_logs']
 # Tabel yang belum ada saat backup lama dibuat: dianggap kosong, atau diisi nilai bawaan. Berkas PDF Data PBB tidak ikut di JSON, jadi perlu diunggah ulang.
-TABEL_SUSULAN = {'dokumen_pbb': [], 'ronda_pengaturan': [{'id': 1}]}
+TABEL_SUSULAN = {'dokumen_pbb': [], 'catatan_pengurus': [], 'ronda_pengaturan': [{'id': 1}]}
 # SQL Editor Supabase membatasi ukuran satu kali Run (sekitar 1 MB, termasuk tanda kutip yang digandakan browser).
 MAKS_BAGIAN, POTONG = 550_000, 40_000
 
 # Tabel yang merujuk dihapus lebih dulu.
 HAPUS = '''
   delete from public.audit_logs;
+  delete from public.catatan_pengurus;
   delete from public.video;
   delete from public.kegiatan;
   delete from public.dokumen_pbb;
@@ -65,6 +67,7 @@ ISI = {
     'dokumen_pbb': "insert into public.dokumen_pbb (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.dokumen_pbb, d #> '{tabel,dokumen_pbb}');",
     'kegiatan': "insert into public.kegiatan (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.kegiatan, d #> '{tabel,kegiatan}');",
     'video': "insert into public.video (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.video, d #> '{tabel,video}');",
+    'catatan_pengurus': "insert into public.catatan_pengurus (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.catatan_pengurus, d #> '{tabel,catatan_pengurus}');",
     'audit_logs': "insert into public.audit_logs (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.audit_logs, d #> '{tabel,audit_logs}');",
 }
 

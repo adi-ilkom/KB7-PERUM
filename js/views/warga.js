@@ -1,10 +1,10 @@
-import { html, ikon, namaBulan, tambahBulan, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261231-2';
-import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk, adalahKontrak, capKontrak } from '../lib/ui.js?v=20261231-2';
-import { store, hariIni, bolehWarga, bolehStatusRonda, bolehMulaiIpl, bolehHapusWarga, hunianSiap } from '../data/store.js?v=20261231-2';
-import { app, kerjakan } from '../lib/app.js?v=20261231-2';
-import { daftarGrup, pesertaRonda, jepitMulai, awalMulai, lunasPertama, mulaiOtomatis, galatMulai, HUNIAN } from '../lib/logic.js?v=20261231-2';
-import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261231-2';
-import { pasangKontak } from '../lib/kontak.js?v=20261231-2';
+import { html, ikon, namaBulan, tambahBulan, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261231-3';
+import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk, adalahKontrak, capKontrak } from '../lib/ui.js?v=20261231-3';
+import { store, hariIni, bolehWarga, bolehStatusRonda, bolehMulaiIpl, bolehHapusWarga, hunianSiap } from '../data/store.js?v=20261231-3';
+import { app, kerjakan } from '../lib/app.js?v=20261231-3';
+import { daftarGrup, pesertaRonda, jepitMulai, awalMulai, lunasPertama, mulaiOtomatis, galatMulai, HUNIAN } from '../lib/logic.js?v=20261231-3';
+import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261231-3';
+import { pasangKontak } from '../lib/kontak.js?v=20261231-3';
 
 const v = { cari: '', status: '', grup: '' }, CAP = { Aktif: 'cap-hijau', Kosong: '', Pindah: 'cap-emas' };
 // Patokan tetap: rumah Blok C1–C7 pada denah Peta (peta/peta-3d.html), tanpa nomor berakhiran A dan tanpa Blok B5.

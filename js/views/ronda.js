@@ -1,17 +1,17 @@
-import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, HARI, alamat, labelAlamat, namaRumah, salin, BULAN_PENDEK, cocokWarga } from '../lib/util.js?v=20261231-2';
-import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261231-2';
-import { store, hariIni, muatData, muatTahun, tahunSiap, adalahAdmin, bolehKasRonda, bolehAbsensi, bolehAnggota, bolehAturRonda, bolehArsipRonda, absensiBuka, kompensasiSiap } from '../data/store.js?v=20261231-2';
-import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261231-2';
-import { HURUF, STATUS_RONDA, infoWarga, malamRonda, rekapMalam, TITIP, DITERIMA, daftarGrup, jadwalAktif, jadwalPada, akhirJadwal, halamanJadwal, malamJadwal, malamTerdekat, malamNonaktif, rondaAktif, hariPada, kapanRonda, jamTeks, batasTeks, malamHari, grupPada, liburPada, malamBerikut, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, terkunci, statusKas, aturanKompensasi, memakaiBagi } from '../lib/logic.js?v=20261231-2';
-import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261231-2';
-import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261231-2';
-import { tahap, malamSorot, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261231-2';
-import { posterAktif, aturanPoster, tanpaKompensasi, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261231-2';
-import { aksiSusulan, bisaSusulan, bisaBatalSusulan, bolehSusulan, tombolSusulan } from './susulan.js?v=20261231-2';
-import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261231-2';
-import { aksiTunda, tombolTunda, barisLibur, kabarLibur } from './tunda-ronda.js?v=20261231-2';
-import acak from './acak-ronda.js?v=20261231-2';
-import { iCariAkhir, akhirDari } from '../lib/lawas.js?v=20261231-2';
+import { html, ikon, rp, tgl, tglHari, tglPendek, tambahHari, HARI, alamat, labelAlamat, namaRumah, salin, BULAN_PENDEK, cocokWarga } from '../lib/util.js?v=20261231-3';
+import { kepala, subTab, kosong, pilih, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261231-3';
+import { store, hariIni, muatData, muatTahun, tahunSiap, adalahAdmin, bolehKasRonda, bolehAbsensi, bolehAnggota, bolehAturRonda, bolehArsipRonda, absensiBuka, kompensasiSiap } from '../data/store.js?v=20261231-3';
+import { app, kerjakan, daftarTahun, perluTahun, tahunAda } from '../lib/app.js?v=20261231-3';
+import { HURUF, STATUS_RONDA, infoWarga, malamRonda, rekapMalam, TITIP, DITERIMA, daftarGrup, jadwalAktif, jadwalPada, akhirJadwal, halamanJadwal, malamJadwal, malamTerdekat, malamNonaktif, rondaAktif, hariPada, kapanRonda, jamTeks, batasTeks, malamHari, grupPada, liburPada, malamBerikut, anggotaGrup, anggotaPada, catatanGrup, ikutRonda, pesertaRonda, petugasMalam, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, terkunci, statusKas, aturanKompensasi, memakaiBagi } from '../lib/logic.js?v=20261231-3';
+import { pdfAbsensi, pdfRekapRonda } from '../lib/pdf.js?v=20261231-3';
+import { pencatat, teksWA } from '../lib/laporan-ronda.js?v=20261231-3';
+import { tahap, malamSorot, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261231-3';
+import { posterAktif, aturanPoster, tanpaKompensasi, pasangPoster, unduhPng, unduhPdf } from '../lib/poster.js?v=20261231-3';
+import { aksiSusulan, bisaSusulan, bisaBatalSusulan, bolehSusulan, tombolSusulan } from './susulan.js?v=20261231-3';
+import { kotakSetoran, terimaSetoran } from './beranda.js?v=20261231-3';
+import { aksiTunda, tombolTunda, barisLibur, kabarLibur } from './tunda-ronda.js?v=20261231-3';
+import acak from './acak-ronda.js?v=20261231-3';
+import { iCariAkhir, akhirDari } from '../lib/lawas.js?v=20261231-3';
 
 const v = { tinggi: 0, malam: null, tahun: null, tahunUang: null, draf: {}, umum: {}, nama: '', hari: '', geser: 0, periode: '', lipat: '', cariRekap: '' };
 /** Pengurus berizin bisa mengisi kapan saja; warga hanya selama jendela absensi hari itu. */

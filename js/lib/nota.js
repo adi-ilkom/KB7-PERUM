@@ -1,8 +1,8 @@
 // Foto nota pengeluaran: dikecilkan di HP sebelum dikirim, dan ditampilkan di dalam dialog.
-import { html, ikon } from './util.js?v=20261231-2';
-import { dialog, gambarIkon } from './ui.js?v=20261231-2';
-import { namaAcak } from './pbb.js?v=20261231-2';
-import { store } from '../data/store.js?v=20261231-2';
+import { html, ikon } from './util.js?v=20261231-3';
+import { dialog, gambarIkon } from './ui.js?v=20261231-3';
+import { namaAcak } from './pbb.js?v=20261231-3';
+import { store } from '../data/store.js?v=20261231-3';
 
 /** Sama dengan batas bucket nota-kas di supabase/schema.sql. */
 export const MAKS_NOTA = 1048576;
