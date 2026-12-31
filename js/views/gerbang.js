@@ -1,12 +1,12 @@
-import { html, ikon } from '../lib/util.js?v=20261231-4';
-import { ONLINE, store, muatData } from '../data/store.js?v=20261231-4';
-import { gambarIkon } from '../lib/ui.js?v=20261231-4';
-import { waktuMasuk } from '../lib/jam.js?v=20261231-4';
-import { tombolTema } from '../lib/tema.js?v=20261231-4';
-import { sapaanMasuk } from '../lib/sapaan.js?v=20261231-4';
-import { kredit, tautanTentang } from '../lib/kredit.js?v=20261231-4';
-import { tautanPasang } from '../lib/pwa.js?v=20261231-4';
-import { app } from '../lib/app.js?v=20261231-4';
+import { html, ikon } from '../lib/util.js?v=20261231-6';
+import { ONLINE, store, muatData } from '../data/store.js?v=20261231-6';
+import { gambarIkon } from '../lib/ui.js?v=20261231-6';
+import { waktuMasuk } from '../lib/jam.js?v=20261231-6';
+import { tombolTema } from '../lib/tema.js?v=20261231-6';
+import { sapaanMasuk } from '../lib/sapaan.js?v=20261231-6';
+import { kredit, tautanTentang } from '../lib/kredit.js?v=20261231-6';
+import { tautanPasang } from '../lib/pwa.js?v=20261231-6';
+import { app } from '../lib/app.js?v=20261231-6';
 let cara = 'warga', galat = '', username = '';
 async function masuk(kerja) {
   galat = '';

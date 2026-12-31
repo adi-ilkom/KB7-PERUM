@@ -1,10 +1,11 @@
-import { html, ikon, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261231-4';
-import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk, adalahKontrak, capKontrak } from '../lib/ui.js?v=20261231-4';
-import { store, hariIni, bolehWarga, bolehStatusRonda, bolehHapusWarga, hunianSiap, kuningSiap } from '../data/store.js?v=20261231-4';
-import { app, kerjakan, bulanKini } from '../lib/app.js?v=20261231-4';
-import { daftarGrup, pesertaRonda, wajibIpl, HUNIAN } from '../lib/logic.js?v=20261231-4';
-import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261231-4';
-import { pasangKontak } from '../lib/kontak.js?v=20261231-4';
+import { html, ikon, tglHari, tglPendek, linkWA, alamat, labelAlamat, sebutWarga, uraiRumah, rapiBlok, rapiNomor, cocokWarga } from '../lib/util.js?v=20261231-6';
+import { kepala, kosong, pilih, cariKotak, formulir, konfirmasi, dialog, sibuk, adalahKontrak, capKontrak } from '../lib/ui.js?v=20261231-6';
+import { store, hariIni, bolehWarga, bolehStatusRonda, bolehHapusWarga, hunianSiap, kuningSiap, tautanSiap } from '../data/store.js?v=20261231-6';
+import { app, kerjakan, bulanKini } from '../lib/app.js?v=20261231-6';
+import { daftarGrup, pesertaRonda, wajibIpl, HUNIAN, ALASAN_BEBAS, MAKS_ALASAN_BEBAS, rondaAktif, malamJadwal, anggotaPada, jamTeks } from '../lib/logic.js?v=20261231-6';
+import { unduhTemplate, bacaImpor } from '../lib/excel.js?v=20261231-6';
+import { pasangKontak } from '../lib/kontak.js?v=20261231-6';
+import { rondaTerdekat, tahap, TANDA_TAHAP } from '../lib/waktu-ronda.js?v=20261231-6';
 
 const v = { cari: '', status: '', grup: '' }, CAP = { Aktif: 'cap-hijau', Kosong: '', Pindah: 'cap-emas' };
 // Patokan tetap: rumah Blok C1–C7 pada denah Peta (peta/peta-3d.html), tanpa nomor berakhiran A dan tanpa Blok B5.
@@ -16,7 +17,26 @@ function hitungRumah(warga) {
   return { aktif, kosong: TOTAL_RUMAH - aktif };
 }
 const ringkasan = ({ aktif, kosong }) => html`<span class="ringkas-rumah"><span>Total Blok C <b>${TOTAL_RUMAH}</b></span><span class="rumah-aktif">Aktif <b>${aktif}</b></span><span class="rumah-sisa">Kosong <b>${kosong}</b></span></span>`;
-const regu = (w) => w.grup_ronda ? html`<span class="cap cap-navy">${ikon('shield', 'w-3.5 h-3.5')}Group ${w.grup_ronda}</span>` : pesertaRonda(w) ? html`<span class="cap">Belum masuk regu</span>` : w.status === 'Aktif' && html`<span class="cap cap-emas">Bebas Ronda</span>`;
+const regu = (w) => w.grup_ronda ? html`<button type="button" class="cap cap-navy cap-ketuk" data-act="infoRonda" data-id="${w.id}" aria-haspopup="dialog" aria-label="Group ${w.grup_ronda}, info ronda ${w.nama}">${ikon('shield', 'w-3.5 h-3.5')}Group ${w.grup_ronda}</button>`
+  : pesertaRonda(w) ? html`<span class="cap">Belum masuk regu</span>` : w.status === 'Aktif' && html`<button type="button" class="cap cap-emas cap-ketuk" data-act="infoRonda" data-id="${w.id}" aria-haspopup="dialog" aria-label="Bebas Ronda, info ronda ${w.nama}">Bebas Ronda${ikon('info', 'w-3.5 h-3.5')}</button>`;
+
+/**
+ * Giliran terdekat satu warga, dihitung ulang tiap pop-up dibuka dari jadwal yang sedang berlaku. Dicari per orang, bukan per huruf grup:
+ * selama jadwal lama belum habis, seseorang bisa masih bertugas di grup lamanya. Hasil { tanggal, grup }, atau { pesan } bila tidak ada.
+ */
+function giliran(w) {
+  const db = store.db; if (!rondaAktif(db)) return { pesan: 'Ronda sedang nonaktif.' };
+  const awal = rondaTerdekat(); if (!awal) return { pesan: 'Jadwal belum diatur.' };
+  for (const j of db.jadwal) { const m = malamJadwal(db, j).find((x) => x.grup && x.tanggal >= awal.tanggal && anggotaPada(db, x.tanggal).some((a) => a.warga?.id === w.id)); if (m) return m; }
+  return { pesan: 'Giliran putaran ini sudah selesai. Jadwal berikutnya belum diatur.' };
+}
+function infoRonda(w) {
+  const baris = (l, isi) => html`<div><dt>${l}</dt><dd>${isi}</dd></div>`, grup = w.grup_ronda, m = grup && giliran(w), t = m?.tanggal && tahap(m.tanggal);
+  dialog({ judul: 'Info Ronda', lebar: 'dialog-kecil', isi: html`<p class="info-nama">${w.nama}</p><p class="info-rumah">${labelAlamat(w.no_rumah)}</p><dl class="info-ronda">${grup
+    ? html`${baris('Status', `Wajib Ronda — Group ${grup}`)}${baris('Keterangan', 'Terdaftar aktif mengikuti jadwal ronda malam sesuai giliran grupnya.')}${baris('Jadwal jaga terdekat', m.pesan || html`<b>${tglHari(m.tanggal)}</b> ${['ronda', 'menunggu'].includes(t) && TANDA_TAHAP[t]}<small>Pukul 00.00–${jamTeks(store.db.ronda.ronda_jam_selesai)} WIB${m.grup !== grup && `, masih bersama Group ${m.grup} pada jadwal yang sedang berjalan`}</small>`)}`
+    : html`${baris('Status', 'Bebas Ronda')}${baris('Alasan', w.alasan_bebas_ronda || 'Dibebaskan dari jadwal ronda oleh pengurus.')}`}</dl>`,
+    kaki: html`<button type="button" class="tombol tombol-garis" data-tutup>Tutup</button>${grup && html`<a class="tombol tombol-utama" href="#/ronda/jadwal" data-tutup>${ikon('calendar-days')}Lihat Jadwal Ronda</a>`}` });
+}
 
 function form(w) {
   const rumah = uraiRumah(w?.no_rumah);
@@ -30,6 +50,8 @@ function form(w) {
       { nama: 'kategori', label: 'Kategori warga', tipe: 'pilihan', opsi: [['lama', 'Warga Lama', 'Sudah tinggal'], ['baru', 'Warga Baru', 'Baru masuk']] },
       { nama: 'tanggal_masuk', label: 'Tanggal masuk', tipe: 'date', bantuan: kuningSiap() ? 'Bulan sebelum tanggal ini ditandai Tidak wajib IPL di menu IPL Warga.' : 'Masuk tanggal 1–10: wajib IPL mulai bulan itu. Tanggal 11–31: mulai bulan berikutnya.' },
       bolehStatusRonda() && { nama: 'wajib_ronda', label: 'Wajib Ronda', tipe: 'cek', sakelar: 1, lebar: 1, bantuan: 'Matikan bila dibebaskan, misalnya janda, lansia, atau kondisi khusus. IPL tetap ditagih.' },
+      bolehStatusRonda() && tautanSiap() && { nama: 'alasan_bebas_ronda', label: 'Alasan Bebas Ronda (opsional)', lebar: 1, contoh: 'Pilih di bawah atau ketik sendiri', bantuan: 'Tampil untuk semua warga saat badge Bebas Ronda diketuk.' },
+      bolehStatusRonda() && tautanSiap() && { tipe: 'info', isi: html`<div class="saran" role="group" aria-label="Pilihan cepat alasan bebas ronda" data-alasan>${ALASAN_BEBAS.map((a) => html`<button type="button" data-nilai="${a}" aria-pressed="false">${a}</button>`)}</div>` },
       w && { tipe: 'info', isi: html`<div class="catatan flex gap-2.5 items-start">${ikon('shield', 'w-5 h-5 mt-px')}<p>${w.grup_ronda ? html`<b>Group Ronda: Group ${w.grup_ronda}</b><br>Dikelola dan disinkronkan otomatis dari Menu Ronda.` : pesertaRonda(w) ? html`<b>Belum masuk regu ronda</b><br>Regu diatur di Menu Ronda.` : html`<b>Tidak dijadwalkan ronda</b><br>${w.status === 'Aktif' ? 'Warga ini ditandai Bebas Ronda.' : `Rumah berstatus ${w.status}.`}`}</p></div>` },
     ].filter(Boolean),
     simpan(n, kode) {
@@ -39,7 +61,7 @@ function form(w) {
       if (n.status === 'Aktif' && !lama && !n.tanggal_masuk) throw new Error('Isi tanggal masuk untuk Warga Baru.');
       const tanggal_masuk = lama ? null : n.tanggal_masuk || null, ingat = kuningSiap() && (n.status !== 'Aktif' && n.status !== w?.status || tanggal_masuk && tanggal_masuk !== w?.tanggal_masuk);
       // grup_ronda dikirim apa adanya; database mengabaikannya karena regu hanya diatur di Menu Ronda.
-      return kerjakan('simpan_warga', { p: { id: w?.id, nama: n.nama, no_rumah, no_hp: n.no_hp, status: n.status, status_hunian: n.status_hunian, tanggal_masuk, wajib_ronda: n.wajib_ronda, grup_ronda: w?.grup_ronda || null, client_request_id: w ? undefined : kode } }, `Data warga tersimpan.${ingat ? ' Tandai bulan yang tidak wajib IPL di menu IPL Warga.' : ''}`);
+      return kerjakan('simpan_warga', { p: { id: w?.id, nama: n.nama, no_rumah, no_hp: n.no_hp, status: n.status, status_hunian: n.status_hunian, tanggal_masuk, wajib_ronda: n.wajib_ronda, alasan_bebas_ronda: n.alasan_bebas_ronda, grup_ronda: w?.grup_ronda || null, client_request_id: w ? undefined : kode } }, `Data warga tersimpan.${ingat ? ' Tandai bulan yang tidak wajib IPL di menu IPL Warga.' : ''}`);
     } });
   function sesuaikan(e, f) {
     const x = f.elements, dari = e?.target?.name;
@@ -51,8 +73,11 @@ function form(w) {
     const aktif = x.status.value === 'Aktif', atur = (el, tampil) => { el.closest('.kolom').hidden = !tampil; };
     x.nama.required = aktif; f.querySelector('label[for=f-nama] span').hidden = !aktif;
     atur(x.kategori[0], aktif); if (x.wajib_ronda) atur(x.wajib_ronda, aktif); atur(x.tanggal_masuk, aktif && x.kategori.value === 'baru');
+    const alasan = x.alasan_bebas_ronda, cepat = f.querySelector('[data-alasan]');
+    if (alasan) { const bebas = aktif && !x.wajib_ronda.checked; atur(alasan, bebas); atur(cepat, bebas); for (const b of cepat.children) b.setAttribute('aria-pressed', String(b.dataset.nilai === alasan.value.trim())); }
   }
-  const f = d.querySelector('form'); sesuaikan(null, f); pasangKontak(d);
+  const f = d.querySelector('form'), alasan = f.elements.alasan_bebas_ronda; sesuaikan(null, f); pasangKontak(d);
+  if (alasan) { alasan.maxLength = MAKS_ALASAN_BEBAS; f.querySelector('[data-alasan]').addEventListener('click', (e) => { const b = e.target.closest('[data-nilai]'); if (b) { alasan.value = b.dataset.nilai; sesuaikan(null, f); } }); }
 }
 async function pratinjau(file) {
   const hasil = await bacaImpor(file, store.db), ok = hasil.filter((r) => !r.galat.length), salah = hasil.length - ok.length;
@@ -77,7 +102,8 @@ export default {
   },
   ubah: { cari(x) { v.cari = x; app.gambar(); }, status(x) { v.status = x; app.gambar(); }, grup(x) { v.grup = x; app.gambar(); }, async impor(_, el) { const f = el.files[0]; if (!f) return; await sibuk(el.parentElement, () => pratinjau(f)); el.value = ''; } },
   aksi: {
+    infoRonda: (b) => infoRonda(store.db.warga.find((w) => w.id === b.dataset.id)),
     tambah: () => form(), ubah: (b) => form(store.db.warga.find((w) => w.id === b.dataset.id)), template: () => unduhTemplate(store.db),
-    async hapus(b) { const w = store.db.warga.find((x) => x.id === b.dataset.id); if (await konfirmasi(`Hapus ${sebutWarga(w)}?`, `Gunakan hanya untuk data yang salah input. Bila warganya pindah, ubah statusnya menjadi Kosong atau Pindah.${w.grup_ronda ? ` Keanggotaan di Group ${w.grup_ronda} tidak ikut terhapus; keluarkan lewat Menu Ronda bila perlu.` : ''}`, { ya: 'Hapus', bahaya: true })) await kerjakan('hapus_warga', { p_id: w.id }, `${sebutWarga(w)} dihapus.`); },
+    async hapus(b) { const w = store.db.warga.find((x) => x.id === b.dataset.id); if (await konfirmasi(`Hapus ${sebutWarga(w)}?`, `Gunakan hanya untuk data yang salah input. Bila warganya pindah, ubah statusnya menjadi Kosong atau Pindah.${w.grup_ronda ? ` Keanggotaan di Group ${w.grup_ronda} tidak ikut terhapus; keluarkan lewat Menu Ronda bila perlu.` : ''}${store.db.struktur?.some((s) => s.warga_id === w.id) ? ' Kartunya di Struktur Pengurus tetap ada sebagai entri manual.' : ''}`, { ya: 'Hapus', bahaya: true })) await kerjakan('hapus_warga', { p_id: w.id }, `${sebutWarga(w)} dihapus.`); },
   },
 };

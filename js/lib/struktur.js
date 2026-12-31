@@ -1,5 +1,5 @@
 // Aturan Struktur Pengurus yang dipakai halaman (views/struktur.js) dan mesin lokal (data/demo.js).
-import { nomorWA, uraiRumah, alamat } from './util.js?v=20261231-4';
+import { nomorWA, uraiRumah, alamat } from './util.js?v=20261231-6';
 
 /** Kelompok bawaan menurut urutan tampil, beserta saran jabatannya. Admin tetap bebas mengetik nama lain. */
 export const KERANGKA = {
@@ -18,6 +18,8 @@ export function rapiHp(v) {
   if (!String(v ?? '').trim()) return '';
   const h = nomorWA(v).replace(/^620*/, '0'); if (!/^08\d{7,12}$/.test(h)) throw new Error('Nomor HP/WA tidak valid. Contoh: 081234567890.'); return h;
 }
+/** Seperti rapiHp, tetapi nomor yang tidak valid menjadi kosong. Padanan privat.hp_aman. */
+export const hpAman = (v) => { try { return rapiHp(v); } catch (e) { return ''; } };
 /** '081234567890' -> '0812-3456-7890' */
 export const tampilHp = (h) => h.replace(/^(\d{4})(\d{4})(\d+)$/, '$1-$2-$3');
 /** 'c1/11' menjadi 'Blok C1 No. 11'; alamat di luar Blok C (mis. 'RT 05/016') dibiarkan apa adanya. */

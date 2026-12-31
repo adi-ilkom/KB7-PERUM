@@ -1,6 +1,6 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tgl, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261231-4';
-import { akhirDari, cariAkhir } from './lawas.js?v=20261231-4';
+import { rp, tgl, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261231-6';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261231-6';
 
 /** Dua dana yang tidak pernah dijumlahkan. Catatan lama berkantong sampah/rukem ikut Kas Blok C (lihat danaDari). */
 export const KANTONG = {
@@ -73,6 +73,10 @@ export const hitungMulaiIpl = (tanggal) => !tanggal ? '' : +tanggal.slice(8, 10)
 /** Status hunian (warga.status_hunian), terpisah dari status rumah Aktif/Kosong/Pindah. */
 export const HUNIAN = { milik_sendiri: 'Milik Sendiri', kontrak: 'Kontrak' };
 export const labelHunian = (w) => HUNIAN[w.status_hunian] || HUNIAN.milik_sendiri;
+
+// ---------- Bebas Ronda ----------
+export const ALASAN_BEBAS = ['Pengurus RT', 'Pengurus RW', 'Petugas keamanan', 'Kepala keluarga tidak ada', 'Kondisi kesehatan / lansia'];
+export const MAKS_ALASAN_BEBAS = 100;
 
 // ---------- Tautan Data Warga <-> Menu Ronda ----------
 /** Peserta ronda: rumah Aktif yang tidak ditandai Bebas Ronda. */
