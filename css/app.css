@@ -222,6 +222,11 @@ html:not(.login-locked) { scroll-padding-block:calc(var(--atas,65px) + var(--lek
 .peta iframe { flex:1; display:block; width:100%; min-height:0; border:1px solid var(--garis); border-radius:var(--radius); background:var(--halus); }
 .peta-penuh { position:fixed; inset:0; z-index:50; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background:var(--latar); } .peta-penuh .peta-atas { margin:0; padding:8px 10px; } .peta-penuh iframe { border:0; border-radius:0; }
 html:has(.peta-penuh) { overflow:hidden; scrollbar-gutter:auto; }
+/* Petunjuk Peta 4D: warna tema yang tegas dan "bernapas". Yang dianimasikan hanya opacity, sehingga cahayanya ikut dan teksnya tidak bergeser. Kontras di titik teredup tetap >= 4,5:1. */
+.utama.rapat > .kepala-hal:has(+ .peta-4d) p { color:var(--tunjuk); font-weight:600; text-shadow:0 0 9px var(--tunjuk-cahaya); animation:napas 2.6s ease-in-out infinite; } @keyframes napas { 50% { opacity:.72; } }
+:root { --tunjuk:#0D2447; --tunjuk-cahaya:rgb(47 111 214/.38); } [data-warna=hijau] { --tunjuk:#05432F; --tunjuk-cahaya:rgb(16 185 129/.45); } [data-warna=merah] { --tunjuk:#7F1D1D; --tunjuk-cahaya:rgb(220 38 38/.35); } [data-warna=ungu] { --tunjuk:#312E81; --tunjuk-cahaya:rgb(91 82 240/.4); } [data-warna=emas] { --tunjuk:#632B0B; --tunjuk-cahaya:rgb(245 158 11/.5); }
+[data-tema=gelap] { --tunjuk:#93C5FD; --tunjuk-cahaya:rgb(96 165 250/.55); } [data-tema=gelap][data-warna=hijau] { --tunjuk:#6EE7B7; --tunjuk-cahaya:rgb(52 211 153/.55); } [data-tema=gelap][data-warna=merah] { --tunjuk:#FCA5A5; --tunjuk-cahaya:rgb(248 113 113/.5); } [data-tema=gelap][data-warna=ungu] { --tunjuk:#C7D2FE; --tunjuk-cahaya:rgb(165 180 252/.55); } [data-tema=gelap][data-warna=emas] { --tunjuk:#FCD34D; --tunjuk-cahaya:rgb(251 191 36/.5); }
+@media (prefers-reduced-motion:reduce) { .utama.rapat > .kepala-hal:has(+ .peta-4d) p { animation:none; } }
 /* HP: jarak dirapatkan dan bingkainya selebar layar supaya petanya lebih luas. Keterangannya selalu satu baris. */
 @media (max-width:639px) {
   .utama.rapat:has(> .peta) { padding-top:8px; padding-bottom:0; } .utama.rapat > .kepala-hal:has(+ .peta) { margin-bottom:7px; } .utama.rapat > .kepala-hal:has(+ .peta) p { font-size:min(13px,3.5vw); white-space:nowrap; }

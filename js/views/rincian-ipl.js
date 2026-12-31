@@ -1,10 +1,10 @@
 // Kotak Transparansi Rincian IPL di halaman IPL, beserta form ubahnya (Admin & RT).
-import { html, ikon, rp, tgl, angka, namaBulan, hariIniWIB, bulanDari } from '../lib/util.js?v=20261231-11';
-import { dialog, kolom, gambarIkon } from '../lib/ui.js?v=20261231-11';
-import { store, hariIni, bolehRincian } from '../data/store.js?v=20261231-11';
-import { kerjakan, bulanKini } from '../lib/app.js?v=20261231-11';
-import { BATAS_IPL, rincianPada, totalPos, jepitMulai } from '../lib/logic.js?v=20261231-11';
-import { akhirDari } from '../lib/lawas.js?v=20261231-11';
+import { html, ikon, rp, tgl, angka, namaBulan, hariIniWIB, bulanDari } from '../lib/util.js?v=20261231-12';
+import { dialog, kolom, gambarIkon } from '../lib/ui.js?v=20261231-12';
+import { store, hariIni, bolehRincian } from '../data/store.js?v=20261231-12';
+import { kerjakan, bulanKini } from '../lib/app.js?v=20261231-12';
+import { BATAS_IPL, rincianPada, totalPos, jepitMulai } from '../lib/logic.js?v=20261231-12';
+import { akhirDari } from '../lib/lawas.js?v=20261231-12';
 
 const DANA = [['kas', 'Operasional & Keamanan'], ['sampah', 'Sampah'], ['rukem', 'Rukem']];
 let buka = false;
