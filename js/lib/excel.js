@@ -1,8 +1,8 @@
 // Impor data warga dan backup .xlsx (SheetJS).
-import { muat } from './cdn.js?v=20261231-10';
-import { dua, waktuWIB, capWaktu, namaBulan, rangkumBulan, alamat, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261231-10';
-import { KANTONG, bukuBesar, ketIpl, rekapBulan, labelSaldoAwal, statusIpl, iplDari, labelHunian } from './logic.js?v=20261231-10';
-import { bytesBlob, teksBlob } from './lawas.js?v=20261231-10';
+import { muat } from './cdn.js?v=20261231-11';
+import { dua, waktuWIB, capWaktu, namaBulan, rangkumBulan, alamat, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261231-11';
+import { KANTONG, bukuBesar, ketIpl, rekapBulan, labelSaldoAwal, statusIpl, iplDari, labelHunian } from './logic.js?v=20261231-11';
+import { bytesBlob, teksBlob } from './lawas.js?v=20261231-11';
 
 const KOLOM = [['nama', 'Nama Kepala Keluarga', /^nama/], ['blok', 'Blok', /^blok$/], ['nomor', 'Nomor Rumah', /^((nomor|no\.?) ?rumah|nomor)$/], ['no_hp', 'No HP', /hp|telp|telepon|\bwa\b|whatsapp/], ['status', 'Status Hunian', /^status/],
   ['tanggal_masuk', 'Tanggal Masuk', /tanggal masuk|tgl masuk/]];

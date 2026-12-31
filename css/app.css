@@ -222,6 +222,12 @@ html:not(.login-locked) { scroll-padding-block:calc(var(--atas,65px) + var(--lek
 .peta iframe { flex:1; display:block; width:100%; min-height:0; border:1px solid var(--garis); border-radius:var(--radius); background:var(--halus); }
 .peta-penuh { position:fixed; inset:0; z-index:50; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background:var(--latar); } .peta-penuh .peta-atas { margin:0; padding:8px 10px; } .peta-penuh iframe { border:0; border-radius:0; }
 html:has(.peta-penuh) { overflow:hidden; scrollbar-gutter:auto; }
+/* HP: jarak dirapatkan dan bingkainya selebar layar supaya petanya lebih luas. Keterangannya selalu satu baris. */
+@media (max-width:639px) {
+  .utama.rapat:has(> .peta) { padding-top:8px; padding-bottom:0; } .utama.rapat > .kepala-hal:has(+ .peta) { margin-bottom:7px; } .utama.rapat > .kepala-hal:has(+ .peta) p { font-size:min(13px,3.5vw); white-space:nowrap; }
+  .peta-atas { gap:8px; margin-bottom:7px; } .peta-atas .subtab { gap:8px; } .peta-atas .subtab a { min-height:44px; padding-block:6px; }
+  .peta:not(.peta-penuh) iframe { width:calc(100% + 28px); margin-inline:-14px; border-width:1px 0 0; border-radius:0; }
+}
 
 /* Kas: dua zona di Beranda (Kas Blok C dan dana terpisah), kartu status tagihan, dan mutasi gaya m-Banking. */
 .zona { margin-top:14px; } .judul-zona { font-size:19px; font-weight:800; color:var(--judul); margin-bottom:10px; } .judul-zona small,.judul-status small { margin-left:4px; font-size:14px; font-weight:600; color:var(--redup); } .judul-status { margin:16px 0 8px; font-size:16.5px; font-weight:700; color:var(--judul); }

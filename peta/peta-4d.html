@@ -40,6 +40,8 @@ footer p{margin:0;font-size:14px;font-weight:700;text-align:center}
 /* Bingkai portal di HP: kontrol dipadatkan supaya petanya tetap luas. */
 @media(max-width:600px){footer{padding-left:8px;padding-right:8px}footer .bar button{flex:1 1 auto;padding-left:4px;padding-right:4px;font-size:min(14px,3.9vw)}#tahap button{font-size:min(13px,3.3vw)}}
 @media(max-height:560px){header{top:8px;left:8px;right:8px}h1{font-size:20px;padding:9px 12px 6px}#ket{margin-top:6px;padding:5px 9px 3px;font-size:13px}#jam{font-size:18px;padding:10px 11px 7px}button{min-height:36px}label,input{min-height:32px;height:32px}footer{gap:5px;padding-top:6px;padding-bottom:6px}footer p{font-size:12px}#kartu{padding:10px 12px}#kartu h2{font-size:20px}#kartu .nm{margin-top:3px;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kartu .jl{margin-top:6px;font-size:15px;padding:5px 10px 3px}#kartu .cat{margin-top:5px;font-size:13px}#kartu .bar{margin-top:8px}#tutup{top:4px;right:4px}}
+/* HP tegak: penggeser jam dan nama pembuat berbagi satu baris. */
+@media(max-width:600px){footer{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.35fr);justify-items:stretch;align-items:center}#tahap{grid-column:1/-1}footer .bar{display:contents}footer .bar button{white-space:nowrap}footer label{grid-column:span 2;min-height:36px}footer input{width:0;height:36px}footer p{grid-column:span 2;font-size:11px;line-height:1.25}}
 @media(max-height:420px) and (min-width:601px){#ket{max-width:200px}#kartu{right:8px;left:auto;width:270px;margin:0}}
 /* Bingkai sangat pendek (HP mendatar): kartu menutupi bilah kontrol selama terbuka supaya nama dan alamatnya tidak terpotong. */
 @media(max-height:330px){#kartu{bottom:8px;z-index:1}}

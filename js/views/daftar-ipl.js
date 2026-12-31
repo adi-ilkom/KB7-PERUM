@@ -1,10 +1,10 @@
 // Panel daftar warga saat kotak Lunas, Menunggak, atau Belum bayar di Beranda diketuk. Terbuka untuk semua peran, tanpa No. HP.
-import { html, ikon, rp, namaBulan, labelAlamat } from '../lib/util.js?v=20261231-10';
-import { dialog, kosong } from '../lib/ui.js?v=20261231-10';
-import { store, hariIni } from '../data/store.js?v=20261231-10';
-import { bulanKini } from '../lib/app.js?v=20261231-10';
-import { daftarStatusIpl, STATUS_IPL } from '../lib/logic.js?v=20261231-10';
-import { pdfStatusIpl } from '../lib/pdf.js?v=20261231-10';
+import { html, ikon, rp, namaBulan, labelAlamat } from '../lib/util.js?v=20261231-11';
+import { dialog, kosong } from '../lib/ui.js?v=20261231-11';
+import { store, hariIni } from '../data/store.js?v=20261231-11';
+import { bulanKini } from '../lib/app.js?v=20261231-11';
+import { daftarStatusIpl, STATUS_IPL } from '../lib/logic.js?v=20261231-11';
+import { pdfStatusIpl } from '../lib/pdf.js?v=20261231-11';
 
 export function bukaDaftarIpl(jenis) {
   const b = bulanKini(), d = daftarStatusIpl(store.db, jenis, b, hariIni()), total = d.reduce((a, x) => a + x.nominal, 0);

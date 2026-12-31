@@ -1,9 +1,9 @@
 // Catatan Pengurus: pengingat internal. Diambil lewat RPC sendiri saat halamannya dibuka, hanya disimpan di memori, dan tidak pernah
 // ikut data portal yang juga dikirim ke warga. Hak aksesnya diperiksa ulang server (get_, simpan_, tandai_, hapus_catatan_pengurus).
-import { html, ikon, tgl, namaBulan, bulanDari, hariIniWIB, pukulWIB } from '../lib/util.js?v=20261231-10';
-import { kepala, kosong, formulir, konfirmasi, pilih, toast } from '../lib/ui.js?v=20261231-10';
-import { store, rpc, hariIni, adalahAdmin, bolehCatatan } from '../data/store.js?v=20261231-10';
-import { app } from '../lib/app.js?v=20261231-10';
+import { html, ikon, tgl, namaBulan, bulanDari, hariIniWIB, pukulWIB } from '../lib/util.js?v=20261231-11';
+import { kepala, kosong, formulir, konfirmasi, pilih, toast } from '../lib/ui.js?v=20261231-11';
+import { store, rpc, hariIni, adalahAdmin, bolehCatatan } from '../data/store.js?v=20261231-11';
+import { app } from '../lib/app.js?v=20261231-11';
 
 const bersih = () => ({ sumber: store.backend, untuk: null, daftar: null, galat: '', takAda: false, memuat: false });
 let v = { sumber: null }, saring = { bulan: '', status: '' };
