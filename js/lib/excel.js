@@ -1,8 +1,8 @@
 // Impor data warga dan backup .xlsx (SheetJS).
-import { muat } from './cdn.js?v=20261231-3';
-import { dua, waktuWIB, capWaktu, namaBulan, rangkumBulan, alamat, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261231-3';
-import { KANTONG, bukuBesar, ketIpl, rekapBulan, labelSaldoAwal, mulaiOtomatis, galatMulai, statusIpl, labelHunian } from './logic.js?v=20261231-3';
-import { bytesBlob, teksBlob } from './lawas.js?v=20261231-3';
+import { muat } from './cdn.js?v=20261231-4';
+import { dua, waktuWIB, capWaktu, namaBulan, rangkumBulan, alamat, uraiRumah, kunciRumah, rapiBlok, rapiNomor } from './util.js?v=20261231-4';
+import { KANTONG, bukuBesar, ketIpl, rekapBulan, labelSaldoAwal, statusIpl, iplDari, labelHunian } from './logic.js?v=20261231-4';
+import { bytesBlob, teksBlob } from './lawas.js?v=20261231-4';
 
 const KOLOM = [['nama', 'Nama Kepala Keluarga', /^nama/], ['blok', 'Blok', /^blok$/], ['nomor', 'Nomor Rumah', /^((nomor|no\.?) ?rumah|nomor)$/], ['no_hp', 'No HP', /hp|telp|telepon|\bwa\b|whatsapp/], ['status', 'Status Hunian', /^status/],
   ['tanggal_masuk', 'Tanggal Masuk', /tanggal masuk|tgl masuk/]];
@@ -44,9 +44,9 @@ export async function bacaImpor(file, db) {
     const st = String(v('status')), status = st ? { aktif: 'Aktif', kosong: 'Kosong', pindah: 'Pindah' }[st.toLowerCase()] : lama?.status || 'Aktif'; if (!status) galat.push(`Status "${st}" tidak dikenal`);
     const masuk = bacaTanggal(v('tanggal_masuk')); if (masuk === null) galat.push('Tanggal masuk tidak valid');
     const nama = String(v('nama')) || lama?.nama || ''; if (!asal) { if (!nama) galat.push('Nama dan alamat kosong'); else if (senama.length > 1) galat.push(`Ada ${senama.length} warga bernama ${nama}, isi alamatnya`); } else if (!uraiRumah(asal)) galat.push(`Alamat "${asal}" tidak lengkap (perlu Blok dan Nomor Rumah)`); else if (terlihat.has(no_rumah)) galat.push('Alamat ganda di file'); if (asal) terlihat.add(no_rumah); if (lama) { if (terlihat.has(lama)) galat.push('Warga ini tercatat dua kali di file'); terlihat.add(lama); } if (status === 'Aktif' && !nama) galat.push('Nama kosong');
-    const tanggal_masuk = masuk || lama?.tanggal_masuk || null, mulai_ipl = mulaiOtomatis(db, lama, tanggal_masuk), salah = status === 'Aktif' && galatMulai(db, lama, tanggal_masuk, mulai_ipl); if (salah) galat.push(salah);
+    const tanggal_masuk = masuk || lama?.tanggal_masuk || null;
     hasil.push({ baris: iKepala + 2 + i, galat, lama, data: { id: lama?.id || '', no_rumah: no_rumah || lama?.no_rumah || '', nama, no_hp: hp || lama?.no_hp || '', status, tanggal_masuk,
-      mulai_ipl, grup_ronda: lama?.grup_ronda || null } });
+      grup_ronda: lama?.grup_ronda || null } });
   });
   if (!hasil.length) throw new Error('File tidak berisi baris data.'); return hasil;
 }
@@ -64,10 +64,12 @@ export async function excelRekapan(db, bulan) {
 export async function backupExcel(db, hariIni) {
   await muat('xlsx'); const X = window.XLSX, wb = X.utils.book_new();
   const lembar = (nama, kepala, baris) => { const ws = X.utils.aoa_to_sheet([kepala, ...baris]); ws['!cols'] = kepala.map((k, i) => ({ wch: Math.min(48, Math.max(k.length, ...baris.slice(0, 200).map((b) => String(b[i] ?? '').length)) + 2) })); ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: baris.length, c: kepala.length - 1 } }) }; X.utils.book_append_sheet(wb, ws, nama); };
-  lembar('Warga', ['Nama Kepala Keluarga', 'Blok', 'Nomor Rumah', 'Alamat Lengkap', 'No HP', 'Status Hunian', 'Tanggal Masuk', 'Mulai Wajib IPL', 'Status Ronda', 'Group Ronda', 'Milik Sendiri / Kontrak'], db.warga.map((w) => { const r = uraiRumah(w.no_rumah); return [w.nama, r?.blok || w.no_rumah || '', r?.nomor || '', w.no_rumah ? alamat(w.no_rumah) : '', w.no_hp ?? '', w.status, w.tanggal_masuk ?? '', w.mulai_ipl ?? '', w.wajib_ronda ? 'Wajib Ronda' : 'Bebas Ronda', w.grup_ronda ?? '', labelHunian(w)]; }));
+  lembar('Warga', ['Nama Kepala Keluarga', 'Blok', 'Nomor Rumah', 'Alamat Lengkap', 'No HP', 'Status Hunian', 'Tanggal Masuk', 'Status Ronda', 'Group Ronda', 'Milik Sendiri / Kontrak'], db.warga.map((w) => { const r = uraiRumah(w.no_rumah); return [w.nama, r?.blok || w.no_rumah || '', r?.nomor || '', w.no_rumah ? alamat(w.no_rumah) : '', w.no_hp ?? '', w.status, w.tanggal_masuk ?? '', w.wajib_ronda ? 'Wajib Ronda' : 'Bebas Ronda', w.grup_ronda ?? '', labelHunian(w)]; }));
   lembar('Transaksi', ['Tanggal', 'Kas', 'Jenis', 'Kategori', 'Keterangan', 'Diserahkan ke', 'Jumlah', 'Status', 'Dicatat', 'Dicatat oleh'], bukuBesar(db).map((e) => [e.tanggal, KANTONG[e.dana].nama, e.jenis === 'masuk' ? 'Masuk' : 'Keluar', e.kategori, e.ket || `${ketIpl(e)} (${e.id})`, e.penerima || '', e.jumlah * (e.jenis === 'masuk' ? 1 : -1), e.batal ? 'Dibatalkan karena salah input' : 'Sah', e.dicatat ? capWaktu(e.dicatat) : '', e.oleh]));
   lembar('IPL', ['No Kuitansi', 'Alamat', 'Nama', 'Bulan IPL', 'Tanggal Bayar', 'Nominal', 'Metode', 'Catatan', 'Status', 'Dicatat', 'Dicatat oleh'], db.ipl.map((i) => [i.no_kuitansi, i.no_rumah ? alamat(i.no_rumah) : '', i.nama, i.bulan, i.tanggal_bayar, i.nominal, i.metode, i.catatan, i.dibatalkan_pada ? 'Dibatalkan karena salah input' : i.termasuk_saldo_awal ? 'Lunas, termasuk Saldo Bersih' : 'Lunas', i.dibuat_pada ? capWaktu(i.dibuat_pada) : '', i.dicatat_oleh]));
-  const tahun = [...new Set([hariIni.slice(0, 4), ...db.ipl.map((i) => i.bulan.slice(0, 4))])].sort(), nama = { lunas: 'Lunas', menunggak: 'Menunggak', belum: 'Belum jatuh tempo', netral: '-' };
+  const rumah = new Map(db.warga.map((w) => [w.id, w])), kuning = (db.ipl_tidak_wajib || []).filter((t) => rumah.has(t.warga_id) && !iplDari(db, rumah.get(t.warga_id), t.bulan));
+  if (db.ipl_tidak_wajib) lembar('Tidak Wajib IPL', ['Alamat', 'Nama', 'Bulan IPL', 'Keterangan', 'Dicatat oleh'], db.warga.flatMap((w) => kuning.filter((t) => t.warga_id === w.id).sort((a, b) => a.bulan < b.bulan ? -1 : 1).map((t) => [w.no_rumah ? alamat(w.no_rumah) : '', w.nama, t.bulan, t.keterangan, t.diubah_oleh || t.dicatat_oleh])));
+  const tahun = [...new Set([hariIni.slice(0, 4), ...db.ipl.map((i) => i.bulan.slice(0, 4)), ...kuning.map((t) => t.bulan.slice(0, 4))])].sort(), nama = { lunas: 'Lunas', menunggak: 'Menunggak', belum: 'Belum jatuh tempo', kuning: 'Tidak wajib IPL', netral: '-' };
   for (const t of tahun) lembar(`Matriks IPL ${t}`, ['Alamat', 'Nama', ...Array.from({ length: 12 }, (_, i) => `${t}-${dua(i + 1)}`)], db.warga.map((w) => [w.no_rumah ? alamat(w.no_rumah) : '', w.nama, ...Array.from({ length: 12 }, (_, i) => nama[statusIpl(db, w, `${t}-${dua(i + 1)}`, hariIni)])]));
   const setoran = new Map(db.setoran.map((s) => [s.absensi_id, s])), susulan = new Map(db.transaksi.filter((t) => t.absensi_id && !t.dibatalkan_pada).map((t) => [t.absensi_id, t]));
   lembar('Ronda', ['Tanggal', 'Group', 'Nama', 'Status', 'Catatan', 'Kompensasi', 'Bagian Kas Ronda', 'Status Setoran', 'Tanggal Terima', 'Dicatat Oleh'], db.absensi.map((a) => { const s = setoran.get(a.id), t = a.status_asal && susulan.get(a.id); return [a.tanggal, a.grup, a.nama, a.status_asal ? `Kompensasi (Susulan, semula ${a.status_asal})` : a.status, a.catatan, a.nominal_kompensasi || s?.nominal || '', t?.jumlah ?? s?.nominal ?? '', t ? 'Susulan, langsung diterima' : s?.status ?? '', t?.tanggal ?? s?.tanggal_terima ?? '', a.dicatat_oleh ?? '']; }));

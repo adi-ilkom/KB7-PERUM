@@ -1,16 +1,16 @@
-import { html, ikon, rp, tgl, tglHari, namaBulan, namaRumah } from '../lib/util.js?v=20261231-3';
-import { kepala, konfirmasi } from '../lib/ui.js?v=20261231-3';
-import { store, hariIni, bolehKasRonda, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261231-3';
-import { app, kerjakan, tanggalRonda, bulanKini } from '../lib/app.js?v=20261231-3';
-import { kelompokIpl, STATUS_IPL, tagihanBulan, anggotaPada, rondaAktif, jamRonda } from '../lib/logic.js?v=20261231-3';
-import { rondaTerdekat, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261231-3';
-import { kabarTerdekat } from './tunda-ronda.js?v=20261231-3';
-import { jam } from '../lib/jam.js?v=20261231-3';
-import { sapaanBeranda } from '../lib/sapaan.js?v=20261231-3';
-import { kartuSaldo, kartuTagihan, kartuRonda } from './kartu-kas.js?v=20261231-3';
-import { bukaDaftarIpl } from './daftar-ipl.js?v=20261231-3';
-import { pengingatSaldoBersih, formSaldoBersih } from './saldo-bersih.js?v=20261231-3';
-import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261231-3';
+import { html, ikon, rp, tgl, tglHari, namaBulan, namaRumah } from '../lib/util.js?v=20261231-4';
+import { kepala, konfirmasi } from '../lib/ui.js?v=20261231-4';
+import { store, hariIni, bolehKasRonda, bolehAbsensi, absensiBuka } from '../data/store.js?v=20261231-4';
+import { app, kerjakan, tanggalRonda, bulanKini } from '../lib/app.js?v=20261231-4';
+import { kelompokIpl, STATUS_IPL, tagihanBulan, anggotaPada, rondaAktif, jamRonda } from '../lib/logic.js?v=20261231-4';
+import { rondaTerdekat, TANDA_TAHAP, pantauJam } from '../lib/waktu-ronda.js?v=20261231-4';
+import { kabarTerdekat } from './tunda-ronda.js?v=20261231-4';
+import { jam } from '../lib/jam.js?v=20261231-4';
+import { sapaanBeranda } from '../lib/sapaan.js?v=20261231-4';
+import { kartuSaldo, kartuTagihan, kartuRonda } from './kartu-kas.js?v=20261231-4';
+import { bukaDaftarIpl } from './daftar-ipl.js?v=20261231-4';
+import { pengingatSaldoBersih, formSaldoBersih } from './saldo-bersih.js?v=20261231-4';
+import { pdfLaporanBulanan } from '../lib/pdf.js?v=20261231-4';
 
 export const kotakSetoran = (db) => {
   const titip = db.lintas.titip; if (!titip.length || !bolehKasRonda() || !rondaAktif(db)) return '';
@@ -40,7 +40,7 @@ export default {
         <h3 class="judul-status">Status Tagihan Bulan Ini <small>${namaBulan(b)}</small></h3><div class="tiga-status">${tagihanBulan(db, b).map(kartuTagihan)}</div></section>
       <section class="zona zona-terpisah" aria-labelledby="zona-b"><h2 class="judul-zona" id="zona-b">Dana Terpisah <small>Bukan Kas Blok C</small></h2>${kartuRonda()}</section>
       <section class="grid gap-3 lg:grid-cols-2 zona">
-        <div class="kartu"><h2>IPL ${namaBulan(b)}</h2><div class="grid grid-cols-3 gap-2 mt-3 text-center">${[['lunas', 'cap-hijau'], ['menunggak', 'cap-merah'], ['belum', '']].map(([k, c]) => html`<button type="button" class="cap ${c} kotak-ipl" data-act="daftarIpl" data-jenis="${k}"><b class="angka">${r[k].length}</b>${STATUS_IPL[k]}<span>Lihat${ikon('chevron-right', 'w-4 h-4')}</span></button>`)}</div><p class="text-[15px] text-slate-600 mt-3">Dari ${r.wajib} rumah wajib IPL. Bayar tanggal ${s.tgl_mulai_bayar}–${s.tgl_jatuh_tempo}. <a href="#/ipl" class="font-semibold text-navy underline underline-offset-4">Lihat matriks IPL</a></p></div>
+        <div class="kartu"><h2>IPL ${namaBulan(b)}</h2><div class="grid grid-cols-3 gap-2 mt-3 text-center">${[['lunas', 'cap-hijau'], ['menunggak', 'cap-merah'], ['belum', '']].map(([k, c]) => html`<button type="button" class="cap ${c} kotak-ipl" data-act="daftarIpl" data-jenis="${k}"><b class="angka">${r[k].length}</b>${STATUS_IPL[k]}<span>Lihat${ikon('chevron-right', 'w-4 h-4')}</span></button>`)}</div><p class="text-[15px] text-slate-600 mt-3">Dari ${r.wajib} rumah wajib IPL bulan ini${r.kuning > 0 && html`, ${r.kuning} rumah tidak wajib`}. Bayar tanggal ${s.tgl_mulai_bayar}–${s.tgl_jatuh_tempo}. <a href="#/ipl" class="font-semibold text-navy underline underline-offset-4">Lihat matriks IPL</a></p></div>
         ${!aktif ? '' : g ? html`<div class="kartu" id="kartu-ronda"><div class="flex flex-wrap items-center gap-2"><h2>Ronda Terdekat: Group ${g}</h2>${TANDA_TAHAP[tahap]}</div><p class="text-[15px] text-slate-600 mt-1">${tglHari(malam)}, ${jamRonda(db)}</p><p class="mt-2">${anggotaPada(db, malam).map((x, i) => html`${i ? ', ' : ''}${x.is_ketua ? html`<b>${namaRumah(x.nama, x.warga?.no_rumah)} (Ketua)</b>` : namaRumah(x.nama, x.warga?.no_rumah)}`)}</p><a href="#/ronda/${bolehAbsensi() || absensiBuka(malam) ? 'absensi' : 'jadwal'}" class="font-semibold text-navy underline underline-offset-4 inline-block mt-3">${bolehAbsensi() || absensiBuka(malam) ? 'Isi absensi' : 'Lihat jadwal lengkap'}</a></div>` : html`<div class="kartu" id="kartu-ronda"><h2>Ronda Terdekat</h2><p class="mt-2 text-slate-600">Jadwal ronda periode berikutnya belum ditetapkan pengurus.</p><a href="#/ronda/jadwal" class="font-semibold text-navy underline underline-offset-4 inline-block mt-3">Lihat halaman Ronda</a></div>`}
         <div class="kartu ${aktif && 'lg:col-span-2'}"><h2>Agenda Terdekat</h2>${agenda.length ? html`<ul class="mt-2 grid gap-2">${agenda.map((k) => html`<li><b>${k.judul}</b><br><span class="text-[15px] text-slate-600">${tglHari(k.tanggal)}${k.lokasi && `, ${k.lokasi}`}</span></li>`)}</ul>` : html`<p class="text-slate-600 mt-2">Belum ada agenda mendatang.</p>`}</div></section>`;
   },

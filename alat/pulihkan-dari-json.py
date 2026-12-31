@@ -15,7 +15,7 @@ from pathlib import Path
 HASIL = Path(__file__).resolve().parent.parent / 'supabase'
 FORMAT, VERSI = 'blokc-backup-penuh', (1, 2)   # versi 1: akun masih di tabel.profiles
 # Tabel baru wajib ditambahkan di TABEL, HAPUS, dan ISI. Backup yang memuat tabel di luar daftar ini ditolak, supaya tidak ada yang hilang diam-diam.
-TABEL = ['settings', 'warga', 'rincian_ipl', 'ipl_pembayaran', 'kewajiban', 'tutup_buku', 'ronda_anggota', 'ronda_jadwal',
+TABEL = ['settings', 'warga', 'rincian_ipl', 'ipl_pembayaran', 'ipl_tidak_wajib', 'kewajiban', 'tutup_buku', 'ronda_anggota', 'ronda_jadwal',
          'ronda_absensi', 'transaksi', 'ronda_malam', 'ronda_setoran', 'ronda_poster', 'ronda_pengaturan', 'struktur_pengurus', 'dokumen_pbb', 'kegiatan', 'video',
          'catatan_pengurus', 'audit_logs']
 # Tabel yang belum ada saat backup lama dibuat: dianggap kosong, atau diisi nilai bawaan. Berkas PDF Data PBB tidak ikut di JSON, jadi perlu diunggah ulang.
@@ -42,6 +42,7 @@ HAPUS = '''
   delete from public.tutup_buku;
   delete from public.kewajiban;
   delete from public.ipl_pembayaran;   -- merujuk warga
+  delete from public.ipl_tidak_wajib;   -- merujuk warga
   delete from public.rincian_ipl;
   delete from public.warga;
   delete from public.settings s using jsonb_array_elements(d #> '{tabel,settings}') e where s.kunci = e ->> 'kunci';   -- kunci baru dari schema.sql dipertahankan
@@ -53,6 +54,7 @@ ISI = {
     'warga': "insert into public.warga (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.warga, d #> '{tabel,warga}');",
     'rincian_ipl': "insert into public.rincian_ipl (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.rincian_ipl, d #> '{tabel,rincian_ipl}');",
     'ipl_pembayaran': "insert into public.ipl_pembayaran (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ipl_pembayaran, d #> '{tabel,ipl_pembayaran}');",
+    'ipl_tidak_wajib': "insert into public.ipl_tidak_wajib (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ipl_tidak_wajib, d #> '{tabel,ipl_tidak_wajib}');",
     'kewajiban': "insert into public.kewajiban (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.kewajiban, d #> '{tabel,kewajiban}');",
     'tutup_buku': "insert into public.tutup_buku (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.tutup_buku, d #> '{tabel,tutup_buku}');",
     'ronda_anggota': "insert into public.ronda_anggota (__KOLOM__) overriding system value select __KOLOM__ from jsonb_populate_recordset(null::public.ronda_anggota, d #> '{tabel,ronda_anggota}');",
@@ -120,6 +122,21 @@ def berhenti(pesan):
     sys.exit('GAGAL: ' + pesan)
 
 
+def tidak_wajib_lama(d):
+    """Backup sebelum migrasi-ipl-tidak-wajib.sql: susun tanda kuning dari aturan lama, sama dengan penyalinan di migrasi itu."""
+    t, hasil = d['tabel'], []
+    lunas = {(i.get('warga_id'), i.get('bulan')) for i in t.get('ipl_pembayaran') or [] if not i.get('dibatalkan_pada')}
+    for w in t.get('warga') or []:
+        aktif, n = w.get('status') == 'Aktif', 2027 * 12
+        akhir = w.get('mulai_ipl') or '2027-01' if aktif else '2028-01'
+        while (b := f'{n // 12}-{n % 12 + 1:02d}') < akhir:
+            if (w['id'], b) not in lunas:
+                hasil.append({'warga_id': w['id'], 'bulan': b, 'keterangan': 'Belum menempati rumah' if aktif else 'Rumah kosong' if w['status'] == 'Kosong' else 'Sudah pindah',
+                              'dicatat_oleh': 'Sistem', 'dibuat_pada': d.get('diekspor_pada'), 'diubah_oleh': ''})
+            n += 1
+    return hasil
+
+
 def baca(berkas):
     try:
         d = json.loads(Path(berkas).read_text(encoding='utf-8-sig'))
@@ -133,6 +150,9 @@ def baca(berkas):
         berhenti(f'Versi backup {d.get("versi")} tidak dikenal skrip ini. Pakai alat/ dari versi portal yang sama.')
     if d.get('sumber') != 'supabase':
         berhenti('File ini berasal dari Mode Uji Coba atau Mode Preview, bukan data asli.')
+    lama = isinstance(d.get('tabel'), dict) and 'ipl_tidak_wajib' not in d.get('daftar_tabel', [])
+    if lama and 'ipl_tidak_wajib' not in d['tabel']:
+        d['tabel']['ipl_tidak_wajib'] = tidak_wajib_lama(d)
     for t in TABEL_SUSULAN:
         if t not in d.get('daftar_tabel', []) and isinstance(d.get('tabel'), dict):
             d['tabel'].setdefault(t, TABEL_SUSULAN[t])
@@ -144,6 +164,10 @@ def baca(berkas):
         berhenti('Backup memuat tabel yang belum dikenal skrip ini: ' + ', '.join(asing) + '. Tambahkan di TABEL, HAPUS, dan ISI, atau pakai alat/ dari versi portal yang sama.')
     if 'akun_pengurus' not in d:
         d['akun_pengurus'] = [{'username': a['username'], 'nama': a['nama'], 'peran': a['peran'], 'izin': a.get('permissions')} for a in d['tabel'].get('profiles', [])]
+    if lama:   # izin ini belum ada saat backup dibuat; bawaannya hanya untuk bendahara
+        for a in d['akun_pengurus']:
+            if a['peran'] == 'bendahara' and a.get('izin') is not None and 'ipl_tidak_wajib' not in a['izin']:
+                a['izin'] = [*a['izin'], 'ipl_tidak_wajib']
     return d
 
 

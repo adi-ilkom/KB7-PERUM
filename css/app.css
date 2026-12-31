@@ -7,7 +7,7 @@
   --teks:#1E293B; --teks-2:#3F4D63; --redup:#526077; --judul:#0D2447; --hijau-teks:#145A32; --merah-teks:#B42318;
   --utama:#0D2447; --utama-2:#1B3B6F; --aksen:#0D2447;
   --siaga:#FFF8E6; --siaga-garis:#EBD699; --kini:#FFFAEB; --pita:#FFF6DF; --pita-teks:#5F4508; --tunggak:#FFF6F5; --tunggak-garis:#E5A29B; --kunci:#C81E1E; --kunci-latar:#FDECEA; --kunci-teks:#B01717;
-  --cap-hijau:#E2F3E8; --cap-hijau-teks:#0F5130; --cap-merah:#FDE8E6; --cap-merah-teks:#93190F; --cap-emas:#FBF0D3; --cap-emas-teks:#664A08; --cap-navy:#E4EBF6; --cap-kontrak:#D5ECEB; --cap-kontrak-teks:#17555A; --kontrak:#F1F9F8; --kontrak-garis:#6DB3B1; --belum:#DCE3EC; --belum-teks:#4B586E; --netral:#627188;
+  --cap-hijau:#E2F3E8; --cap-hijau-teks:#0F5130; --cap-merah:#FDE8E6; --cap-merah-teks:#93190F; --cap-emas:#FBF0D3; --cap-emas-teks:#664A08; --cap-navy:#E4EBF6; --cap-kontrak:#D5ECEB; --cap-kontrak-teks:#17555A; --kontrak:#F1F9F8; --kontrak-garis:#6DB3B1; --belum:#DCE3EC; --belum-teks:#4B586E; --netral:#627188; --kuning:#FAE3A0; --kuning-teks:#694B04;
   --w-navy:#0D2447; --w-hijau:#145A32; --w-emas:#8A6412; --w-biru:#2C5C9A;
   /* Satu gaya untuk semua yang aktif/terpilih: tab, menu, filter, pilihan. Acuannya tab Warga/Pengurus. */
   --active-bg:#1E293B; --active-text:#fff; --active-text-2:#D9E6FB; --active-border:#1E293B; --active-shadow:0 2px 8px rgb(30 41 59/.26); --active-ink:#0D2447; --focus-ring:#2F6FD6; --cincin:3px solid color-mix(in srgb,var(--focus-ring) 38%,transparent);
@@ -22,7 +22,7 @@
   --teks:#E6ECF5; --teks-2:#C5D0E1; --redup:#A3B3CA; --judul:#D9E6FB; --hijau-teks:#74D79E; --merah-teks:#FF9F95;
   --utama:#2F5FA8; --utama-2:#3A6CB8; --aksen:#8DB4F0;
   --siaga:#2A2412; --siaga-garis:#6E581D; --kini:#2A2615; --pita:#2A2412; --pita-teks:#EBD699; --tunggak:#331C1D; --tunggak-garis:#8A4540; --kunci:#DC2626; --kunci-latar:#3B1719; --kunci-teks:#FF7A70;
-  --cap-hijau:#173B29; --cap-hijau-teks:#8FE3B2; --cap-merah:#47201F; --cap-merah-teks:#FFB3AB; --cap-emas:#3E3113; --cap-emas-teks:#F2D48A; --cap-navy:#23395E; --cap-kontrak:#1D4549; --cap-kontrak-teks:#A5DEDC; --kontrak:#152B38; --kontrak-garis:#4B9A9B; --belum:#31415C; --belum-teks:#C5D0E1; --netral:#97A7C0;
+  --cap-hijau:#173B29; --cap-hijau-teks:#8FE3B2; --cap-merah:#47201F; --cap-merah-teks:#FFB3AB; --cap-emas:#3E3113; --cap-emas-teks:#F2D48A; --cap-navy:#23395E; --cap-kontrak:#1D4549; --cap-kontrak-teks:#A5DEDC; --kontrak:#152B38; --kontrak-garis:#4B9A9B; --belum:#31415C; --belum-teks:#C5D0E1; --netral:#97A7C0; --kuning:#5C4715; --kuning-teks:#FFE4A3;
   --w-navy:#86AEEB; --w-hijau:#62C78D; --w-emas:#E0B452; --w-biru:#6FB3E8;
   --active-bg:#2F5FA8; --active-border:#8DB4F0; --active-shadow:0 2px 12px rgb(47 95 168/.55); --active-ink:#B5D2FF; --focus-ring:#7DB3FF;
   --rinci:#0B2E30; --rinci-2:#0F3A3C; --rinci-garis:#2BB3A3; --rinci-halus:#22595A; --rinci-teks:#D5FAF3; --rinci-redup:#A3D9D1; --rinci-lencana:#0F766E;
@@ -173,7 +173,7 @@ html:not(.login-locked) { scroll-padding-block:calc(var(--atas,65px) + var(--lek
 .rumah.kontrak,.daftar > .kontrak { background:var(--kontrak); box-shadow:inset 3px 0 0 var(--kontrak-garis); }
 .matriks .kontrak th,.matriks .kontrak td { background:var(--kontrak); } .matriks .kontrak .kini { background:var(--kini); } .matriks .kontrak .tetap { box-shadow:inset 3px 0 0 var(--kontrak-garis),1px 0 0 var(--garis); }
 .sel { display:inline-grid; place-items:center; width:38px; height:34px; border-radius:8px; font-weight:700; font-size:15px; } button.sel { cursor:pointer; } button.sel:hover { filter:brightness(.93); }
-.sel-lunas { background:#1D7A46; color:#fff; } .sel-menunggak { background:#C93A2E; color:#fff; } .sel-belum { background:var(--belum); color:var(--belum-teks); } .sel-netral { color:var(--netral); }
+.sel-lunas { background:#1D7A46; color:#fff; } .sel-menunggak { background:#C93A2E; color:#fff; } .sel-belum { background:var(--belum); color:var(--belum-teks); } .sel-kuning { background:var(--kuning); color:var(--kuning-teks); } .sel-netral { color:var(--netral); }
 
 /* Ringkasan rumah di bawah judul Data Warga: tiga kotak sejajar, juga di HP. */
 .kepala-warga .kepala-hal > :first-child { flex:1 1 320px; min-width:0; max-width:480px; } .kepala-warga .kepala-hal p { max-width:none; margin-top:9px; } @media (max-width:639px) { .kepala-warga .kepala-hal > :first-child { flex-basis:100%; max-width:none; } }
@@ -384,6 +384,8 @@ html.gulir-terkunci { overflow:hidden; } .gulir-terkunci body { position:fixed; 
 #toast { position:fixed; z-index:60; left:50%; translate:-50% 0; bottom:calc(var(--bawah) + 12px); display:grid; gap:8px; width:min(460px,calc(100vw - 24px)); }
 .toast { display:flex; align-items:center; gap:10px; background:var(--toast); color:#fff; padding:12px 15px; border-radius:12px; font-size:15px; font-weight:500; box-shadow:0 10px 30px rgb(13 36 71/.3); } .toast-galat { background:#93190F; } .toast button { margin-left:auto; font-weight:700; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; padding:4px; }
 .pil-bulan { display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:8px; } .pil-bulan label { display:flex; align-items:center; gap:9px; border:1px solid var(--garis-kuat); border-radius:10px; padding:9px 11px; font-weight:600; font-size:14.5px; cursor:pointer; } .pil-bulan label.nunggak { border-color:var(--tunggak-garis); background:var(--tunggak); } .pil-bulan small { display:block; font-weight:500; color:var(--merah-teks); font-size:12.5px; line-height:1.2; }
+.pil-bulan label.kunci { background:var(--halus); color:var(--redup); border-style:dashed; cursor:default; } .pil-bulan label.kunci small, .pil-bulan.polos small { color:inherit; }
+.tab-modal { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:16px; padding:4px; border:1px solid var(--garis); border-radius:12px; background:var(--halus); } .tab-modal button { min-height:44px; padding:6px 8px; border:1px solid transparent; border-radius:9px; font-size:15px; font-weight:600; line-height:1.25; color:var(--teks-2); } .tab-modal button[aria-selected=true] { background:var(--active-bg); color:var(--active-text); border-color:var(--active-border); box-shadow:var(--active-shadow); font-weight:700; }
 .pil-kategori { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .pil-kategori label,.pilih-warga label { display:flex; align-items:center; gap:10px; cursor:pointer; } .pil-kategori label { border:1px solid var(--garis-kuat); border-radius:10px; padding:10px 12px; } 
 .pil-kategori b,.pilih-warga b { display:block; font-weight:600; line-height:1.3; } .pil-kategori small,.pilih-warga small { display:block; font-size:13px; color:var(--teks-2); line-height:1.35; }
 @media (max-width:420px) { .pil-kategori { grid-template-columns:1fr; } }

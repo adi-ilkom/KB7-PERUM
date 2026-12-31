@@ -1,9 +1,9 @@
 // Menyaring data lengkap menjadi bentuk yang sama dengan kiriman server: data dasar + lintas tahun + isi satu tahun.
 // Dipakai mesin lokal (Mode Preview dan Mode Uji Coba) dan database yang belum menjalankan
 // migrasi-filter-tahun-saldo-awal.sql. Padanan di supabase/schema.sql: privat.lintas_tahun, privat.data_tahun, privat.ringkasan_kas.
-import { POS, TITIP, JANGKAR_RONDA, jepitMulai, ringkasTahun, saldo, siapkan } from './logic.js?v=20261231-3';
-import { tambahBulan } from './util.js?v=20261231-3';
-import { akhirDari } from './lawas.js?v=20261231-3';
+import { POS, TITIP, JANGKAR_RONDA, mulaiTagih, wajibIpl, ringkasTahun, saldo, siapkan } from './logic.js?v=20261231-4';
+import { tambahBulan } from './util.js?v=20261231-4';
+import { akhirDari } from './lawas.js?v=20261231-4';
 
 /** Tabel yang bertambah setiap tahun, jadi hanya dikirim untuk tahun yang dibuka. */
 export const TABEL_TAHUN = ['ipl', 'transaksi', 'kewajiban', 'tutup_buku', 'absensi', 'ronda_malam', 'setoran'];
@@ -17,7 +17,7 @@ export function isiTahun(d, tahun) {
 function lintasTahun(d, hariIni) {
   const n = tahunBerjalan(hariIni, d.settings), awal = +d.settings.periode_mulai.slice(0, 4), penuh = siapkan({ ...d }), belum = {}, depan = {};
   const akhir = (...t) => Math.max(n, ...t.flat().filter(Boolean).map((x) => +x.slice(0, 4)));
-  for (const w of d.warga) if (w.status === 'Aktif') for (let b = jepitMulai(w.mulai_ipl, d); b < `${n}-01`; b = tambahBulan(b, 1)) if (!penuh.peta.has(w.id + '|' + b)) (belum[w.id] ?? (belum[w.id] = [])).push(b);
+  for (const w of d.warga) for (let b = mulaiTagih(penuh, w); b < `${n}-01`; b = tambahBulan(b, 1)) if (wajibIpl(penuh, w, b) && !penuh.peta.has(w.id + '|' + b)) (belum[w.id] ?? (belum[w.id] = [])).push(b);
   for (const i of d.ipl) if (!i.dibatalkan_pada && i.bulan > `${n}-12`) (depan[i.warga_id] ?? (depan[i.warga_id] = [])).push(i.bulan);
   for (const k in depan) depan[k].sort();
   return { tahun: n, saldo: Object.fromEntries(POS.map((k) => [k, saldo(penuh, k)])), belum, depan,

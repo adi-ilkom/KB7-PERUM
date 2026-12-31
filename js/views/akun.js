@@ -1,13 +1,13 @@
 // Akun pengurus (khusus Admin): kartu akun, pembuatan akun, serta audit dan ubah izin.
 // Daftar wewenang diambil dari HAK (lib/logic.js), sumber yang sama dengan tombol di semua halaman.
-import { html, ikon } from '../lib/util.js?v=20261231-3';
-import { dialog, formulir, konfirmasi, gambarIkon, toast } from '../lib/ui.js?v=20261231-3';
-import { store, hapusRtAktif } from '../data/store.js?v=20261231-3';
-import { kerjakan } from '../lib/app.js?v=20261231-3';
-import { IZIN, HAK, berhak } from '../lib/logic.js?v=20261231-3';
+import { html, ikon } from '../lib/util.js?v=20261231-4';
+import { dialog, formulir, konfirmasi, gambarIkon, toast } from '../lib/ui.js?v=20261231-4';
+import { store, hapusRtAktif, kuningSiap } from '../data/store.js?v=20261231-4';
+import { kerjakan } from '../lib/app.js?v=20261231-4';
+import { IZIN, HAK, berhak } from '../lib/logic.js?v=20261231-4';
 
-/** Izin Kas Ronda baru dikenal database setelah migrasi-kompensasi-ronda.sql. */
-const izinAda = () => IZIN.filter(([k]) => k !== 'kas_ronda' || store.db.kompensasi_siap);
+/** Izin Kas Ronda baru dikenal database setelah migrasi-kompensasi-ronda.sql, izin Tidak Wajib IPL setelah migrasi-ipl-tidak-wajib.sql. */
+const izinAda = () => IZIN.filter(([k]) => (k !== 'kas_ronda' || store.db.kompensasi_siap) && (k !== 'ipl_tidak_wajib' || kuningSiap()));
 const SARAN = ['Sekretaris', 'Keamanan', 'Bendahara', 'RT', 'Humas'];
 const cari = (b) => store.db.staff.find((a) => a.username === b.dataset.u);
 const admin = (a) => a.peran === 'master_admin';
@@ -21,12 +21,13 @@ const lencana = (a) => admin(a) ? html`<span class="cap cap-hijau">${ikon('shiel
 export const kartuAkun = (db) => html`<section class="kartu kartu-rapat lg:col-span-2"><div class="flex justify-between items-center gap-3 p-4 border-b border-slate-200"><div><h2>Akun Pengurus</h2><p class="text-sm text-slate-600">Klik akun untuk memeriksa atau mengubah izinnya.</p></div><button class="tombol tombol-garis tombol-kecil flex-none" data-act="akunBaru">${ikon('user-plus')}Buat akun</button></div>
   ${!db.akun_siap && html`<div class="siaga m-4"><b>Database belum diperbarui.</b> Jalankan migrasi-akun-pengurus.sql di SQL Editor Supabase agar akun bisa dibuat dan izinnya bisa diubah.</div>`}
   ${db.akun_siap && !db.kompensasi_siap && html`<div class="siaga m-4"><b>Izin "Kas Ronda & Kompensasi" belum tersedia.</b> Jalankan migrasi-kompensasi-ronda.sql di SQL Editor Supabase. Sampai itu selesai, aturan kompensasi lama tetap dipakai.</div>`}
+  ${db.akun_siap && !kuningSiap() && html`<div class="siaga m-4"><b>Izin "Kelola Tidak Wajib IPL" belum tersedia.</b> Jalankan migrasi-ipl-tidak-wajib.sql di SQL Editor Supabase. Sampai itu selesai, aturan IPL lama tetap dipakai.</div>`}
   <div class="daftar">${db.staff.map((a) => html`<div class="kartu-akun"><button type="button" class="akun-info" data-act="akunDetail" data-u="${a.username}" aria-label="Detail akun ${a.username}"><span class="akun-nama">${a.username}${!a.aktif && html` <span class="cap cap-merah">Nonaktif</span>`}</span><span class="block text-sm text-slate-600">${admin(a) ? 'Master Admin' : a.jabatan}${a.nama && `, ${a.nama}`}</span><span class="flex flex-wrap gap-1.5 mt-1.5">${lencana(a)}</span></button>
     <div class="akun-aksi"><button class="tombol tombol-garis tombol-kecil" data-act="akunDetail" data-u="${a.username}">${ikon('list-checks')}Detail / Izin</button><button class="tombol tombol-garis tombol-kecil" data-act="akunReset" data-u="${a.username}">${ikon('key-round')}Reset password</button>${!admin(a) && html`<button class="tombol tombol-garis tombol-kecil" data-act="akunStatus" data-u="${a.username}">${a.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button>`}</div></div>`)}</div>
   <div class="p-4 border-t border-slate-200"><label class="kolom cek"><input type="checkbox" class="sakelar" role="switch" id="hapus-warga-rt" data-ubah="hapusWargaRt" ${hapusRtAktif() && html`checked`} ${!sakelarSiap() && html`disabled`}><span>Izinkan Pak RT menghapus data warga<small class="bantuan block !mt-0 font-medium">${sakelarSiap() ? 'Berlaku untuk akun bertipe RT yang memegang izin Data Warga. Langsung tersimpan.' : 'Belum tersedia. Jalankan migrasi-ipl-rata-status-hunian.sql di SQL Editor Supabase.'}</small></span></label></div></section>`;
 
 const wewenang = (a) => {
-  const semua = Object.entries(HAK).filter(([k]) => k !== 'kasRonda' || store.db.kompensasi_siap), bisa = semua.filter(([k]) => dapat(a, k)), kunci = semua.filter(([k]) => !dapat(a, k));
+  const semua = Object.entries(HAK).filter(([k]) => (k !== 'kasRonda' || store.db.kompensasi_siap) && (k !== 'tidakWajibIpl' || kuningSiap())), bisa = semua.filter(([k]) => dapat(a, k)), kunci = semua.filter(([k]) => !dapat(a, k));
   const baris = (d, ik, ket) => d.length ? html`<ul>${d.map(([, h]) => html`<li>${ikon(ik, 'w-5 h-5')}<span><b>${h.label}</b>${ket(h) && html`<small>${ket(h)}</small>`}</span></li>`)}</ul>` : html`<p class="bantuan">Tidak ada.</p>`;
   return html`<section class="wewenang bisa"><h3>Dapat dilakukan</h3>${baris(bisa, 'circle-check', (h) => h.ket)}</section><section class="wewenang kunci"><h3>Dibatasi / Tidak dapat dilakukan</h3>${baris(kunci, 'lock', (h) => h.kunci || 'Izinnya tidak dicentang')}</section>`;
 };

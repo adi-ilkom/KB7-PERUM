@@ -1,15 +1,15 @@
 // Pintu tunggal data: memilih backend online (Supabase) atau demo (localStorage).
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261231-3';
-import { siapkan, satukanSaldo, satukanRingkasan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, rondaAktif, LABEL_PERAN } from '../lib/logic.js?v=20261231-3';
-import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261231-3';
-import { PENGELOLA_PBB } from '../lib/pbb.js?v=20261231-3';
-import { TABEL_TAHUN } from '../lib/tahun.js?v=20261231-3';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=20261231-4';
+import { siapkan, satukanSaldo, satukanRingkasan, tautkanRonda, lengkapiRonda, lengkapiIpl, jepitMulai, berhak, izinAkun, jendelaWarga, rondaAktif, LABEL_PERAN } from '../lib/logic.js?v=20261231-4';
+import { hariIniWIB, urutRumah, pukulWIB, aturSelisih } from '../lib/util.js?v=20261231-4';
+import { PENGELOLA_PBB } from '../lib/pbb.js?v=20261231-4';
+import { TABEL_TAHUN } from '../lib/tahun.js?v=20261231-4';
 
 export const ONLINE = /^https?:\/\/\S+$/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/YOUR|ISI|xxxx/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
 export const store = { db: null, peran: null, jabatan: '', permissions: null, nama: '', backend: null, uji: false };
 
 export async function mulaiStore() {
-  store.backend = ONLINE ? await (await import('./online.js?v=20261231-3')).buat() : await (await import('./demo.js?v=20261231-3')).buat();
+  store.backend = ONLINE ? await (await import('./online.js?v=20261231-4')).buat() : await (await import('./demo.js?v=20261231-4')).buat();
 }
 export const hariIni = () => store.backend?.hariIni?.() ?? hariIniWIB();
 
@@ -96,8 +96,10 @@ const punya = (hak) => () => berhak(store, hak);
 export const adalahAdmin = () => store.peran === 'master_admin';
 export const bolehWarga = punya('warga');
 export const bolehStatusRonda = punya('statusRonda');
-/** Memilih bulan "Mulai wajib IPL" sendiri. Pengurus lain mengikuti hitungan otomatis. */
-export const bolehMulaiIpl = punya('mulaiIpl');
+/** Salah bila migrasi-ipl-tidak-wajib.sql belum dijalankan: aturan lama tetap dipakai dan kotak kuning belum bisa diatur. */
+export const kuningSiap = () => !!store.db?.ipl_tidak_wajib;
+/** Menandai bulan "Tidak wajib IPL". Bawaannya hanya Master Admin dan Bendahara; lainnya lewat centang di Akun Pengurus. */
+export const bolehKuning = () => kuningSiap() && berhak(store, 'tidakWajibIpl');
 /** Sakelar Master Admin untuk izin hapus warga akun RT. Belum ada di database (migrasi belum dijalankan) = mati. */
 export const hapusRtAktif = () => store.db?.settings.hapus_warga_rt === true;
 export const bolehHapusWarga = () => adalahAdmin() || (berhak(store, 'hapusWarga') && hapusRtAktif());

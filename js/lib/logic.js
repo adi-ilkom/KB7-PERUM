@@ -1,6 +1,6 @@
 // Aturan bisnis murni (tanpa DOM) — dipakai tampilan, PDF, Excel, dan mode demo.
-import { rp, tgl, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261231-3';
-import { akhirDari, cariAkhir } from './lawas.js?v=20261231-3';
+import { rp, tgl, alamatNama, rangkumBulan, tambahBulan, tambahHari, selisihHari, hariKe, bulanDari, akhirBulan, kunciRumah, uraiRumah, HARI, dua, urutRumah, namaBulan, bulanPendek } from './util.js?v=20261231-4';
+import { akhirDari, cariAkhir } from './lawas.js?v=20261231-4';
 
 /** Dua dana yang tidak pernah dijumlahkan. Catatan lama berkantong sampah/rukem ikut Kas Blok C (lihat danaDari). */
 export const KANTONG = {
@@ -25,12 +25,13 @@ export const LABEL_PERAN = { master_admin: 'Admin', bendahara: 'Bendahara', rt: 
 export const IZIN = [
   ['warga', 'Kelola Data Warga', 'Tambah/ubah data warga, status rumah (aktif/kosong/pindah), dan impor Excel.', 'Data Warga'],
   ['keuangan_ipl', 'Kelola Keuangan & IPL', 'Catat pembayaran IPL, kas masuk, dan kas keluar.', 'Keuangan & IPL'],
+  ['ipl_tidak_wajib', 'Kelola Tidak Wajib IPL', 'Menandai bulan yang tidak wajib IPL (kotak kuning) beserta keterangannya, dan membatalkannya. Tidak menyentuh uang.', 'Tidak Wajib IPL'],
   ['kas_ronda', 'Kas Ronda & Kompensasi', 'Konfirmasi setoran ronda, catat atau batalkan Kompensasi Susulan, dan kelola transaksi Kas Ronda. Tidak membuka Kas Blok C maupun IPL.', 'Kas Ronda & Kompensasi'],
   ['ronda_absen', 'Kelola Absensi Ronda', 'Mencatat kehadiran dan catatan jaga malam, serta menunda malam ronda. Tidak bisa mengacak jadwal.', 'Absensi Ronda'],
   ['pengumuman_dok', 'Kelola Pengumuman & Dokumentasi', 'Buat, ubah, dan hapus pengumuman warga serta dokumentasi kegiatan.', 'Pengumuman & Dokumentasi'],
 ];
 /** Izin akun yang belum pernah diatur (padanan privat.izin_bawaan). */
-export const IZIN_BAWAAN = { master_admin: IZIN.map(([k]) => k), bendahara: ['keuangan_ipl', 'kas_ronda'], rt: ['warga', 'kas_ronda', 'ronda_absen'] };
+export const IZIN_BAWAAN = { master_admin: IZIN.map(([k]) => k), bendahara: ['keuangan_ipl', 'ipl_tidak_wajib', 'kas_ronda'], rt: ['warga', 'kas_ronda', 'ronda_absen'] };
 export const izinAkun = (a) => a.peran === 'master_admin' ? IZIN_BAWAAN.master_admin : a.permissions || IZIN_BAWAAN[a.peran] || [];
 const ADMIN_SAJA = { tipe: [], kunci: 'Hanya Master Admin' };
 /** Semua wewenang di portal. izin = salah satu harus dicentang; tipe = selain Admin hanya tipe akun ini. */
@@ -38,6 +39,7 @@ export const HAK = {
   warga: { label: 'Kelola data warga', ket: 'Tambah, ubah, status rumah, dan impor Excel', izin: ['warga'] },
   hp: { label: 'Melihat No. HP warga', izin: ['warga', 'keuangan_ipl'], kunci: 'Perlu izin Data Warga atau Keuangan & IPL' },
   keuangan: { label: 'Kelola keuangan dan IPL', ket: 'Pembayaran IPL, Kas Blok C, dan tagihan rutin', izin: ['keuangan_ipl'] },
+  tidakWajibIpl: { label: 'Menandai bulan Tidak Wajib IPL', ket: 'Menambah, mengubah keterangan, dan membatalkan kotak kuning di tabel IPL', izin: ['ipl_tidak_wajib'], kunci: 'Izin Kelola Tidak Wajib IPL tidak dicentang' },
   kasRonda: { label: 'Kelola Kas Ronda dan kompensasi', ket: 'Konfirmasi setoran, kompensasi susulan, dan transaksi Kas Ronda', izin: ['kas_ronda'], kunci: 'Izin Kas Ronda & Kompensasi tidak dicentang' },
   absensi: { label: 'Mencatat absensi ronda', ket: 'Mengisi dan mengoreksi kehadiran kapan saja', izin: ['ronda_absen'] },
   tunda: { label: 'Menunda atau meliburkan malam ronda', ket: 'Seluruh regu setelahnya otomatis mundur ke jadwal ronda berikutnya', izin: ['ronda_absen'], selalu: ['rt'] },
@@ -49,7 +51,6 @@ export const HAK = {
   acak: { label: 'Membuat atau mengacak jadwal ronda', ...ADMIN_SAJA },
   aturRonda: { label: 'Mengatur pola hari dan jam ronda', tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
   statusAktifRonda: { label: 'Mengaktifkan atau menonaktifkan ronda', ...ADMIN_SAJA },
-  mulaiIpl: { label: 'Memilih bulan mulai wajib IPL', ket: 'Pengurus lain mengikuti hitungan otomatis dari tanggal masuk', izin: ['warga'], tipe: ['rt'], kunci: 'Hanya Master Admin dan akun RT utama' },
   /** Untuk RT juga perlu sakelar settings.hapus_warga_rt (lihat bolehHapusWarga di data/store.js). */
   hapusWarga: { label: 'Menghapus data warga', izin: ['warga'], tipe: ['rt'], kunci: 'Hanya Master Admin, dan akun RT utama selama sakelarnya aktif' },
   bukaBuku: { label: 'Membuka kembali buku yang ditutup', ...ADMIN_SAJA },
@@ -108,33 +109,8 @@ export function tautkanRonda(db) {
 }
 /** Bulan awal IPL yang berlaku: tidak pernah sebelum BATAS_IPL / awal pembukuan. */
 export const jepitMulai = (bulan, db) => akhirDari([bulan || BATAS_IPL, BATAS_IPL, db?.settings.periode_mulai || BATAS_IPL].sort());
-/** Bulan paling awal yang boleh dipilih sebagai mulai wajib IPL: bulan tanggal masuk, tidak sebelum pembukuan. */
-export const awalMulai = (db, tanggal) => jepitMulai(tanggal ? bulanDari(tanggal) : '', db);
-/**
- * Bulan pertama yang sudah dibayar penghuni sekarang; mulai wajib IPL tidak boleh melewatinya. Pembayaran sebelum mulai_ipl milik
- * penghuni terdahulu. Kosong untuk rumah yang tersimpan Kosong/Pindah, karena mengaktifkannya lagi berarti berganti penghuni.
- */
-export function lunasPertama(db, w) {
-  if (w?.status !== 'Aktif') return '';
-  const mulai = jepitMulai(w.mulai_ipl, db);
-  // Tahun lalu yang belum dimuat hanya diketahui dari daftar tunggakannya.
-  if (db.lintas) for (let b = mulai; b < `${db.lintas.tahun}-01`; b = tambahBulan(b, 1)) if (sudahLunas(db, w, b)) return b;
-  return [...db.ipl.filter((i) => i.warga_id === w.id && !i.dibatalkan_pada).map((i) => i.bulan), ...(db.lintas?.depan[w.id] || [])].filter((b) => b >= mulai).sort()[0] || '';
-}
-/** Mulai wajib IPL tanpa pilihan manual: tetap selama tanggal masuk tidak berubah. lama = data warga yang tersimpan. Padanan privat.tulis_warga. */
-export function mulaiOtomatis(db, lama, tanggal) {
-  if (lama && (lama.tanggal_masuk || '') === (tanggal || '')) return jepitMulai(lama.mulai_ipl, db);
-  const mulai = jepitMulai(hitungMulaiIpl(tanggal), db), lunas = lunasPertama(db, lama);
-  return lunas && lunas < mulai && lunas >= awalMulai(db, tanggal) ? lunas : mulai;
-}
-/** Pesan galat bila bulan itu tidak boleh dipakai, kosong bila boleh. Data yang tidak diubah tidak diperiksa. */
-export function galatMulai(db, lama, tanggal, mulai) {
-  if (lama?.status === 'Aktif' && mulai === jepitMulai(lama.mulai_ipl, db) && (lama.tanggal_masuk || '') === (tanggal || '')) return '';
-  const awal = awalMulai(db, tanggal), lunas = lunasPertama(db, lama);
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mulai)) return 'Bulan mulai wajib IPL tidak valid.';
-  if (mulai < awal) return `Mulai wajib IPL paling awal ${namaBulan(awal)} (tidak boleh sebelum tanggal masuk atau Januari 2027).`;
-  return lunas && mulai > lunas ? `IPL ${namaBulan(lunas)} sudah dibayar, jadi mulai wajib IPL tidak bisa digeser ke ${namaBulan(mulai)}. Bila penghuninya berganti, ubah dulu statusnya menjadi Kosong atau Pindah.` : '';
-}
+/** Isi kolom mulai_ipl, yang kini hanya arsip: tetap selama tanggal masuk tidak berubah. lama = data warga yang tersimpan. Padanan privat.tulis_warga. */
+export const mulaiOtomatis = (db, lama, tanggal) => jepitMulai(lama && (lama.tanggal_masuk || '') === (tanggal || '') ? lama.mulai_ipl : hitungMulaiIpl(tanggal), db);
 
 // ---------- Rincian (tarif) IPL ----------
 // db.rincian_ipl berisi satu baris per bulan mulai berlaku. Tagihan tiap bulan memakai rincian yang
@@ -167,20 +143,27 @@ export function jumlahTarif(db, daftar) {
 /** Indeks pembayaran (warga|bulan) dibuat sekali per muatan data. */
 export function siapkan(db) {
   db.peta = new Map(db.ipl.filter((i) => !i.dibatalkan_pada).map((i) => [i.warga_id + '|' + i.bulan, i]));
+  // Menempel di peta supaya selalu dibuat dan dibuang bersama.
+  if (db.ipl_tidak_wajib) db.peta.kuning = new Map(db.ipl_tidak_wajib.map((t) => [t.warga_id + '|' + t.bulan, t]));
   db.buku = null;
   return db;
 }
 export const iplDari = (db, w, bulan) => db.peta.get(w.id + '|' + bulan);
+/** Tanda "Tidak wajib IPL" bulan itu: { keterangan, dicatat_oleh }, atau undefined. */
+export const kuningDari = (db, w, bulan) => db.peta.kuning?.get(w.id + '|' + bulan);
 /** Lunas atau tidak, juga untuk bulan di tahun yang datanya belum dimuat (lihat db.lintas di data/store.js). */
 export function sudahLunas(db, w, bulan) {
   if (iplDari(db, w, bulan)) return true; const th = +bulan.slice(0, 4);
   if (!db.lintas || db.ringkasan[th]) return false;
   return th < db.lintas.tahun ? !db.lintas.belum[w.id]?.includes(bulan) : !!db.lintas.depan[w.id]?.includes(bulan);
 }
-export const wajibIpl = (db, w, bulan) => w.status === 'Aktif' && bulan >= jepitMulai(w.mulai_ipl, db);
-/** lunas | menunggak | belum (belum jatuh tempo) | netral (kosong / belum wajib) */
+/** Bulan pertama yang dihitung. Selama migrasi-ipl-tidak-wajib.sql belum dijalankan (db.ipl_tidak_wajib belum ada), aturan lama tetap dipakai. */
+export const mulaiTagih = (db, w) => jepitMulai(db.ipl_tidak_wajib ? '' : w.mulai_ipl, db);
+/** Semua rumah wajib IPL setiap bulan, kecuali bulan yang ditandai "Tidak wajib IPL". Status rumah tidak ikut menentukan. */
+export const wajibIpl = (db, w, bulan) => bulan >= mulaiTagih(db, w) && (db.ipl_tidak_wajib ? !kuningDari(db, w, bulan) : w.status === 'Aktif');
+/** lunas | menunggak | belum (belum jatuh tempo) | kuning (tidak wajib IPL) | netral (hanya aturan lama). Lunas selalu menang. */
 export function statusIpl(db, w, bulan, hariIni) {
-  if (!wajibIpl(db, w, bulan)) return iplDari(db, w, bulan) ? 'lunas' : 'netral';
+  if (!wajibIpl(db, w, bulan)) return iplDari(db, w, bulan) ? 'lunas' : kuningDari(db, w, bulan) ? 'kuning' : 'netral';
   if (sudahLunas(db, w, bulan)) return 'lunas';
   const kini = bulanDari(hariIni);
   if (bulan < kini) return 'menunggak';
@@ -189,11 +172,11 @@ export function statusIpl(db, w, bulan, hariIni) {
 }
 export function tunggakan(db, w, hariIni) {
   const hasil = [];
-  for (let b = jepitMulai(w.mulai_ipl, db); b <= bulanDari(hariIni); b = tambahBulan(b, 1)) if (statusIpl(db, w, b, hariIni) === 'menunggak') hasil.push(b);
+  for (let b = mulaiTagih(db, w); b <= bulanDari(hariIni); b = tambahBulan(b, 1)) if (statusIpl(db, w, b, hariIni) === 'menunggak') hasil.push(b);
   return hasil;
 }
 export function rekapIpl(db, bulan, hariIni) {
-  const r = { lunas: [], menunggak: [], belum: [], netral: [] };
+  const r = { lunas: [], menunggak: [], belum: [], kuning: [], netral: [] };
   for (const w of db.warga) r[statusIpl(db, w, bulan, hariIni)].push(w);
   return { ...r, wajib: r.lunas.length + r.menunggak.length + r.belum.length };
 }
@@ -203,11 +186,12 @@ export const STATUS_IPL = { lunas: 'Lunas', menunggak: 'Menunggak', belum: 'Belu
 /**
  * Isi ketiga kotak Beranda. Beda dengan rekapIpl yang hanya melihat satu bulan: rumah yang masih punya tunggakan bulan mana pun
  * selalu masuk Menunggak, jadi Lunas benar-benar bersih dan Belum bayar hanya soal bulan berjalan.
+ * wajib dan kuning hanya soal bulan ini: rumah yang bulan ini tidak wajib IPL tidak masuk target walaupun punya tunggakan lama.
  */
 export function kelompokIpl(db, bulan, hariIni) {
-  const r = { lunas: [], menunggak: [], belum: [] };
+  const r = { lunas: [], menunggak: [], belum: [] }, kini = rekapIpl(db, bulan, hariIni);
   for (const w of db.warga) { const s = tunggakan(db, w, hariIni).length ? 'menunggak' : statusIpl(db, w, bulan, hariIni); if (r[s]) r[s].push(w); }
-  return { ...r, wajib: r.lunas.length + r.menunggak.length + r.belum.length };
+  return { ...r, wajib: kini.wajib, kuning: kini.kuning.length };
 }
 /** 3 -> '3 bulan', 12 -> '1 tahun', 14 -> '1 tahun 2 bulan' */
 export const lamaBulan = (n) => [n >= 12 && `${Math.floor(n / 12)} tahun`, n % 12 > 0 && `${n % 12} bulan`].filter(Boolean).join(' ');

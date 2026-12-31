@@ -1,8 +1,8 @@
 // Kartu saldo dan status tagihan, dipakai Beranda dan halaman Keuangan.
-import { html, ikon, rp, tglPendek, namaBulan, tambahBulan } from '../lib/util.js?v=20261231-3';
-import { store } from '../data/store.js?v=20261231-3';
-import { bulanKini } from '../lib/app.js?v=20261231-3';
-import { saldo, tagihanBulan, tarifIpl, totalGaji } from '../lib/logic.js?v=20261231-3';
+import { html, ikon, rp, tglPendek, namaBulan, tambahBulan } from '../lib/util.js?v=20261231-4';
+import { store } from '../data/store.js?v=20261231-4';
+import { bulanKini } from '../lib/app.js?v=20261231-4';
+import { saldo, tagihanBulan, tarifIpl, totalGaji } from '../lib/logic.js?v=20261231-4';
 
 const ketuk = (teks) => html`<span class="ketuk">${teks}${ikon('chevron-right', 'w-5 h-5')}</span>`;
 export const uraianIpl = (db, bulan) => { const t = tarifIpl(db, bulan), s = db.settings; return `IPL ${rp(t.total)}/rumah (Sampah ${rp(t.sampah)}, Rukem ${rp(t.rukem)}, operasional & Keamanan ${rp(totalGaji(s))}/bln untuk ${s.jumlah_petugas} petugas).`; };

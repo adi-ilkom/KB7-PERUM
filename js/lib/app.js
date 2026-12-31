@@ -1,8 +1,8 @@
 // Penghubung tampilan <-> data, dipasang oleh main.js.
-import { akhirJadwal, jadwalAktif, awalCatat, JANGKAR_RONDA } from './logic.js?v=20261231-3';
-import { store, rpc, muatData, muatTahun, tahunSiap, hariIni, kompensasiSiap } from '../data/store.js?v=20261231-3';
-import { toast, kosong } from './ui.js?v=20261231-3';
-import { html, bulanDari, tambahBulan, akhirBulan } from './util.js?v=20261231-3';
+import { akhirJadwal, jadwalAktif, awalCatat, JANGKAR_RONDA } from './logic.js?v=20261231-4';
+import { store, rpc, muatData, muatTahun, tahunSiap, hariIni, kompensasiSiap } from '../data/store.js?v=20261231-4';
+import { toast, kosong } from './ui.js?v=20261231-4';
+import { html, bulanDari, tambahBulan, akhirBulan } from './util.js?v=20261231-4';
 export const app = { gambar() {}, pergi: (h) => { location.hash = '#/' + h; } };
 /** Jalankan RPC lalu muat ulang data & layar. Galat dilempar ke pemanggil. */
 export async function kerjakan(nama, args, pesan, aksi) {

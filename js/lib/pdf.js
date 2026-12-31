@@ -1,9 +1,9 @@
 // Ekspor PDF resmi di sisi klien: kop surat, tabel, blok tanda tangan.
-import { muat } from './cdn.js?v=20261231-3';
-import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah, capWaktu, kini } from './util.js?v=20261231-3';
-import { STATUS_RONDA, ringkasTahun, mutasiTahun, rekapBulan, rekapIpl, iplDari, ketIpl, tanggalSaldoBersih, labelSaldoAwal, petugasMalam, malamRonda, rekapMalam, aturanKompensasi, grupPada, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, malamJadwal, liburPada, sebabLibur, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl, malamHari, kapanRonda, jamRonda, daftarStatusIpl } from './logic.js?v=20261231-3';
-import { barisBagi, pencatat } from './laporan-ronda.js?v=20261231-3';
-import { akhirDari } from './lawas.js?v=20261231-3';
+import { muat } from './cdn.js?v=20261231-4';
+import { rp, tgl, tglPendek, tglHari, namaBulan, rangkumBulan, hariIniWIB, akhirBulan, bulanDari, alamat, kunciRumah, namaRumah, capWaktu, kini } from './util.js?v=20261231-4';
+import { STATUS_RONDA, ringkasTahun, mutasiTahun, rekapBulan, rekapIpl, iplDari, kuningDari, ketIpl, tanggalSaldoBersih, labelSaldoAwal, petugasMalam, malamRonda, rekapMalam, aturanKompensasi, grupPada, rekapRonda, persen, SYARAT_LENCANA, KET_JATAH, malamJadwal, liburPada, sebabLibur, jadwalPada, jadwalAktif, anggotaPada, terkunci, wajibIpl, malamHari, kapanRonda, jamRonda, daftarStatusIpl } from './logic.js?v=20261231-4';
+import { barisBagi, pencatat } from './laporan-ronda.js?v=20261231-4';
+import { akhirDari } from './lawas.js?v=20261231-4';
 
 const NAVY = [13, 36, 71], EMAS = [201, 154, 46], HIJAU = [20, 90, 50], MERAH = [176, 32, 32], ABU = [90, 100, 115];
 const KREDIT = 'Dicetak dari blokc.adiputra.org • Dikembangkan dan dibuat oleh Adiputra Digital Studio (adiputra.org)';
@@ -90,8 +90,8 @@ export async function pdfLaporanBulanan(db, bulan, hariIni) {
   const keluar = [...r.tagihan.flatMap((t) => t.daftar), ...r.operasional];
   tabel(c, 'B. Rincian Kas Blok C', kepala, [tebal(awal, r.awal), ['-', `Total IPL masuk (${r.ipl.rumah} rumah)`, '-', rp(r.ipl.jumlah)], ...r.lain.map(baris), tebal('Total Pemasukan', r.masuk), ...keluar.map(baris), tebal('Total Pengeluaran', r.keluar)], { columnStyles: lebar, foot: [[{ content: 'Saldo Akhir Bulan', colSpan: 3 }, ka(r.akhir)]] });
   tabel(c, 'C. Kas Ronda (terpisah, bukan uang Kas Blok C)', kepala, [tebal(db.kompensasi_siap ? 'Saldo Awal Bulan' : awal, r.ronda.awal), ...r.ronda.daftarMasuk.map(baris), tebal('Total Masuk', r.ronda.masuk), ...r.ronda.daftarKeluar.map(baris), tebal('Total Keluar', r.ronda.keluar)], { columnStyles: lebar, foot: [[{ content: 'Saldo Akhir Kas Ronda', colSpan: 3 }, ka(r.ronda.akhir)]] });
-  const q = rekapIpl(db, bulan, hariIni), label = (w) => iplDari(db, w, bulan) ? 'Lunas' : !wajibIpl(db, w, bulan) ? (w.status === 'Aktif' ? 'Belum wajib' : w.status) : q.menunggak.includes(w) ? 'Menunggak' : 'Belum jatuh tempo';
-  tabel(c, `D. Rekap IPL ${namaBulan(bulan)}: ${q.lunas.length} lunas, ${q.menunggak.length} menunggak, ${q.belum.length} belum jatuh tempo`, ['No', 'Alamat', 'Nama', 'Status', 'Tgl Bayar', 'Nominal', 'No. Kuitansi'],
+  const q = rekapIpl(db, bulan, hariIni), label = (w) => iplDari(db, w, bulan) ? 'Lunas' : kuningDari(db, w, bulan) ? `Tidak wajib IPL (${kuningDari(db, w, bulan).keterangan})` : !wajibIpl(db, w, bulan) ? (w.status === 'Aktif' ? 'Belum wajib' : w.status) : q.menunggak.includes(w) ? 'Menunggak' : 'Belum jatuh tempo';
+  tabel(c, `D. Rekap IPL ${namaBulan(bulan)}: ${q.lunas.length} lunas, ${q.menunggak.length} menunggak, ${q.belum.length} belum jatuh tempo${q.kuning.length ? `, ${q.kuning.length} tidak wajib IPL` : ''}`, ['No', 'Alamat', 'Nama', 'Status', 'Tgl Bayar', 'Nominal', 'No. Kuitansi'],
     db.warga.map((w, i) => { const p = iplDari(db, w, bulan); return [i + 1, w.no_rumah ? alamat(w.no_rumah) : '-', p?.nama || w.nama || '-', label(w), p && !p.termasuk_saldo_awal ? tglPendek(p.tanggal_bayar) : '-', !p ? '-' : p.termasuk_saldo_awal ? 'Sebelum pembukuan' : rp(p.nominal), p?.no_kuitansi || '-']; }),
     { columnStyles: { 0: { halign: 'center', cellWidth: 10 }, ...kanan(5) }, didParseCell: warnai(3, { Lunas: HIJAU, Menunggak: MERAH }) });
   tandaTangan(c, db, 'Bendahara', tanggal); return simpan(c, `Laporan-Kas-IPL-${bulan}`);
