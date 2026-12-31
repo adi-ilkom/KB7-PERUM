@@ -361,7 +361,8 @@ function draw(){
 
 /* ---------- kamera ---------- */
 const BX=[-1100,585],BY=[232,1062];
-const fit=()=>({s:Math.min((W-20)/(BX[1]-BX[0]),(H-foot-(H<420?64:86))/(BY[1]-BY[0])),x:(BX[0]+BX[1])/2,y:(BY[0]+BY[1])/2-10});
+// Batas bawah .12: di bingkai sangat pendek (HP mendatar) sisa tingginya bisa minus dan petanya terbalik.
+const fit=()=>({s:Math.max(.12,Math.min((W-20)/(BX[1]-BX[0]),(H-foot-(H<420?64:86))/(BY[1]-BY[0]))),x:(BX[0]+BX[1])/2,y:(BY[0]+BY[1])/2-10});
 const near=(x,y,w)=>({s:clamp(Math.min(W/w,(H-foot)/(w*.62)),fit().s*1.25,1.7),x:px(x,y),y:py(x,y,15)});
 const stops=()=>[fit(),near(300,640,560),near(500,955,600),near(620,480,600),near(850,650,560),near(400,1190,560)];
 const stage=()=>{let i=5;while(T<ST[i])i--;return i};
@@ -395,7 +396,8 @@ function hit(cx,cy){
     if(ok){best=l;z=d}}
   return best}
 // Nama penghuni diminta ke portal (js/views/peta.js) saat kavling diketuk. Berkas ini publik: jangan pernah menulis nama warga di sini.
-function penghuni(l){try{const f=parent!==window&&parent.namaKavling,p=l.u||l.sudut;return f?f(l.b,l.n,p?p.n:''):null}catch(e){return null}}
+const portal=()=>{try{return parent!==window&&parent.namaKavling||null}catch(e){return null}};
+function penghuni(l){try{const f=portal(),p=l.u||l.sudut;return f?f(l.b,l.n,p?p.n:''):null}catch(e){return null}}
 function pick(l){
   sel=l;dirty=true;$('kartu').hidden=!l;if(!l){foc=false;return}
   const w=penghuni(l);$('knm').textContent=w?w.nama||'Belum ada data penghuni':'';$('knm').classList.toggle('tanpa',!!w&&!w.nama);
@@ -418,6 +420,7 @@ function status(){const i=stage(),end=ST[i+1];
   if(i===4)t=hour<5||hour>=19?'Malam, lampu menyala':hour<10?'Pagi di Blok C':hour<15?'Siang di Blok C':'Sore di Blok C';
   if(i===5)t='Ketuk kavling untuk melihat alamatnya';
   t=`Tahap ${i+1}: ${t[0].toLowerCase()==='b'||t[0]==='J'?t:t[0].toLowerCase()+t.slice(1)}`;
+  if(i===5&&portal())t='Ketuk nomor rumah untuk melihat nama penghuni';
   if(t!==capt)$('ket').textContent=capt=t}
 function step(dt){T+=dt;clock+=dt;if(T>ST[4]&&T<ST[5])hour=(hour+dt*(hour>21.5||hour<4.5?.7:.36))%24;
   if(T>ST[4]+.8){drive(dt);walkers.forEach(w=>walk(w,dt));walk(cart,dt)}

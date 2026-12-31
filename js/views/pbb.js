@@ -1,8 +1,8 @@
-import { html, ikon, unduhBlob } from '../lib/util.js?v=20261231-9';
-import { kepala, kosong, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261231-9';
-import { store, rpc, bolehPbb } from '../data/store.js?v=20261231-9';
-import { app } from '../lib/app.js?v=20261231-9';
-import { JUDUL_PBB, periksaPdf, ukuranBerkas, namaAcak } from '../lib/pbb.js?v=20261231-9';
+import { html, ikon, unduhBlob } from '../lib/util.js?v=20261231-10';
+import { kepala, kosong, formulir, konfirmasi, toast } from '../lib/ui.js?v=20261231-10';
+import { store, rpc, bolehPbb } from '../data/store.js?v=20261231-10';
+import { app } from '../lib/app.js?v=20261231-10';
+import { JUDUL_PBB, periksaPdf, ukuranBerkas, namaAcak } from '../lib/pbb.js?v=20261231-10';
 
 // Keterangan dokumen, berkas PDF, dan penampilnya baru dimuat saat halaman ini dibuka. Penampil dilepas saat halaman ditinggalkan;
 // berkasnya tetap di memori selama tab terbuka, jadi membuka lagi halaman ini tidak mengunduh ulang.
@@ -34,7 +34,7 @@ async function muat() {
 async function tampilkan() {
   const ini = v; if (ini.pdf || ini.galatPdf || ini.membuka) return; ini.membuka = true;
   try {
-    const [blob, { bukaPdf }] = await Promise.all([ambilBerkas(), import('../lib/penampil-pdf.js?v=20261231-9')]), pdf = await bukaPdf(blob);
+    const [blob, { bukaPdf }] = await Promise.all([ambilBerkas(), import('../lib/penampil-pdf.js?v=20261231-10')]), pdf = await bukaPdf(blob);
     if (v !== ini || !diSini()) pdf.tutup(); else ini.pdf = pdf;
   } catch (e) { console.warn(e); ini.galatPdf = /fetch|import|module/i.test(e.message) ? 'Penampil dokumen gagal dimuat. Periksa koneksi internet Anda.' : e.message; }
   ini.membuka = false; if (v === ini) segarkan();

@@ -1,7 +1,7 @@
-import { html, ikon, kunciRumah } from '../lib/util.js?v=20261231-9';
-import { kepala, subTab } from '../lib/ui.js?v=20261231-9';
-import { app } from '../lib/app.js?v=20261231-9';
-import { store } from '../data/store.js?v=20261231-9';
+import { html, ikon, kunciRumah } from '../lib/util.js?v=20261231-10';
+import { kepala, subTab } from '../lib/ui.js?v=20261231-10';
+import { app } from '../lib/app.js?v=20261231-10';
+import { store } from '../data/store.js?v=20261231-10';
 
 // Peta adalah halaman mandiri di peta/ dan baru dimuat saat menu ini dibuka. Id tiap bingkai berbeda, jadi pindah tab atau halaman
 // membuang bingkai lama beserta animasinya, sedangkan gambar ulang biasa mempertahankannya (lib/tambal.js).
@@ -37,7 +37,7 @@ export default {
     sub = sub === '4d' ? '4d' : '3d';
     // Tombolnya sejajar judul. Selama layar penuh judul tertutup, jadi tombol penutupnya pindah ke baris pilihan versi.
     const tombol = html`<button type="button" class="tombol tombol-garis tombol-kecil" id="tombol-penuh" data-act="penuh" ${penuh && html`aria-label="Tutup Layar Penuh"`}>${ikon(penuh ? 'minimize' : 'maximize')}${penuh ? html`<span>Tutup<span class="peta-lebar"> Layar Penuh</span></span>` : 'Layar Penuh'}</button>`;
-    return html`${kepala('Peta', 'Denah Blok C1–C7 dan B5.', !penuh && tombol)}<section class="peta ${penuh && 'peta-penuh'}" aria-label="Peta ${sub.toUpperCase()}"><div class="peta-atas">${subTab('peta', sub, TAB)}${penuh && tombol}</div><iframe id="peta-${sub}" src="peta/peta-${sub}.html?v=${versi}" title="Peta ${sub.toUpperCase()} Blok C"></iframe></section>`;
+    return html`${kepala('Peta', sub === '4d' ? 'Perbesar peta, lalu ketuk nomor rumah untuk melihat nama penghuni.' : 'Denah Blok C1–C7 dan B5.', !penuh && tombol)}<section class="peta ${penuh && 'peta-penuh'}" aria-label="Peta ${sub.toUpperCase()}"><div class="peta-atas">${subTab('peta', sub, TAB)}${penuh && tombol}</div><iframe id="peta-${sub}" src="peta/peta-${sub}.html?v=${versi}" title="Peta ${sub.toUpperCase()} Blok C"></iframe></section>`;
   },
   aksi: { penuh() { aturPenuh(!penuh); app.gambar(); } },
   belumSimpan: () => penuh,   // pembaruan otomatis menunggu sampai layar penuh ditutup

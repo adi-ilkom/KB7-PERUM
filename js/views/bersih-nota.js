@@ -1,10 +1,10 @@
 // Kartu Bersihkan Foto Nota di Pengaturan. Hanya Master Admin, hanya tahun yang sudah lewat menurut tanggal server.
 // Server memeriksa ulang di bersihkan_foto_nota dan di policy Storage (boleh_hapus_nota).
-import { html, ikon } from '../lib/util.js?v=20261231-9';
-import { konfirmasi, pilih, toast } from '../lib/ui.js?v=20261231-9';
-import { store, rpc, muatData, adalahAdmin } from '../data/store.js?v=20261231-9';
-import { app } from '../lib/app.js?v=20261231-9';
-import { aksiKapasitas } from './kapasitas.js?v=20261231-9';
+import { html, ikon } from '../lib/util.js?v=20261231-10';
+import { konfirmasi, pilih, toast } from '../lib/ui.js?v=20261231-10';
+import { store, rpc, muatData, adalahAdmin } from '../data/store.js?v=20261231-10';
+import { app } from '../lib/app.js?v=20261231-10';
+import { aksiKapasitas } from './kapasitas.js?v=20261231-10';
 
 const kosong = () => ({ sumber: store.backend, data: null, galat: '', takAda: false, memuat: false, tahun: '' });
 let v = { sumber: null };

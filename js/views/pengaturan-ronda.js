@@ -1,11 +1,11 @@
 // Pengaturan Ronda di menu Pengaturan: sakelar aktif/nonaktif (Master Admin), lalu pola hari dan jam (Master Admin dan RT).
 // Mengacak anggota tetap di halaman Ronda. Semua aturan di sini diperiksa lagi oleh server.
-import { html, ikon, tgl, tglHari, pukulWIB, HARI } from '../lib/util.js?v=20261231-9';
-import { konfirmasi } from '../lib/ui.js?v=20261231-9';
-import { store, hariIni, adalahAdmin, bolehAturRonda } from '../data/store.js?v=20261231-9';
-import { app, kerjakan } from '../lib/app.js?v=20261231-9';
-import { rondaAktif, jamTeks, jadwalAktif, malamBerikut, mulaiTersedia, slotMulai, kapanRonda, sebabLibur, tanpaRumah } from '../lib/logic.js?v=20261231-9';
-import { cariAkhir } from '../lib/lawas.js?v=20261231-9';
+import { html, ikon, tgl, tglHari, pukulWIB, HARI } from '../lib/util.js?v=20261231-10';
+import { konfirmasi } from '../lib/ui.js?v=20261231-10';
+import { store, hariIni, adalahAdmin, bolehAturRonda } from '../data/store.js?v=20261231-10';
+import { app, kerjakan } from '../lib/app.js?v=20261231-10';
+import { rondaAktif, jamTeks, jadwalAktif, malamBerikut, mulaiTersedia, slotMulai, kapanRonda, sebabLibur, tanpaRumah } from '../lib/logic.js?v=20261231-10';
+import { cariAkhir } from '../lib/lawas.js?v=20261231-10';
 
 const MAKS_KET = 150, SEMUA = [0, 1, 2, 3, 4, 5, 6], URUT = [1, 2, 3, 4, 5, 6, 0];
 const POLA = [['mingguan', 'Mingguan', 'Satu malam setiap minggu'], ['harian', 'Harian', 'Setiap malam, 7 hari'], ['custom', 'Custom', 'Pilih 2 sampai 6 malam']];
